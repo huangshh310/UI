@@ -17,16 +17,17 @@ import {
 } from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
-import { Check, Clock, KeyRound, Sparkles, UserRound } from "lucide-react";
+import { Check } from "lucide-react";
 import { type ComponentProps, type FormEvent, useCallback, useId, useMemo, useState } from "react";
 
 export const settingsProfileRootVariants = cva(
-  "@container relative box-border flex w-full min-w-0 flex-col bg-background text-sm text-foreground antialiased",
+  "@container relative box-border flex w-full min-w-0 flex-col bg-card text-sm text-foreground antialiased",
   {
     variants: {
       inShell: {
-        true: "min-h-full bg-card",
-        false: "min-h-[640px] overflow-hidden rounded-2xl border border-border",
+        true: "h-full min-h-0 bg-card",
+        false:
+          "min-h-[640px] overflow-hidden rounded-2xl bg-card shadow-[0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { inShell: false },
@@ -34,13 +35,12 @@ export const settingsProfileRootVariants = cva(
 );
 
 export const settingsProfileNavItemVariants = cva(
-  "box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border-0 px-2.5 py-1.5 text-left text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       active: {
-        true: "border-border bg-secondary shadow-xs text-foreground",
-        false:
-          "border-transparent bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
+        true: "bg-card text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]",
+        false: "bg-transparent text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
       },
     },
     defaultVariants: { active: false },
@@ -48,13 +48,12 @@ export const settingsProfileNavItemVariants = cva(
 );
 
 export const settingsProfileSegmentBtnVariants = cva(
-  "box-border inline-flex flex-1 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border inline-flex h-6 flex-1 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-md border-0 px-2.5 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       active: {
-        true: "border-border bg-card text-foreground",
-        false:
-          "border-transparent bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
+        true: "bg-card text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]",
+        false: "bg-transparent text-muted-foreground hover:text-foreground",
       },
     },
     defaultVariants: { active: false },
@@ -62,14 +61,14 @@ export const settingsProfileSegmentBtnVariants = cva(
 );
 
 export const settingsProfileBadgeVariants = cva(
-  "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-medium",
+  "inline-flex shrink-0 items-center rounded-[5px] px-1.5 py-0.5 text-[11px] font-medium leading-none",
   {
     variants: {
       tone: {
         success: "bg-success/12 text-success",
         warning: "bg-warning/14 text-warning",
         destructive: "bg-destructive/12 text-destructive",
-        muted: "bg-muted text-muted-foreground",
+        muted: "bg-secondary text-muted-foreground",
       },
     },
     defaultVariants: { tone: "muted" },
@@ -77,25 +76,25 @@ export const settingsProfileBadgeVariants = cva(
 );
 
 export const settingsProfileScrollClass =
-  "flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:p-6";
+  "flex min-h-0 flex-1 flex-col overflow-y-auto bg-card outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const settingsProfileCardClass =
-  "box-border flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-4 @[640px]:p-5";
+  "box-border flex min-w-0 flex-col overflow-hidden rounded-xl bg-card shadow-[0_0_0_0.5px_var(--ui-border)]";
 
 export const settingsProfileRowClass =
-  "grid grid-cols-1 items-start gap-2 border-t border-border pt-4 first:border-t-0 first:pt-0 @[600px]:grid-cols-[200px_minmax(0,1fr)] @[600px]:gap-4";
+  "grid grid-cols-1 items-start gap-2 px-4 py-3.5 @[600px]:grid-cols-[200px_minmax(0,1fr)] @[600px]:gap-4";
 
 export const settingsProfileInputClass =
-  "box-border h-9 w-full rounded-lg border border-border shadow-xs bg-background px-3 text-xs text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border h-8 w-full rounded-md border-0 bg-card px-2.5 text-xs text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const settingsProfileSelectClass =
-  "box-border h-9 w-full rounded-lg border border-border shadow-xs bg-background px-3 text-xs text-foreground outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border h-8 w-full cursor-pointer rounded-md border-0 bg-card px-2.5 text-xs text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const settingsProfileTextareaClass =
-  "box-border min-h-28 w-full resize-y rounded-xl border border-border shadow-xs bg-background p-3 text-xs leading-relaxed text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border min-h-28 w-full resize-y rounded-lg border-0 bg-card p-3 text-xs leading-relaxed text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const settingsProfilePrimaryBtnClass =
-  "box-border inline-flex h-9 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3.5 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
+  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-md border-0 bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none";
 export type SettingsProfileTimeFormat = "24h" | "12h";
 
 export type SettingsProfileWeekStart = "monday" | "sunday";
@@ -477,7 +476,7 @@ const SettingsProfileNavGroupBlock = ({
           >
             <span className="truncate">{item.label}</span>
             {item.badge && (
-              <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+              <span className="shrink-0 rounded-[5px] bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
                 {item.badge}
               </span>
             )}
@@ -502,7 +501,7 @@ const SettingsProfileSidebar = ({
   return (
     <div
       data-slot="settings-profile-sidebar"
-      className="box-border flex shrink-0 flex-col gap-3 border-b border-border bg-muted/40 p-3 @[760px]:border-r @[760px]:border-b-0 @[760px]:p-4"
+      className="box-border flex shrink-0 flex-col gap-3 border-b border-border/50 bg-secondary/35 p-3 @[760px]:border-r @[760px]:border-b-0 @[760px]:p-4"
     >
       <p className="m-0 px-2 text-xs font-semibold text-foreground">
         {heading ?? labels.settingsNavHeading}
@@ -530,9 +529,11 @@ interface SettingsProfileHeaderProps {
 const SettingsProfileHeader = ({ title, subtitle, labels }: SettingsProfileHeaderProps) => (
   <header
     data-slot="settings-profile-header"
-    className="flex flex-col gap-1 border-b border-border pb-4"
+    className="flex flex-col gap-1 border-b border-border/50 pb-4"
   >
-    <h2 className="m-0 text-lg font-semibold text-foreground">{title ?? labels.defaultTitle}</h2>
+    <h2 className="m-0 text-lg font-semibold tracking-tight text-foreground">
+      {title ?? labels.defaultTitle}
+    </h2>
     {subtitle && <p className="m-0 text-xs text-muted-foreground">{subtitle}</p>}
   </header>
 );
@@ -551,7 +552,7 @@ const ProfileAvatarPreview = ({
       <img
         src={safeAvatarUrl}
         alt={fullName}
-        className="size-10 shrink-0 rounded-full border border-border object-cover"
+        className="size-9 shrink-0 rounded-full object-cover shadow-[0_0_0_0.5px_var(--ui-border)]"
       />
     );
   }
@@ -559,7 +560,7 @@ const ProfileAvatarPreview = ({
     <span
       data-slot="settings-profile-avatar-preview"
       aria-hidden="true"
-      className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-primary font-mono text-xs font-semibold text-primary-foreground"
+      className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-primary font-mono text-xs font-semibold text-primary-foreground"
     >
       {normalizeSettingsProfileInitials(initials, fullName)}
     </span>
@@ -699,14 +700,9 @@ const useProfileBasicForm = (
 };
 
 const ProfileBasicSectionHeader = ({ labels }: { labels: SettingsProfileScreenLabels }) => (
-  <div className="flex items-start gap-2.5">
-    <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-info">
-      <UserRound className="size-4" aria-hidden="true" />
-    </span>
-    <div className="flex min-w-0 flex-col gap-0.5">
-      <h2 className="m-0 text-sm font-semibold text-foreground">{labels.profileSectionTitle}</h2>
-      <p className="m-0 text-xs text-muted-foreground">{labels.profileSectionDescription}</p>
-    </div>
+  <div className="flex flex-col gap-0.5">
+    <h2 className="m-0 text-sm font-semibold text-foreground">{labels.profileSectionTitle}</h2>
+    <p className="m-0 text-xs text-muted-foreground">{labels.profileSectionDescription}</p>
   </div>
 );
 
@@ -719,7 +715,7 @@ const ProfileBasicFooter = ({
   saved: boolean;
   labels: SettingsProfileScreenLabels;
 }) => (
-  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/50 px-4 py-3">
     <div className="min-h-4 text-xs">
       {errorMessage && (
         <span role="alert" className="text-destructive">
@@ -762,10 +758,10 @@ const SettingsProfileBasicSection = ({
   if (!profile) return null;
 
   return (
-    <section data-slot="settings-profile-basic-section" className={settingsProfileCardClass}>
+    <section data-slot="settings-profile-basic-section" className="flex min-w-0 flex-col gap-2.5">
       <ProfileBasicSectionHeader labels={labels} />
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        <fieldset className="m-0 flex flex-col gap-4 border-0 p-0">
+      <form onSubmit={handleSubmit} className={settingsProfileCardClass}>
+        <fieldset className="m-0 flex flex-col divide-y divide-border/50 border-0 p-0">
           <legend className="sr-only">{labels.profileFieldsetLegend}</legend>
           <ProfileAvatarRow
             initials={draft.avatarInitials}
@@ -801,14 +797,9 @@ const SettingsProfileBasicSection = ({
   );
 };
 const ProfileContextHeader = ({ labels }: { labels: SettingsProfileScreenLabels }) => (
-  <div className="flex items-start gap-2.5">
-    <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-info">
-      <Sparkles className="size-4" aria-hidden="true" />
-    </span>
-    <div className="flex min-w-0 flex-col gap-0.5">
-      <h2 className="m-0 text-sm font-semibold text-foreground">{labels.contextSectionTitle}</h2>
-      <p className="m-0 text-xs text-muted-foreground">{labels.contextSectionDescription}</p>
-    </div>
+  <div className="flex flex-col gap-0.5">
+    <h2 className="m-0 text-sm font-semibold text-foreground">{labels.contextSectionTitle}</h2>
+    <p className="m-0 text-xs text-muted-foreground">{labels.contextSectionDescription}</p>
   </div>
 );
 
@@ -834,12 +825,14 @@ const ProfileContextTextareaField = ({
   );
 
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-1.5 px-4 py-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <label htmlFor={textareaId} className="text-xs font-medium text-foreground">
           {labels.contextFieldLabel}
         </label>
-        <span className="font-mono text-[11px] text-muted-foreground">{countText}</span>
+        <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+          {countText}
+        </span>
       </div>
       <textarea
         id={textareaId}
@@ -864,7 +857,7 @@ const ProfileContextFooter = ({
   idleHint?: string;
   labels: SettingsProfileScreenLabels;
 }) => (
-  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/50 px-4 py-3">
     <div className="min-h-4 text-xs text-muted-foreground">
       {saved ? (
         <span className="inline-flex items-center gap-1 text-success">
@@ -872,7 +865,7 @@ const ProfileContextFooter = ({
           {labels.personalContextSavedHint}
         </span>
       ) : (
-        idleHint && <span>{idleHint}</span>
+        idleHint && <span className="font-mono text-[11px] tabular-nums">{idleHint}</span>
       )}
     </div>
     <button
@@ -907,7 +900,7 @@ const SettingsProfileContextSection = ({
     : undefined;
 
   return (
-    <section data-slot="settings-profile-context-section" className={settingsProfileCardClass}>
+    <section data-slot="settings-profile-context-section" className="flex min-w-0 flex-col gap-2.5">
       <ProfileContextHeader labels={labels} />
       <form
         onSubmit={(event: FormEvent<HTMLFormElement>) => {
@@ -915,7 +908,7 @@ const SettingsProfileContextSection = ({
           onSavePersonalContext({ summary: summary.trim() });
           setSaved(true);
         }}
-        className="flex flex-col gap-3"
+        className={settingsProfileCardClass}
       >
         <ProfileContextTextareaField
           summary={summary}
@@ -946,7 +939,7 @@ const ProfileSegmentField = <T extends string>({
 }) => (
   <div className={settingsProfileRowClass}>
     <span className="text-xs font-medium text-foreground">{label}</span>
-    <fieldset className="m-0 inline-flex w-full max-w-md items-center gap-1 rounded-xl border border-border bg-muted p-1">
+    <fieldset className="m-0 inline-flex h-7 w-full max-w-md items-center gap-0.5 rounded-lg border-0 bg-secondary/60 p-0.5">
       <legend className="sr-only">{label}</legend>
       {options.map((option) => (
         <button
@@ -964,14 +957,9 @@ const ProfileSegmentField = <T extends string>({
 );
 
 const ProfileTimeHeader = ({ labels }: { labels: SettingsProfileScreenLabels }) => (
-  <div className="flex items-start gap-2.5">
-    <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-info">
-      <Clock className="size-4" aria-hidden="true" />
-    </span>
-    <div className="flex min-w-0 flex-col gap-0.5">
-      <h2 className="m-0 text-sm font-semibold text-foreground">{labels.timeSectionTitle}</h2>
-      <p className="m-0 text-xs text-muted-foreground">{labels.timeSectionDescription}</p>
-    </div>
+  <div className="flex flex-col gap-0.5">
+    <h2 className="m-0 text-sm font-semibold text-foreground">{labels.timeSectionTitle}</h2>
+    <p className="m-0 text-xs text-muted-foreground">{labels.timeSectionDescription}</p>
   </div>
 );
 
@@ -1054,7 +1042,7 @@ const ProfileTimeFooter = ({
   saved: boolean;
   labels: SettingsProfileScreenLabels;
 }) => (
-  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/50 px-4 py-3">
     <div className="min-h-4 text-xs">
       {saved && (
         <span className="inline-flex items-center gap-1 text-success">
@@ -1099,7 +1087,7 @@ const SettingsProfileTimeSection = ({
     : [{ value: timePreferences.timezone, label: timePreferences.timezone }];
 
   return (
-    <section data-slot="settings-profile-time-section" className={settingsProfileCardClass}>
+    <section data-slot="settings-profile-time-section" className="flex min-w-0 flex-col gap-2.5">
       <ProfileTimeHeader labels={labels} />
       <form
         onSubmit={(event: FormEvent<HTMLFormElement>) => {
@@ -1107,17 +1095,19 @@ const SettingsProfileTimeSection = ({
           onSaveTimePreferences(draft);
           setSaved(true);
         }}
-        className="flex flex-col gap-4"
+        className={settingsProfileCardClass}
       >
-        <ProfileTimeFields
-          draft={draft}
-          options={options}
-          labels={labels}
-          onPatch={(next) => {
-            setDraft((prev) => ({ ...prev, ...next }));
-            setSaved(false);
-          }}
-        />
+        <div className="flex flex-col divide-y divide-border/50">
+          <ProfileTimeFields
+            draft={draft}
+            options={options}
+            labels={labels}
+            onPatch={(next) => {
+              setDraft((prev) => ({ ...prev, ...next }));
+              setSaved(false);
+            }}
+          />
+        </div>
         <ProfileTimeFooter saved={saved} labels={labels} />
       </form>
     </section>
@@ -1204,18 +1194,13 @@ const ProfilePasswordHeader = ({
   lastChangedAt?: string;
   labels: SettingsProfileScreenLabels;
 }) => (
-  <div className="flex flex-wrap items-start justify-between gap-2">
-    <div className="flex items-start gap-2.5">
-      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-info">
-        <KeyRound className="size-4" aria-hidden="true" />
-      </span>
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <h2 className="m-0 text-sm font-semibold text-foreground">{labels.passwordSectionTitle}</h2>
-        <p className="m-0 text-xs text-muted-foreground">{labels.passwordSectionDescription}</p>
-      </div>
+  <div className="flex flex-wrap items-end justify-between gap-2">
+    <div className="flex min-w-0 flex-col gap-0.5">
+      <h2 className="m-0 text-sm font-semibold text-foreground">{labels.passwordSectionTitle}</h2>
+      <p className="m-0 text-xs text-muted-foreground">{labels.passwordSectionDescription}</p>
     </div>
     {lastChangedAt && (
-      <span className="text-[11px] text-muted-foreground">
+      <span className="rounded-[5px] bg-secondary px-1.5 py-0.5 text-[11px] font-medium leading-none text-muted-foreground">
         {labels.passwordLastChangedPrefix(lastChangedAt)}
       </span>
     )}
@@ -1233,7 +1218,7 @@ const ProfilePasswordFooter = ({
   hintText: string;
   labels: SettingsProfileScreenLabels;
 }) => (
-  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/50 px-4 py-3">
     <div className="min-h-4 text-xs text-muted-foreground">
       {errorMessage ? (
         <span role="alert" className="text-destructive">
@@ -1269,7 +1254,7 @@ const ProfilePasswordFieldset = ({
     next: Partial<{ currentPassword: string; newPassword: string; confirmPassword: string }>,
   ) => void;
 }) => (
-  <fieldset className="m-0 flex flex-col gap-4 border-0 p-0">
+  <fieldset className="m-0 flex flex-col divide-y divide-border/50 border-0 p-0">
     <legend className="sr-only">{labels.passwordFieldsetLegend}</legend>
     <ProfilePasswordField
       label={labels.currentPasswordLabel}
@@ -1322,9 +1307,12 @@ const SettingsProfilePasswordSection = ({
   );
 
   return (
-    <section data-slot="settings-profile-password-section" className={settingsProfileCardClass}>
+    <section
+      data-slot="settings-profile-password-section"
+      className="flex min-w-0 flex-col gap-2.5"
+    >
       <ProfilePasswordHeader lastChangedAt={passwordPolicy.lastChangedAt} labels={labels} />
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <form onSubmit={handleSubmit} className={settingsProfileCardClass}>
         <ProfilePasswordFieldset draft={draft} labels={labels} onPatch={patch} />
         <ProfilePasswordFooter
           errorMessage={errorMessage}
@@ -1435,19 +1423,21 @@ const SettingsProfileContent = ({
       tabIndex={0}
       className={settingsProfileScrollClass}
     >
-      <SettingsProfileHeader
-        title={state.model.title}
-        subtitle={state.model.subtitle}
-        labels={state.labels}
-      />
-      <SettingsProfileSectionsStack
-        state={state}
-        formatValue={formatValue}
-        onSaveProfile={onSaveProfile}
-        onSaveTimePreferences={onSaveTimePreferences}
-        onSavePersonalContext={onSavePersonalContext}
-        onUpdatePassword={onUpdatePassword}
-      />
+      <div className="mx-auto flex w-full max-w-[760px] flex-col gap-7 px-6 py-8">
+        <SettingsProfileHeader
+          title={state.model.title}
+          subtitle={state.model.subtitle}
+          labels={state.labels}
+        />
+        <SettingsProfileSectionsStack
+          state={state}
+          formatValue={formatValue}
+          onSaveProfile={onSaveProfile}
+          onSaveTimePreferences={onSaveTimePreferences}
+          onSavePersonalContext={onSavePersonalContext}
+          onUpdatePassword={onUpdatePassword}
+        />
+      </div>
     </div>
   </div>
 );
@@ -1474,7 +1464,7 @@ export const SettingsProfileScreen = <TSource = SettingsProfileScreenData,>(
         emptyState={props.emptyState}
         errorState={props.errorState}
         labels={state.labels}
-        className="flex min-h-full flex-1 flex-col"
+        className="flex min-h-0 flex-1 flex-col"
       >
         <SettingsProfileContent
           state={state}

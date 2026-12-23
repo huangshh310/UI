@@ -3,7 +3,7 @@
  */
 import { REGISTRY_ADDRESS } from "@/site/constants";
 import type { BlockCategoryId, Category, ComponentDoc, EntryKind } from "./registry.types";
-import { ALL_SCREEN_TEMPLATE_SLUGS } from "./screen-groups";
+import { ALL_SCREEN_TEMPLATE_SLUGS, templateGroupLabel } from "./screen-groups";
 import { UX_WEB_COMPONENT_SLUGS } from "./ux-kernel-slugs";
 
 const UX_SLUG_SET: ReadonlySet<string> = new Set(UX_WEB_COMPONENT_SLUGS);
@@ -98,7 +98,7 @@ export const entryCategoryLabel = (
   doc: Pick<ComponentDoc, "slug" | "category" | "kind">,
 ): string => {
   const kind = entryKind(doc);
-  if (kind === "template") return "整页模板";
+  if (kind === "template") return templateGroupLabel(doc.slug);
   if (kind === "block") {
     const id = blockCategoryId(doc);
     return BLOCK_CATEGORIES.find((category) => category.id === id)?.label ?? "区块";

@@ -1,6 +1,6 @@
 "use client";
 
-import { AgentInboxScreen, type AgentInboxScreenData } from "@matt-ui/ui";
+import { AgentInboxScreen, type AgentInboxScreenData } from "@matt-ui/screens";
 import { RAW_ORCHESTRATOR_TICKET, type RawOrchestratorTicket } from "./data";
 
 const adaptOrchestratorTicket = (raw: RawOrchestratorTicket): AgentInboxScreenData => ({

@@ -1,6 +1,6 @@
 "use client";
 
-import { OnboardingReadyScreen, type OnboardingReadyScreenData } from "@matt-ui/ui";
+import { OnboardingReadyScreen, type OnboardingReadyScreenData } from "@matt-ui/screens";
 import { RAW_READY_REVIEW_PAYLOAD, type RawReadyReviewPayload } from "./data";
 
 const adaptReadyReview = (raw: RawReadyReviewPayload): OnboardingReadyScreenData => ({

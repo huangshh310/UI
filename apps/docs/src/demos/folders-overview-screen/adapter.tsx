@@ -1,6 +1,6 @@
 "use client";
 
-import { FoldersOverviewScreen, type FoldersOverviewScreenData } from "@matt-ui/ui";
+import { FoldersOverviewScreen, type FoldersOverviewScreenData } from "@matt-ui/screens";
 import { RAW_DIRECTORY_SNAPSHOT, type RawDirectorySnapshot } from "./data";
 
 const adaptDirectorySnapshot = (raw: RawDirectorySnapshot): FoldersOverviewScreenData => ({

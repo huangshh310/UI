@@ -42,8 +42,8 @@ export const agentsRoadmapRootVariants = cva(
   {
     variants: {
       embedded: {
-        false: "h-[740px] min-h-[600px] rounded-2xl border border-border shadow-xs",
-        true: "h-full min-h-[600px]",
+        false: "h-[740px] min-h-[600px] rounded-2xl shadow-[0_0_0_0.5px_var(--ui-border)]",
+        true: "h-full min-h-0 bg-card",
       },
     },
     defaultVariants: { embedded: false },
@@ -51,12 +51,12 @@ export const agentsRoadmapRootVariants = cva(
 );
 
 export const agentsRoadmapFilterPillVariants = cva(
-  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+  "box-border inline-flex h-6 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-md border-0 px-2 text-[11.5px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       active: {
-        false: "border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground",
-        true: "border-info/30 bg-info/12 text-info",
+        false: "bg-transparent text-muted-foreground hover:text-foreground",
+        true: "bg-card text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { active: false },
@@ -64,14 +64,14 @@ export const agentsRoadmapFilterPillVariants = cva(
 );
 
 export const agentsRoadmapStatusBadgeVariants = cva(
-  "box-border inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium leading-none",
+  "box-border inline-flex shrink-0 items-center gap-1 rounded-[5px] px-1.5 py-0.5 text-[10.5px] font-medium leading-none",
   {
     variants: {
       status: {
         on_track: "bg-success/12 text-success",
         delayed: "bg-destructive/12 text-destructive",
         awaiting_approval: "bg-warning/14 text-warning",
-        blocked: "bg-secondary text-foreground",
+        blocked: "bg-secondary/80 text-foreground",
       },
     },
     defaultVariants: { status: "on_track" },
@@ -79,18 +79,19 @@ export const agentsRoadmapStatusBadgeVariants = cva(
 );
 
 export const agentsRoadmapTaskBarVariants = cva(
-  "box-border absolute top-2 bottom-2 flex cursor-pointer appearance-none items-center justify-between gap-2 overflow-hidden rounded-xl border px-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none",
+  "box-border absolute top-2 bottom-2 flex cursor-pointer appearance-none items-center justify-between gap-2 overflow-hidden rounded-lg border-0 border-l-2 bg-card px-2.5 text-left transition-all duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       selected: {
-        false: "",
-        true: "ring-2 ring-ring",
+        false:
+          "shadow-[0_0_0_0.5px_var(--ui-border)] hover:bg-secondary/35 hover:shadow-[0_0_0_0.5px_var(--ui-border-strong)]",
+        true: "bg-signal/[0.04] shadow-[0_0_0_1.5px_var(--ui-signal)]",
       },
       status: {
-        on_track: "border-success bg-success/12 text-foreground hover:bg-accent",
-        delayed: "border-destructive bg-destructive/12 text-foreground hover:bg-accent",
-        awaiting_approval: "border-warning bg-warning/14 text-foreground hover:bg-accent",
-        blocked: "border-border bg-secondary shadow-xs text-foreground hover:bg-accent",
+        on_track: "border-l-success text-foreground",
+        delayed: "border-l-destructive text-foreground",
+        awaiting_approval: "border-l-warning text-foreground",
+        blocked: "border-l-muted-foreground text-foreground",
       },
     },
     defaultVariants: { selected: false, status: "on_track" },
@@ -105,21 +106,27 @@ export const agentsRoadmapProgressBarVariants = cva(
         on_track: "bg-success",
         delayed: "bg-destructive",
         awaiting_approval: "bg-warning",
-        blocked: "bg-primary",
+        blocked: "bg-muted-foreground",
       },
     },
     defaultVariants: { status: "on_track" },
   },
 );
 
+export const roadmapHeaderClass =
+  "box-border flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5";
+
 export const roadmapPrimaryButtonClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-2.5 text-[11.5px] font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground motion-reduce:transition-none";
 
 export const roadmapSecondaryButtonClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
+  "box-border inline-flex size-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-card text-muted-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
+
+export const roadmapSelectClass =
+  "box-border h-7 cursor-pointer rounded-lg border-0 bg-card px-2.5 text-xs text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] outline-none focus-visible:shadow-[0_0_0_1px_var(--ui-ring)]";
 
 export const roadmapScrollAreaClass =
-  "min-h-0 flex-1 overflow-auto outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "min-h-0 flex-1 overflow-auto bg-card outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 /** 路线图任务推进状态 */
 export type AgentsRoadmapStatus = "on_track" | "delayed" | "awaiting_approval" | "blocked";
 
@@ -471,45 +478,7 @@ interface RoadmapToolbarProps {
   onAgentFilterChange: (next: string) => void;
 }
 
-const RoadmapTitleRow = ({
-  title,
-  subtitle,
-  horizonLabel,
-  visibleCount,
-  totalCount,
-  labels,
-  formatValue,
-}: Pick<
-  RoadmapToolbarProps,
-  "title" | "subtitle" | "horizonLabel" | "visibleCount" | "totalCount" | "labels" | "formatValue"
->) => (
-  <div className="flex flex-wrap items-center justify-between gap-2">
-    <div className="flex min-w-0 items-center gap-2.5">
-      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-secondary text-info">
-        <Calendar className="size-4" aria-hidden="true" />
-      </span>
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="m-0 truncate text-sm font-semibold text-foreground">{title}</h2>
-          {horizonLabel && (
-            <span className="rounded-md bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-              {horizonLabel}
-            </span>
-          )}
-        </div>
-        {subtitle && <p className="m-0 truncate text-xs text-muted-foreground">{subtitle}</p>}
-      </div>
-    </div>
-    <span className="rounded-lg bg-secondary px-2.5 py-1 font-mono text-[11px] font-medium text-foreground tabular-nums">
-      {labels.tasksSummary(
-        formatRoadmapNumber(visibleCount, formatValue),
-        formatRoadmapNumber(totalCount, formatValue),
-      )}
-    </span>
-  </div>
-);
-
-const RoadmapStatusPills = ({
+const RoadmapStatusTabs = ({
   statusFilter,
   statusCounts,
   labels,
@@ -519,7 +488,7 @@ const RoadmapStatusPills = ({
   RoadmapToolbarProps,
   "statusFilter" | "statusCounts" | "labels" | "formatValue" | "onStatusFilterChange"
 >) => (
-  <div className="flex flex-wrap items-center gap-1.5">
+  <div className="inline-flex h-7 flex-wrap items-center gap-0.5 rounded-lg bg-secondary/60 p-0.5">
     {ROADMAP_STATUS_FILTERS.map((status) => {
       const active = statusFilter === status;
       return (
@@ -531,7 +500,7 @@ const RoadmapStatusPills = ({
           className={agentsRoadmapFilterPillVariants({ active })}
         >
           <span>{getRoadmapStatusLabel(status, labels)}</span>
-          <span className="font-mono text-[10px] tabular-nums">
+          <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
             {formatRoadmapNumber(statusCounts[status], formatValue)}
           </span>
         </button>
@@ -548,19 +517,19 @@ const RoadmapAgentSelect = ({
 }: Pick<RoadmapToolbarProps, "agentFilter" | "agents" | "labels" | "onAgentFilterChange">) => {
   const selectId = useId();
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-1.5">
       <label
         htmlFor={selectId}
-        className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground"
+        className="inline-flex items-center gap-1 text-[11.5px] font-medium text-muted-foreground"
       >
         <Users className="size-3.5" aria-hidden="true" />
-        <span>{labels.agentFilterLabel}</span>
+        <span className="sr-only @[1060px]:not-sr-only">{labels.agentFilterLabel}</span>
       </label>
       <select
         id={selectId}
         value={agentFilter}
         onChange={(event) => onAgentFilterChange(event.target.value)}
-        className="box-border h-8 cursor-pointer rounded-lg border border-border shadow-xs bg-background px-2.5 text-xs text-foreground outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
+        className={roadmapSelectClass}
       >
         <option value="all">{labels.allAgentsOption}</option>
         {agents.map((agent) => (
@@ -574,49 +543,53 @@ const RoadmapAgentSelect = ({
 };
 
 const RoadmapToolbar = (props: RoadmapToolbarProps) => (
-  <header
-    data-slot="agents-roadmap-header"
-    className="flex shrink-0 flex-col gap-3 border-b border-border bg-card px-4 py-3"
-  >
-    <RoadmapTitleRow
-      title={props.title}
-      subtitle={props.subtitle}
-      horizonLabel={props.horizonLabel}
-      visibleCount={props.visibleCount}
-      totalCount={props.totalCount}
-      labels={props.labels}
-      formatValue={props.formatValue}
-    />
-    <section
-      aria-label={props.regionLabel}
-      className="flex flex-wrap items-center justify-between gap-2"
-    >
-      <RoadmapStatusPills
-        statusFilter={props.statusFilter}
-        statusCounts={props.statusCounts}
-        labels={props.labels}
-        formatValue={props.formatValue}
-        onStatusFilterChange={props.onStatusFilterChange}
-      />
+  <header data-slot="agents-roadmap-header" className={roadmapHeaderClass}>
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <div className="flex min-w-0 items-center gap-1.5">
+        <Calendar className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <h2 className="m-0 truncate text-[13px] font-semibold text-foreground">{props.title}</h2>
+        {props.horizonLabel && (
+          <span className="rounded-[5px] bg-secondary/75 px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-muted-foreground tabular-nums">
+            {props.horizonLabel}
+          </span>
+        )}
+      </div>
+      <section aria-label={props.regionLabel} className="flex flex-wrap items-center gap-2">
+        <RoadmapStatusTabs
+          statusFilter={props.statusFilter}
+          statusCounts={props.statusCounts}
+          labels={props.labels}
+          formatValue={props.formatValue}
+          onStatusFilterChange={props.onStatusFilterChange}
+        />
+      </section>
+    </div>
+    <div className="flex shrink-0 flex-wrap items-center gap-2">
       <RoadmapAgentSelect
         agentFilter={props.agentFilter}
         agents={props.agents}
         labels={props.labels}
         onAgentFilterChange={props.onAgentFilterChange}
       />
-    </section>
+      <span className="inline-flex h-7 items-center rounded-[5px] bg-secondary/70 px-2 font-mono text-[11px] font-medium text-muted-foreground tabular-nums">
+        {props.labels.tasksSummary(
+          formatRoadmapNumber(props.visibleCount, props.formatValue),
+          formatRoadmapNumber(props.totalCount, props.formatValue),
+        )}
+      </span>
+    </div>
   </header>
 );
 const RoadmapWeekStrip = ({ days }: { days: readonly AgentsRoadmapDay[] }) => {
   const weeks = groupRoadmapWeeks(days);
   if (!weeks.some((week) => Boolean(week.label))) return null;
   return (
-    <div className="flex border-b border-border bg-background">
+    <div className="flex border-b border-border/50 bg-card">
       {weeks.map((week, idx) => (
         <div
           key={`${week.label}-${idx}`}
           style={{ width: week.span * ROADMAP_DAY_WIDTH }}
-          className="box-border shrink-0 border-r border-border px-2 py-1 text-[10px] font-semibold text-muted-foreground"
+          className="box-border shrink-0 border-r border-border/50 px-2.5 py-1 font-mono text-[10.5px] font-medium text-muted-foreground tabular-nums"
         >
           {week.label}
         </div>
@@ -632,10 +605,10 @@ const RoadmapCalendarHeader = ({
   days: readonly AgentsRoadmapDay[];
   labels: AgentsRoadmapScreenLabels;
 }) => (
-  <div className="sticky top-0 z-10 flex border-b border-border bg-card">
+  <div className="sticky top-0 z-10 flex border-b border-border/60 bg-card">
     <div
       style={{ width: ROADMAP_LANE_WIDTH }}
-      className="sticky left-0 z-20 flex shrink-0 items-end border-r border-border bg-card px-3.5 py-2.5 text-[11px] font-semibold text-muted-foreground"
+      className="sticky left-0 z-20 flex shrink-0 items-end border-r border-border/60 bg-card px-4 py-2 text-[11px] font-medium text-muted-foreground"
     >
       {labels.trackColumnHeading}
     </div>
@@ -647,16 +620,23 @@ const RoadmapCalendarHeader = ({
             key={day.date}
             style={{ width: ROADMAP_DAY_WIDTH }}
             className={cn(
-              "box-border flex shrink-0 flex-col items-center justify-center border-r border-border py-1.5 text-center",
+              "box-border flex shrink-0 flex-col items-center justify-center border-r border-border/45 py-1.5 text-center",
               day.isToday
-                ? "bg-info/12 text-info"
+                ? "bg-signal/[0.06] text-signal"
                 : day.isWeekend
-                  ? "bg-muted text-muted-foreground"
+                  ? "bg-secondary/35 text-muted-foreground"
                   : "bg-card text-foreground",
             )}
           >
-            <span className="font-mono text-[11px] font-semibold leading-tight">{day.label}</span>
-            <span className="text-[10px] text-muted-foreground">
+            <span className="font-mono text-[11px] font-semibold leading-tight tabular-nums">
+              {day.label}
+            </span>
+            <span
+              className={cn(
+                "text-[10px]",
+                day.isToday ? "font-medium text-signal" : "text-muted-foreground",
+              )}
+            >
               {day.isToday ? labels.todayTag : day.weekday}
             </span>
           </div>
@@ -673,8 +653,8 @@ const RoadmapDayColumnsBg = ({ days }: { days: readonly AgentsRoadmapDay[] }) =>
         key={day.date}
         style={{ width: ROADMAP_DAY_WIDTH }}
         className={cn(
-          "box-border h-full shrink-0 border-r border-border",
-          day.isToday ? "bg-info/12" : day.isWeekend ? "bg-muted/60" : "",
+          "box-border h-full shrink-0 border-r border-border/45",
+          day.isToday ? "bg-signal/[0.04]" : day.isWeekend ? "bg-secondary/25" : "",
         )}
       />
     ))}
@@ -718,16 +698,16 @@ const RoadmapLaneHeader = ({
 }) => (
   <div
     style={{ width: ROADMAP_LANE_WIDTH }}
-    className="sticky left-0 z-10 flex shrink-0 items-center gap-2.5 border-r border-border bg-card px-3.5 py-2.5"
+    className="sticky left-0 z-10 flex shrink-0 items-center gap-2.5 border-r border-border/60 bg-card px-4 py-2.5"
   >
-    <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-secondary font-mono text-[11px] font-semibold text-foreground">
+    <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-[5px] bg-secondary/75 font-mono text-[10.5px] font-semibold text-foreground">
       {resolveRoadmapInitials(agent)}
     </span>
     <div className="min-w-0 flex-1">
       <div className="truncate text-xs font-semibold text-foreground">
         {agent?.name ?? fallbackId}
       </div>
-      <div className="mt-0.5 flex items-center gap-1.5">
+      <div className="mt-1 flex items-center gap-1.5">
         <span className={agentsRoadmapStatusBadgeVariants({ status: effectiveStatus })}>
           {getRoadmapStatusLabel(effectiveStatus, labels)}
         </span>
@@ -748,22 +728,29 @@ const RoadmapTaskBarMeta = ({
   const progress = Math.min(100, Math.max(0, task.progressPercent ?? 0));
   return (
     <>
-      <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
-        {task.milestoneLabel && (
-          <span className="inline-flex shrink-0 items-center gap-0.5">
-            <Flag className="size-2.5 text-info" aria-hidden="true" />
-            {task.milestoneLabel}
-          </span>
-        )}
-        {task.dependencyLabel && (
-          <span className="truncate">
-            {labels.blockedPrefix}
-            {task.dependencyLabel}
+      <div className="flex items-center justify-between gap-2 text-[10.5px] text-muted-foreground">
+        <div className="flex min-w-0 items-center gap-2">
+          {task.milestoneLabel && (
+            <span className="inline-flex shrink-0 items-center gap-1 font-mono tabular-nums">
+              <Flag className="size-2.5 text-info" aria-hidden="true" />
+              {task.milestoneLabel}
+            </span>
+          )}
+          {task.dependencyLabel && (
+            <span className="truncate">
+              {labels.blockedPrefix}
+              {task.dependencyLabel}
+            </span>
+          )}
+        </div>
+        {task.progressPercent !== undefined && (
+          <span className="shrink-0 font-mono text-[10px] font-medium text-foreground tabular-nums">
+            {progress}%
           </span>
         )}
       </div>
       {task.progressPercent !== undefined && (
-        <div className="h-1 w-full overflow-hidden rounded-full bg-muted">
+        <div className="h-1 w-full overflow-hidden rounded-full bg-secondary">
           <div
             style={{ width: `${progress}%` }}
             className={agentsRoadmapProgressBarVariants({ status: effectiveStatus })}
@@ -809,7 +796,7 @@ const RoadmapTaskBarButton = ({
           <RoadmapStatusIcon status={effectiveStatus} />
           <span className="truncate text-xs font-semibold text-foreground">{task.title}</span>
           {showOverdue && task.overdueDays !== undefined && (
-            <span className="shrink-0 rounded-full bg-destructive/12 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-destructive">
+            <span className="shrink-0 rounded-[5px] bg-destructive/12 px-1.5 py-0.5 font-mono text-[10px] font-medium text-destructive tabular-nums">
               {labels.overdueBadge(formatRoadmapNumber(task.overdueDays, formatValue))}
             </span>
           )}
@@ -833,7 +820,7 @@ const RoadmapTaskRow = (props: {
   <div
     data-slot="agents-roadmap-row"
     data-task-id={props.task.id}
-    className="flex min-h-[68px] border-b border-border bg-card"
+    className="flex min-h-[68px] border-b border-border/50 bg-card last:border-b-0"
   >
     <RoadmapLaneHeader
       agent={props.agent}
@@ -843,7 +830,7 @@ const RoadmapTaskRow = (props: {
     />
     <div
       style={{ width: props.days.length * ROADMAP_DAY_WIDTH }}
-      className="relative shrink-0 bg-background"
+      className="relative shrink-0 bg-card"
     >
       <RoadmapDayColumnsBg days={props.days} />
       <RoadmapTaskBarButton
@@ -923,19 +910,19 @@ const RoadmapDetailHeader = ({
   formatValue?: (value: number) => string;
   onClose: () => void;
 }) => (
-  <div className="flex shrink-0 items-start justify-between gap-2 border-b border-border px-4 py-3">
+  <div className="flex shrink-0 items-start justify-between gap-2 border-b border-border/60 px-4 py-3">
     <div className="min-w-0">
       <div className="flex flex-wrap items-center gap-1.5">
         <span className={agentsRoadmapStatusBadgeVariants({ status: effectiveStatus })}>
           {getRoadmapStatusLabel(effectiveStatus, labels)}
         </span>
         {task.overdueDays && task.overdueDays > 0 && !isUnblocked && (
-          <span className="rounded-full bg-destructive/12 px-2 py-0.5 font-mono text-[10px] font-semibold text-destructive">
+          <span className="rounded-[5px] bg-destructive/12 px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-destructive tabular-nums">
             {labels.overdueBadge(formatRoadmapNumber(task.overdueDays, formatValue))}
           </span>
         )}
         {isUnblocked && (
-          <span className="rounded-full bg-success/12 px-2 py-0.5 text-[10px] font-medium text-success">
+          <span className="rounded-[5px] bg-success/12 px-1.5 py-0.5 text-[10.5px] font-medium text-success">
             {labels.unblockedDoneTag}
           </span>
         )}
@@ -969,26 +956,30 @@ const RoadmapDetailMetaGrid = ({
   formatValue?: (value: number) => string;
 }) => (
   <dl className="m-0 grid grid-cols-1 gap-2">
-    <div className="rounded-xl border border-border bg-background p-2.5">
-      <dt className="text-[10px] text-muted-foreground">{labels.ownerHeading}</dt>
+    <div className="rounded-lg bg-secondary/45 px-3 py-2.5">
+      <dt className="text-[10.5px] text-muted-foreground">{labels.ownerHeading}</dt>
       <dd className="m-0 mt-1 flex items-center gap-2 text-xs font-medium text-foreground">
-        <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-secondary font-mono text-[10px] font-semibold text-foreground">
+        <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-[5px] bg-card font-mono text-[10px] font-semibold text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]">
           {resolveRoadmapInitials(agent)}
         </span>
         <span>{agent?.name ?? task.agentId}</span>
-        {agent?.role && <span className="text-muted-foreground">· {agent.role}</span>}
+        {agent?.role && (
+          <span className="rounded-[5px] bg-secondary/80 px-1.5 py-0.5 text-[10.5px] text-muted-foreground">
+            {agent.role}
+          </span>
+        )}
       </dd>
     </div>
-    <div className="rounded-xl border border-border bg-background p-2.5">
-      <dt className="text-[10px] text-muted-foreground">{labels.windowHeading}</dt>
-      <dd className="m-0 mt-1 font-mono text-xs font-medium text-foreground">
+    <div className="rounded-lg bg-secondary/45 px-3 py-2.5">
+      <dt className="text-[10.5px] text-muted-foreground">{labels.windowHeading}</dt>
+      <dd className="m-0 mt-1 font-mono text-xs font-medium text-foreground tabular-nums">
         {formatRoadmapWindow(task, days, labels, formatValue)}
       </dd>
     </div>
     {task.milestoneLabel && (
-      <div className="rounded-xl border border-border bg-background p-2.5">
-        <dt className="text-[10px] text-muted-foreground">{labels.milestoneHeading}</dt>
-        <dd className="m-0 mt-1 flex items-center gap-1.5 text-xs font-medium text-foreground">
+      <div className="rounded-lg bg-secondary/45 px-3 py-2.5">
+        <dt className="text-[10.5px] text-muted-foreground">{labels.milestoneHeading}</dt>
+        <dd className="m-0 mt-1 flex items-center gap-1.5 font-mono text-xs font-medium text-foreground tabular-nums">
           <Flag className="size-3.5 text-info" aria-hidden="true" />
           <span>{task.milestoneLabel}</span>
         </dd>
@@ -1009,10 +1000,10 @@ const RoadmapProgressCard = ({
   if (progressPercent === undefined) return null;
   const progress = Math.min(100, Math.max(0, progressPercent));
   return (
-    <div className="rounded-xl border border-border bg-background p-3">
+    <div className="rounded-lg bg-card p-3 shadow-[0_0_0_0.5px_var(--ui-border)]">
       <div className="flex items-center justify-between text-xs">
         <span className="font-medium text-foreground">{labels.progressHeading}</span>
-        <span className="font-mono font-semibold text-foreground">{progress}%</span>
+        <span className="font-mono font-semibold text-foreground tabular-nums">{progress}%</span>
       </div>
       <progress
         value={progress}
@@ -1020,7 +1011,10 @@ const RoadmapProgressCard = ({
         aria-label={labels.progressHeading}
         className="sr-only"
       />
-      <div aria-hidden="true" className="mt-2 h-2 w-full overflow-hidden rounded-full bg-muted">
+      <div
+        aria-hidden="true"
+        className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-secondary"
+      >
         <div
           style={{ width: `${progress}%` }}
           className={agentsRoadmapProgressBarVariants({ status: effectiveStatus })}
@@ -1041,7 +1035,7 @@ const RoadmapDetailExtras = ({
 }) => (
   <>
     {task.dependencyLabel && (
-      <div className="rounded-xl border border-warning bg-warning/14 p-3 text-xs text-foreground">
+      <div className="rounded-lg bg-warning/12 p-3 text-xs text-foreground">
         <div className="flex items-center gap-1.5 font-semibold text-warning">
           {effectiveStatus === "delayed" ? (
             <AlertTriangle className="size-3.5" aria-hidden="true" />
@@ -1054,16 +1048,14 @@ const RoadmapDetailExtras = ({
       </div>
     )}
     {task.summary && (
-      <div className="rounded-xl border border-border bg-background p-3">
+      <div className="rounded-lg bg-secondary/45 p-3">
         <div className="mb-1 text-xs font-semibold text-foreground">{labels.summaryHeading}</div>
         <p className="m-0 text-xs leading-relaxed text-muted-foreground">{task.summary}</p>
       </div>
     )}
     {task.deliverables && task.deliverables.length > 0 && (
-      <div className="rounded-xl border border-border bg-background p-3">
-        <div className="mb-2 text-xs font-semibold text-foreground">
-          {labels.deliverablesHeading}
-        </div>
+      <div className="space-y-2 border-t border-border/50 pt-3">
+        <div className="text-xs font-semibold text-foreground">{labels.deliverablesHeading}</div>
         <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
           {task.deliverables.map((entry) => (
             <li key={entry} className="flex items-start gap-1.5 text-xs text-foreground">
@@ -1077,48 +1069,47 @@ const RoadmapDetailExtras = ({
   </>
 );
 
-const RoadmapDetailScrollBody = ({
-  task,
-  agent,
-  days,
-  effectiveStatus,
-  isUnblocked,
-  labels,
-  formatValue,
-  onUnblock,
-}: Omit<RoadmapDetailPanelProps, "regionLabel" | "onClose"> & {
-  effectiveStatus: AgentsRoadmapStatus;
-}) => (
+const RoadmapDetailScrollBody = (
+  props: Omit<RoadmapDetailPanelProps, "regionLabel" | "onClose"> & {
+    effectiveStatus: AgentsRoadmapStatus;
+  },
+) => (
   <div
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
     tabIndex={0}
     className={roadmapScrollAreaClass}
   >
     <div className="flex flex-col gap-3 p-4">
-      {canUnblockRoadmapTask(task) && (
+      {canUnblockRoadmapTask(props.task) && (
         <button
           type="button"
-          disabled={isUnblocked}
-          onClick={() => onUnblock(task)}
+          disabled={props.isUnblocked}
+          onClick={() => props.onUnblock(props.task)}
           className={roadmapPrimaryButtonClass}
         >
           <Unlock className="size-3.5" aria-hidden="true" />
-          {isUnblocked ? labels.unblockedDoneTag : resolveUnblockButtonText(task, labels)}
+          {props.isUnblocked
+            ? props.labels.unblockedDoneTag
+            : resolveUnblockButtonText(props.task, props.labels)}
         </button>
       )}
       <RoadmapDetailMetaGrid
-        task={task}
-        agent={agent}
-        days={days}
-        labels={labels}
-        formatValue={formatValue}
+        task={props.task}
+        agent={props.agent}
+        days={props.days}
+        labels={props.labels}
+        formatValue={props.formatValue}
       />
       <RoadmapProgressCard
-        progressPercent={task.progressPercent}
-        effectiveStatus={effectiveStatus}
-        labels={labels}
+        progressPercent={props.task.progressPercent}
+        effectiveStatus={props.effectiveStatus}
+        labels={props.labels}
       />
-      <RoadmapDetailExtras task={task} effectiveStatus={effectiveStatus} labels={labels} />
+      <RoadmapDetailExtras
+        task={props.task}
+        effectiveStatus={props.effectiveStatus}
+        labels={props.labels}
+      />
     </div>
   </div>
 );
@@ -1135,7 +1126,7 @@ const RoadmapDetailPanel = (props: RoadmapDetailPanelProps) => {
       aria-label={props.regionLabel}
       aria-labelledby={headingId}
       data-slot="agents-roadmap-detail"
-      className="flex min-h-0 flex-col border-t border-border bg-card @[900px]:border-t-0 @[900px]:border-l"
+      className="flex min-h-0 flex-col border-t border-border/60 bg-card @[900px]:border-t-0 @[900px]:border-l"
     >
       <RoadmapDetailHeader
         headingId={headingId}
@@ -1365,7 +1356,7 @@ export const AgentsRoadmapScreen = <TSource = AgentsRoadmapScreenData,>(
         emptyState={props.emptyState}
         errorState={props.errorState}
         labels={state.labels}
-        className="min-h-full flex-1"
+        className="flex min-h-0 flex-1 flex-col"
       >
         <RoadmapWorkspace
           uid={uid}

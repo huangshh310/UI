@@ -39,12 +39,13 @@ import {
 import { type ComponentProps, useCallback, useId, useMemo, useState } from "react";
 
 export const settingsPreferencesRootVariants = cva(
-  "@container relative box-border flex w-full min-w-0 flex-col bg-background text-sm text-foreground antialiased",
+  "@container relative box-border flex w-full min-w-0 flex-col bg-card text-sm text-foreground antialiased",
   {
     variants: {
       inShell: {
-        true: "min-h-full bg-card",
-        false: "min-h-[640px] overflow-hidden rounded-2xl border border-border",
+        true: "h-full min-h-0 bg-card",
+        false:
+          "min-h-[640px] overflow-hidden rounded-2xl bg-card shadow-[0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { inShell: false },
@@ -52,13 +53,12 @@ export const settingsPreferencesRootVariants = cva(
 );
 
 export const settingsPreferencesNavItemVariants = cva(
-  "box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border-0 px-2.5 py-1.5 text-left text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       active: {
-        true: "border-border bg-secondary shadow-xs text-foreground",
-        false:
-          "border-transparent bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
+        true: "bg-card text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]",
+        false: "bg-transparent text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
       },
     },
     defaultVariants: { active: false },
@@ -66,12 +66,12 @@ export const settingsPreferencesNavItemVariants = cva(
 );
 
 export const settingsPreferencesModelCardVariants = cva(
-  "box-border flex w-full min-w-0 cursor-pointer appearance-none flex-col gap-1.5 rounded-xl border p-3 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border flex w-full min-w-0 cursor-pointer appearance-none items-center justify-between gap-4 border-0 px-4 py-3.5 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       selected: {
-        true: "border-border bg-secondary shadow-xs text-foreground",
-        false: "border-border bg-card text-foreground hover:bg-accent",
+        true: "bg-secondary/45 text-foreground",
+        false: "bg-card text-foreground hover:bg-secondary/30",
       },
     },
     defaultVariants: { selected: false },
@@ -79,13 +79,12 @@ export const settingsPreferencesModelCardVariants = cva(
 );
 
 export const settingsPreferencesThemeBtnVariants = cva(
-  "box-border inline-flex flex-1 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border inline-flex h-6 flex-1 cursor-pointer appearance-none items-center justify-center gap-1.5 whitespace-nowrap rounded-[6px] border-0 px-2.5 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       active: {
-        true: "border-border bg-secondary shadow-xs text-foreground",
-        false:
-          "border-transparent bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
+        true: "bg-card text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]",
+        false: "bg-transparent text-muted-foreground hover:text-foreground",
       },
     },
     defaultVariants: { active: false },
@@ -93,12 +92,12 @@ export const settingsPreferencesThemeBtnVariants = cva(
 );
 
 export const settingsPreferencesToolTileVariants = cva(
-  "box-border flex w-full min-w-0 cursor-pointer appearance-none flex-col gap-3 rounded-xl border p-3.5 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border flex w-full min-w-0 items-center justify-between gap-4 px-4 py-3.5 text-left transition-colors duration-(--ui-duration-fast) motion-reduce:transition-none",
   {
     variants: {
       enabled: {
-        true: "border-border bg-secondary shadow-xs text-foreground",
-        false: "border-border bg-card text-foreground hover:bg-accent",
+        true: "bg-card text-foreground",
+        false: "bg-card text-foreground",
       },
     },
     defaultVariants: { enabled: false },
@@ -106,12 +105,12 @@ export const settingsPreferencesToolTileVariants = cva(
 );
 
 export const settingsPreferencesSwitchTrackVariants = cva(
-  "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border border-transparent p-0.5 transition-colors duration-(--ui-duration-fast)",
+  "relative box-border inline-flex h-[18px] w-8 shrink-0 cursor-pointer appearance-none items-center rounded-full border-0 p-0.5 transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       checked: {
         true: "bg-primary",
-        false: "bg-muted border-border",
+        false: "bg-secondary shadow-[inset_0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { checked: false },
@@ -119,11 +118,11 @@ export const settingsPreferencesSwitchTrackVariants = cva(
 );
 
 export const settingsPreferencesSwitchThumbVariants = cva(
-  "pointer-events-none block size-3.5 rounded-full bg-background transition-transform duration-(--ui-duration-fast)",
+  "pointer-events-none block size-3.5 rounded-full bg-card shadow-xs transition-transform duration-(--ui-duration-fast) motion-reduce:transition-none",
   {
     variants: {
       checked: {
-        true: "translate-x-4",
+        true: "translate-x-3.5",
         false: "translate-x-0",
       },
     },
@@ -132,19 +131,19 @@ export const settingsPreferencesSwitchThumbVariants = cva(
 );
 
 export const settingsPreferencesScrollClass =
-  "flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:p-6";
+  "flex min-h-0 flex-1 flex-col overflow-y-auto bg-card outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const settingsPreferencesCardClass =
-  "box-border flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-4 @[640px]:p-5";
+  "box-border flex min-w-0 flex-col overflow-hidden rounded-xl bg-card shadow-[0_0_0_0.5px_var(--ui-border)]";
 
 export const settingsPreferencesPrimaryBtnClass =
-  "box-border inline-flex h-9 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3.5 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
+  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none";
 
 export const settingsPreferencesSecondaryBtnClass =
-  "box-border inline-flex h-9 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
+  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-card px-3 text-xs font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none";
 
 export const settingsPreferencesDangerGhostBtnClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-destructive transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/12 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-card px-2.5 text-xs font-medium text-destructive shadow-[0_0_0_0.5px_var(--ui-destructive)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none";
 export type SettingsPreferencesThemeMode = "system" | "light" | "dark";
 
 export type SettingsPreferencesToolIconKey =
@@ -471,7 +470,9 @@ const SettingsPreferencesNavGroupBlock = ({
 }) => (
   <div className="flex flex-col gap-1">
     {group.group && (
-      <p className="m-0 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">{group.group}</p>
+      <p className="m-0 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+        {group.group}
+      </p>
     )}
     <div className="flex flex-wrap gap-1 @[760px]:flex-col">
       {group.items.map((item) => {
@@ -486,7 +487,7 @@ const SettingsPreferencesNavGroupBlock = ({
           >
             <span className="truncate">{item.label}</span>
             {item.badge && (
-              <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+              <span className="shrink-0 rounded-[5px] bg-secondary px-1.5 py-0.5 font-mono text-[10px] leading-none text-muted-foreground">
                 {item.badge}
               </span>
             )}
@@ -511,9 +512,9 @@ const SettingsPreferencesSidebar = ({
   return (
     <div
       data-slot="settings-preferences-sidebar"
-      className="box-border flex shrink-0 flex-col gap-3 border-b border-border bg-muted/40 p-3 @[760px]:border-r @[760px]:border-b-0 @[760px]:p-4"
+      className="box-border flex shrink-0 flex-col gap-3 border-b border-border/50 bg-secondary/25 p-3 @[760px]:border-r @[760px]:border-b-0 @[760px]:p-4"
     >
-      <p className="m-0 px-2 text-xs font-semibold text-foreground">
+      <p className="m-0 px-2.5 text-xs font-semibold text-foreground">
         {heading ?? labels.settingsNavHeading}
       </p>
       <nav aria-label={`${labels.settingsNavLabel} (${navId})`} className="flex flex-col gap-3">
@@ -539,9 +540,11 @@ interface SettingsPreferencesHeaderProps {
 const SettingsPreferencesHeader = ({ title, subtitle, labels }: SettingsPreferencesHeaderProps) => (
   <header
     data-slot="settings-preferences-header"
-    className="flex flex-col gap-1 border-b border-border pb-4"
+    className="flex flex-col gap-1 border-b border-border/50 pb-5"
   >
-    <h2 className="m-0 text-lg font-semibold text-foreground">{title ?? labels.defaultTitle}</h2>
+    <h2 className="m-0 text-base font-semibold tracking-tight text-foreground">
+      {title ?? labels.defaultTitle}
+    </h2>
     {subtitle && <p className="m-0 text-xs text-muted-foreground">{subtitle}</p>}
   </header>
 );
@@ -562,7 +565,7 @@ const PrefModelStatusBadge = ({
 }) => {
   if (selected) {
     return (
-      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-success/12 px-2 py-0.5 text-[11px] font-medium text-success">
+      <span className="inline-flex shrink-0 items-center gap-1 rounded-[5px] bg-success/12 px-1.5 py-0.5 text-[11px] font-medium leading-none text-success">
         <Check className="size-3" aria-hidden="true" />
         {labels.modelActiveBadge}
       </span>
@@ -570,7 +573,7 @@ const PrefModelStatusBadge = ({
   }
   if (!isAuto) return null;
   return (
-    <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-info">
+    <span className="inline-flex shrink-0 items-center rounded-[5px] bg-info/12 px-1.5 py-0.5 text-[11px] font-medium leading-none text-info">
       {labels.autoRouteBadge}
     </span>
   );
@@ -595,22 +598,16 @@ const SettingsPreferencesModelCard = ({
     onClick={onSelect}
     className={settingsPreferencesModelCardVariants({ selected })}
   >
-    <div className="flex w-full items-center justify-between gap-2">
-      <div className="flex min-w-0 items-center gap-1.5">
+    <div className="flex min-w-0 flex-1 flex-col gap-1">
+      <div className="flex flex-wrap items-center gap-1.5">
         {model.isAuto ? (
           <Sparkles className="size-3.5 shrink-0 text-info" aria-hidden="true" />
         ) : (
           <Cpu className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
         )}
-        <span className="truncate text-xs font-semibold text-foreground">{model.name}</span>
-      </div>
-      <PrefModelStatusBadge selected={selected} isAuto={model.isAuto} labels={labels} />
-    </div>
-    {model.description && <p className="m-0 text-xs text-muted-foreground">{model.description}</p>}
-    {(model.badge || model.latencyHint) && (
-      <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+        <span className="truncate text-[13px] font-medium text-foreground">{model.name}</span>
         {model.badge && (
-          <span className="rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-medium text-foreground">
+          <span className="rounded-[5px] bg-secondary px-1.5 py-0.5 text-[10.5px] font-medium leading-none text-muted-foreground">
             {model.badge}
           </span>
         )}
@@ -618,7 +615,11 @@ const SettingsPreferencesModelCard = ({
           <span className="font-mono text-[11px] text-muted-foreground">{model.latencyHint}</span>
         )}
       </div>
-    )}
+      {model.description && (
+        <p className="m-0 text-xs text-muted-foreground">{model.description}</p>
+      )}
+    </div>
+    <PrefModelStatusBadge selected={selected} isAuto={model.isAuto} labels={labels} />
   </button>
 );
 
@@ -640,24 +641,26 @@ const SettingsPreferencesModelSection = ({
   return (
     <section
       data-slot="settings-preferences-model-section"
-      className={settingsPreferencesCardClass}
+      className="flex min-w-0 flex-col gap-2.5"
     >
       <div className="flex flex-col gap-0.5">
         <h2 className="m-0 text-sm font-semibold text-foreground">{labels.modelSectionTitle}</h2>
         <p className="m-0 text-xs text-muted-foreground">{labels.modelSectionDescription}</p>
       </div>
-      <fieldset className="m-0 grid grid-cols-1 gap-2.5 border-0 p-0 @[620px]:grid-cols-2">
-        <legend className="sr-only">{labels.modelGroupLabel}</legend>
-        {models.map((model) => (
-          <SettingsPreferencesModelCard
-            key={model.id}
-            model={model}
-            selected={model.id === selectedModelId}
-            labels={labels}
-            onSelect={() => onSelectModel(model.id)}
-          />
-        ))}
-      </fieldset>
+      <div className={settingsPreferencesCardClass}>
+        <fieldset className="m-0 flex flex-col divide-y divide-border/50 border-0 p-0">
+          <legend className="sr-only">{labels.modelGroupLabel}</legend>
+          {models.map((model) => (
+            <SettingsPreferencesModelCard
+              key={model.id}
+              model={model}
+              selected={model.id === selectedModelId}
+              labels={labels}
+              onSelect={() => onSelectModel(model.id)}
+            />
+          ))}
+        </fieldset>
+      </div>
     </section>
   );
 };
@@ -677,15 +680,15 @@ const PrefLanguageSelectField = ({
   if (languages.length === 0) return null;
 
   return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={selectId} className="text-xs font-medium text-foreground">
+    <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-3.5">
+      <label htmlFor={selectId} className="text-[13px] font-medium text-foreground">
         {label}
       </label>
       <select
         id={selectId}
         value={selectedLanguageId}
         onChange={(event) => onSelectLanguage(event.target.value)}
-        className="box-border h-9 w-full cursor-pointer rounded-lg border border-border shadow-xs bg-background px-2.5 text-xs font-medium text-foreground outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="box-border h-8 min-w-44 cursor-pointer rounded-md border-0 bg-card px-2.5 text-xs font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
       >
         {languages.map((lang) => (
           <option key={lang.id} value={lang.id}>
@@ -706,11 +709,11 @@ const PrefThemeModeField = ({
   labels: SettingsPreferencesScreenLabels;
   onChangeThemeMode: (mode: SettingsPreferencesThemeMode) => void;
 }) => (
-  <div className="flex flex-col gap-1.5">
-    <span className="text-xs font-medium text-foreground">{labels.themeGroupLabel}</span>
+  <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-3.5">
+    <span className="text-[13px] font-medium text-foreground">{labels.themeGroupLabel}</span>
     <fieldset
       data-slot="settings-preferences-theme-group"
-      className="m-0 flex items-center gap-1 rounded-xl border border-border bg-muted p-1"
+      className="m-0 inline-flex h-7 items-center gap-0.5 rounded-lg border-0 bg-secondary/60 p-0.5"
     >
       <legend className="sr-only">{labels.themeGroupLabel}</legend>
       {SETTINGS_PREFERENCES_THEME_MODES.map((mode) => {
@@ -751,13 +754,13 @@ const SettingsPreferencesAppearanceSection = ({
 }: SettingsPreferencesAppearanceSectionProps) => (
   <section
     data-slot="settings-preferences-appearance-section"
-    className={settingsPreferencesCardClass}
+    className="flex min-w-0 flex-col gap-2.5"
   >
     <div className="flex flex-col gap-0.5">
       <h2 className="m-0 text-sm font-semibold text-foreground">{labels.appearanceSectionTitle}</h2>
       <p className="m-0 text-xs text-muted-foreground">{labels.appearanceSectionDescription}</p>
     </div>
-    <div className="grid grid-cols-1 gap-4 @[620px]:grid-cols-2">
+    <div className={cn(settingsPreferencesCardClass, "divide-y divide-border/50")}>
       <PrefLanguageSelectField
         languages={languages}
         selectedLanguageId={selectedLanguageId}
@@ -791,38 +794,45 @@ const PrefToolSwitchTile = ({
   labels: SettingsPreferencesScreenLabels;
   onToggle: () => void;
 }) => (
-  <button
-    type="button"
-    role="switch"
-    aria-checked={tool.enabled}
+  <div
     data-slot="settings-preferences-tool-tile"
     data-tool-id={tool.id}
-    onClick={onToggle}
     className={settingsPreferencesToolTileVariants({ enabled: tool.enabled })}
   >
-    <div className="flex w-full items-start justify-between gap-2">
-      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
+    <div className="flex min-w-0 flex-1 items-start gap-3">
+      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary/70 text-foreground">
         {renderPrefToolIcon(tool.iconKey)}
       </span>
-      <span className={settingsPreferencesSwitchTrackVariants({ checked: tool.enabled })}>
-        <span className={settingsPreferencesSwitchThumbVariants({ checked: tool.enabled })} />
-      </span>
-    </div>
-    <div className="flex min-w-0 flex-col gap-1">
-      <div className="flex items-center gap-1.5">
-        <span className="truncate text-xs font-semibold text-foreground">{tool.name}</span>
-        {tool.badge && (
-          <span className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-            {tool.badge}
-          </span>
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="truncate text-[13px] font-medium text-foreground">{tool.name}</span>
+          {tool.badge && (
+            <span className="rounded-[5px] bg-secondary px-1.5 py-0.5 text-[10.5px] font-medium leading-none text-muted-foreground">
+              {tool.badge}
+            </span>
+          )}
+        </div>
+        {tool.description && (
+          <p className="m-0 text-xs text-muted-foreground">{tool.description}</p>
         )}
       </div>
-      {tool.description && <p className="m-0 text-xs text-muted-foreground">{tool.description}</p>}
+    </div>
+    <div className="flex shrink-0 items-center gap-2.5">
       <span className="text-[11px] font-medium text-muted-foreground">
         {tool.enabled ? labels.toolEnabledLabel : labels.toolDisabledLabel}
       </span>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={tool.enabled}
+        aria-label={tool.name}
+        onClick={onToggle}
+        className={settingsPreferencesSwitchTrackVariants({ checked: tool.enabled })}
+      >
+        <span className={settingsPreferencesSwitchThumbVariants({ checked: tool.enabled })} />
+      </button>
     </div>
-  </button>
+  </div>
 );
 
 interface SettingsPreferencesToolsSectionProps {
@@ -844,21 +854,21 @@ const SettingsPreferencesToolsSection = ({
   return (
     <section
       data-slot="settings-preferences-tools-section"
-      className={settingsPreferencesCardClass}
+      className="flex min-w-0 flex-col gap-2.5"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex flex-col gap-0.5">
           <h2 className="m-0 text-sm font-semibold text-foreground">{labels.toolsSectionTitle}</h2>
           <p className="m-0 text-xs text-muted-foreground">{labels.toolsSectionDescription}</p>
         </div>
-        <span className="inline-flex shrink-0 items-center rounded-full bg-secondary px-2.5 py-0.5 font-mono text-[11px] font-medium text-secondary-foreground">
+        <span className="inline-flex shrink-0 items-center rounded-[5px] bg-secondary px-2 py-0.5 font-mono text-[11px] font-medium leading-none text-muted-foreground">
           {labels.toolsEnabledSummary(
             formatSettingsPreferencesNumber(enabledCount, formatValue),
             formatSettingsPreferencesNumber(tools.length, formatValue),
           )}
         </span>
       </div>
-      <div className="grid grid-cols-1 gap-2.5 @[620px]:grid-cols-2">
+      <div className={cn(settingsPreferencesCardClass, "divide-y divide-border/50")}>
         {tools.map((tool) => (
           <PrefToolSwitchTile
             key={tool.id}
@@ -899,7 +909,7 @@ const PrefInstructionsFooter = ({
   onReset: () => void;
   onSave: () => void;
 }) => (
-  <div className="flex flex-wrap items-center justify-between gap-2">
+  <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
     <div className="flex items-center gap-2 text-xs text-muted-foreground">
       {saved && !dirty ? (
         <span className="inline-flex items-center gap-1 text-success">
@@ -974,27 +984,29 @@ const SettingsPreferencesInstructionsSection = ({
   return (
     <section
       data-slot="settings-preferences-instructions-section"
-      className={settingsPreferencesCardClass}
+      className="flex min-w-0 flex-col gap-2.5"
     >
       <PrefInstructionsHeader textareaId={textareaId} countText={countText} labels={labels} />
-      <textarea
-        id={textareaId}
-        rows={4}
-        maxLength={maxLength}
-        value={value}
-        aria-label={labels.instructionsAriaLabel}
-        placeholder={labels.instructionsPlaceholder}
-        onChange={(event) => onChange(event.target.value)}
-        className="box-border min-h-24 w-full resize-y rounded-xl border border-border shadow-xs bg-background p-3 text-xs leading-relaxed text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
-      />
-      <PrefInstructionsFooter
-        dirty={dirty}
-        saved={saved}
-        updatedAt={updatedAt}
-        labels={labels}
-        onReset={onReset}
-        onSave={onSave}
-      />
+      <div className={cn(settingsPreferencesCardClass, "gap-3 p-4")}>
+        <textarea
+          id={textareaId}
+          rows={4}
+          maxLength={maxLength}
+          value={value}
+          aria-label={labels.instructionsAriaLabel}
+          placeholder={labels.instructionsPlaceholder}
+          onChange={(event) => onChange(event.target.value)}
+          className="box-border min-h-24 w-full resize-y rounded-lg border-0 bg-card p-3 text-xs leading-relaxed text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
+        />
+        <PrefInstructionsFooter
+          dirty={dirty}
+          saved={saved}
+          updatedAt={updatedAt}
+          labels={labels}
+          onReset={onReset}
+          onSave={onSave}
+        />
+      </div>
     </section>
   );
 };
@@ -1014,13 +1026,13 @@ const SettingsPreferencesMemoryRow = ({
     <li
       data-slot="settings-preferences-memory-item"
       data-memory-id={item.id}
-      className="flex items-start justify-between gap-3 rounded-xl border border-border bg-background p-3"
+      className="flex items-start justify-between gap-4 px-4 py-3.5"
     >
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <p className="m-0 text-xs leading-relaxed text-foreground">{item.content}</p>
         <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
           {item.category && (
-            <span className="rounded-md bg-secondary px-1.5 py-0.5 font-medium text-secondary-foreground">
+            <span className="rounded-[5px] bg-secondary px-1.5 py-0.5 font-medium leading-none text-foreground">
               {item.category}
             </span>
           )}
@@ -1043,7 +1055,7 @@ const SettingsPreferencesMemoryRow = ({
         type="button"
         aria-label={labels.deleteMemoryLabel(item.content)}
         onClick={onDelete}
-        className="box-border inline-flex size-8 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border border-transparent bg-transparent text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/12 hover:text-destructive focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="box-border inline-flex size-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/10 hover:text-destructive focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
       >
         <Trash2 className="size-3.5" aria-hidden="true" />
       </button>
@@ -1066,7 +1078,7 @@ const PrefMemoriesHeader = ({
     <div className="flex flex-col gap-0.5">
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="m-0 text-sm font-semibold text-foreground">{labels.memoriesSectionTitle}</h2>
-        <span className="rounded-full bg-secondary px-2 py-0.5 font-mono text-[11px] font-medium text-secondary-foreground">
+        <span className="rounded-[5px] bg-secondary px-1.5 py-0.5 font-mono text-[11px] font-medium leading-none text-muted-foreground">
           {labels.memoriesCount(formatSettingsPreferencesNumber(count, formatValue))}
         </span>
       </div>
@@ -1103,7 +1115,7 @@ const SettingsPreferencesMemoriesSection = ({
 }: SettingsPreferencesMemoriesSectionProps) => (
   <section
     data-slot="settings-preferences-memories-section"
-    className={settingsPreferencesCardClass}
+    className="flex min-w-0 flex-col gap-2.5"
   >
     <PrefMemoriesHeader
       count={memories.length}
@@ -1111,23 +1123,29 @@ const SettingsPreferencesMemoriesSection = ({
       formatValue={formatValue}
       onClearMemories={onClearMemories}
     />
-    {memories.length === 0 ? (
-      <div className="rounded-xl border border-dashed border-border bg-muted/40 p-4 text-center">
-        <p className="m-0 text-xs font-medium text-foreground">{labels.memoriesEmptyTitle}</p>
-        <p className="m-0 mt-1 text-xs text-muted-foreground">{labels.memoriesEmptyDescription}</p>
-      </div>
-    ) : (
-      <ul className="m-0 flex list-none flex-col gap-2 p-0">
-        {memories.map((item) => (
-          <SettingsPreferencesMemoryRow
-            key={item.id}
-            item={item}
-            labels={labels}
-            onDelete={() => onDeleteMemory(item.id)}
-          />
-        ))}
-      </ul>
-    )}
+    <div className={settingsPreferencesCardClass}>
+      {memories.length === 0 ? (
+        <div className="p-3">
+          <div className="rounded-[10px] bg-secondary/45 px-4 py-4 text-center">
+            <p className="m-0 text-xs font-medium text-foreground">{labels.memoriesEmptyTitle}</p>
+            <p className="m-0 mt-1 text-xs text-muted-foreground">
+              {labels.memoriesEmptyDescription}
+            </p>
+          </div>
+        </div>
+      ) : (
+        <ul className="m-0 flex list-none flex-col divide-y divide-border/50 p-0">
+          {memories.map((item) => (
+            <SettingsPreferencesMemoryRow
+              key={item.id}
+              item={item}
+              labels={labels}
+              onDelete={() => onDeleteMemory(item.id)}
+            />
+          ))}
+        </ul>
+      )}
+    </div>
   </section>
 );
 const usePreferencesInteractiveCollections = (
@@ -1344,12 +1362,14 @@ const SettingsPreferencesContent = ({
       tabIndex={0}
       className={settingsPreferencesScrollClass}
     >
-      <SettingsPreferencesHeader
-        title={state.model.title}
-        subtitle={state.model.subtitle}
-        labels={state.labels}
-      />
-      <SettingsPreferencesMainSections state={state} formatValue={formatValue} />
+      <div className="mx-auto flex w-full max-w-[760px] flex-col gap-7 px-6 py-8">
+        <SettingsPreferencesHeader
+          title={state.model.title}
+          subtitle={state.model.subtitle}
+          labels={state.labels}
+        />
+        <SettingsPreferencesMainSections state={state} formatValue={formatValue} />
+      </div>
     </div>
   </div>
 );
@@ -1376,7 +1396,7 @@ export const SettingsPreferencesScreen = <TSource = SettingsPreferencesScreenDat
         emptyState={props.emptyState}
         errorState={props.errorState}
         labels={state.labels}
-        className="flex min-h-full flex-1 flex-col"
+        className="flex min-h-0 flex-1 flex-col"
       >
         <SettingsPreferencesContent state={state} formatValue={props.formatValue} />
       </DataState>

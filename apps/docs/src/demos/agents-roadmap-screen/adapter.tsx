@@ -1,6 +1,6 @@
 "use client";
 
-import { AgentsRoadmapScreen, type AgentsRoadmapScreenData } from "@matt-ui/ui";
+import { AgentsRoadmapScreen, type AgentsRoadmapScreenData } from "@matt-ui/screens";
 import { RAW_TEAM_MILESTONE_PLAN, type RawTeamMilestonePlan } from "./data";
 
 const adaptMilestonePlan = (raw: RawTeamMilestonePlan): AgentsRoadmapScreenData => ({

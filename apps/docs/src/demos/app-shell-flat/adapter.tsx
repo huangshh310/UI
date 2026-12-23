@@ -1,6 +1,6 @@
 "use client";
 
-import { AppShellFlat, type AppShellFlatData } from "@matt-ui/ui";
+import { AppShellFlat, type AppShellFlatData } from "@matt-ui/screens";
 import { RAW_WORKSPACE_BOOTSTRAP, type RawWorkspaceBootstrap } from "./data";
 
 const adaptBootstrap = (raw: RawWorkspaceBootstrap): AppShellFlatData => ({

@@ -39,7 +39,7 @@ export const ViewportSwitcher = ({
         aria-pressed={value === id}
         title={label}
         onClick={() => onChange(id)}
-        className={`inline-flex size-7 cursor-pointer items-center justify-center rounded-full transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+        className={`inline-flex size-7 cursor-pointer items-center justify-center rounded-full transition-colors outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring ${
           value === id
             ? "bg-(--site-surface) text-foreground shadow-xs"
             : "text-muted-foreground hover:text-foreground"

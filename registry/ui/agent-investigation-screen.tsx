@@ -36,12 +36,13 @@ import {
 import { type ComponentProps, useCallback, useId, useMemo, useState } from "react";
 
 export const agentInvestigationRootVariants = cva(
-  "@container relative box-border flex w-full min-w-0 flex-col bg-background text-sm text-foreground antialiased",
+  "@container relative box-border flex w-full min-w-0 flex-col bg-card text-sm text-foreground antialiased",
   {
     variants: {
       inShell: {
-        true: "min-h-full bg-card",
-        false: "min-h-[680px] overflow-hidden rounded-2xl border border-border",
+        true: "h-full min-h-0 bg-card",
+        false:
+          "min-h-[680px] overflow-hidden rounded-2xl bg-card shadow-[0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { inShell: false },
@@ -49,11 +50,11 @@ export const agentInvestigationRootVariants = cva(
 );
 
 export const agentInvestigationSeverityVariants = cva(
-  "inline-flex shrink-0 items-center rounded-md px-2 py-0.5 font-mono text-[11px] font-semibold uppercase",
+  "inline-flex shrink-0 items-center rounded-[5px] px-1.5 py-0.5 font-mono text-[10.5px] font-semibold uppercase leading-none",
   {
     variants: {
       severity: {
-        p0: "bg-destructive text-destructive-foreground",
+        p0: "bg-destructive/15 text-destructive",
         p1: "bg-destructive/12 text-destructive",
         p2: "bg-warning/14 text-warning",
         p3: "bg-secondary text-foreground",
@@ -64,7 +65,7 @@ export const agentInvestigationSeverityVariants = cva(
 );
 
 export const agentInvestigationIncidentStatusVariants = cva(
-  "inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium",
+  "inline-flex shrink-0 items-center gap-1 rounded-[5px] px-1.5 py-0.5 text-[10.5px] font-medium leading-none",
   {
     variants: {
       status: {
@@ -80,12 +81,12 @@ export const agentInvestigationIncidentStatusVariants = cva(
 );
 
 export const agentInvestigationStepStatusVariants = cva(
-  "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium",
+  "inline-flex shrink-0 items-center gap-1 rounded-[5px] px-1.5 py-0.5 text-[10px] font-medium leading-none",
   {
     variants: {
       status: {
         confirmed: "bg-success/12 text-success",
-        "ruled-out": "bg-muted text-muted-foreground",
+        "ruled-out": "bg-secondary text-muted-foreground",
         running: "bg-warning/14 text-warning",
         pending: "bg-secondary text-muted-foreground",
       },
@@ -95,17 +96,17 @@ export const agentInvestigationStepStatusVariants = cva(
 );
 
 export const agentInvestigationNodeVariants = cva(
-  "box-border flex h-[104px] w-[216px] cursor-pointer appearance-none flex-col justify-between rounded-xl border p-3 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border flex h-[104px] w-[216px] cursor-pointer appearance-none flex-col justify-between rounded-xl border-0 bg-card p-2.5 text-left shadow-[0_0_0_0.5px_var(--ui-border),0_1px_2px_rgba(0,0,0,0.025)] transition-shadow duration-(--ui-duration-fast) outline-none hover:shadow-[0_0_0_0.5px_var(--ui-ring),0_2px_6px_rgba(0,0,0,0.04)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       selected: {
-        true: "border-ring/50 bg-secondary ring-2 ring-ring",
-        false: "border-border bg-card hover:bg-accent",
+        true: "bg-secondary/45 ring-1 ring-ring",
+        false: "",
       },
       status: {
         confirmed: "",
-        "ruled-out": "opacity-80",
-        running: "",
+        "ruled-out": "opacity-75",
+        running: "ring-1 ring-warning/50",
         pending: "",
       },
     },
@@ -114,7 +115,7 @@ export const agentInvestigationNodeVariants = cva(
 );
 
 export const agentInvestigationRiskVariants = cva(
-  "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-medium",
+  "inline-flex shrink-0 items-center rounded-[5px] px-1.5 py-0.5 text-[10.5px] font-medium leading-none",
   {
     variants: {
       risk: {
@@ -128,7 +129,7 @@ export const agentInvestigationRiskVariants = cva(
 );
 
 export const agentInvestigationFixStatusVariants = cva(
-  "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-medium",
+  "inline-flex shrink-0 items-center rounded-[5px] px-1.5 py-0.5 text-[10.5px] font-medium leading-none",
   {
     variants: {
       status: {
@@ -142,19 +143,19 @@ export const agentInvestigationFixStatusVariants = cva(
 );
 
 export const agentInvestigationHeaderClass =
-  "box-border flex flex-col gap-3 border-b border-border bg-card px-4 py-4 @[640px]:px-6 @[640px]:py-5";
+  "box-border flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5";
 
 export const agentInvestigationScrollClass =
-  "flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:p-6";
+  "flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto bg-card p-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const agentInvestigationCardClass =
-  "box-border flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-4 @[640px]:p-5";
+  "box-border flex min-w-0 flex-col gap-3 rounded-xl bg-card p-3.5 shadow-[0_0_0_0.5px_var(--ui-border)]";
 
 export const agentInvestigationPrimaryBtnClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-2.5 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 
 export const agentInvestigationDangerBtnClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-destructive/40 bg-destructive/12 px-3 text-xs font-medium text-destructive transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive hover:text-destructive-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-card px-2.5 text-xs font-medium text-destructive shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/12 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 export type AgentInvestigationSeverity = "p0" | "p1" | "p2" | "p3";
 export type AgentInvestigationStatus =
   "investigating" | "root-cause-found" | "awaiting-approval" | "mitigated" | "reopened";
@@ -593,42 +594,42 @@ const AgentInvestigationHeader = ({
   labels,
 }: AgentInvestigationHeaderProps) => (
   <header data-slot="agent-investigation-header" className={agentInvestigationHeaderClass}>
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div className="flex min-w-0 flex-col gap-1.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className={agentInvestigationSeverityVariants({ severity: incident.severity })}>
-            {incident.severity.toUpperCase()}
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <span className={agentInvestigationSeverityVariants({ severity: incident.severity })}>
+        {incident.severity.toUpperCase()}
+      </span>
+      <span className="rounded-[5px] bg-secondary/80 px-1.5 py-0.5 font-mono text-[10.5px] text-muted-foreground tabular-nums">
+        {incident.id}
+      </span>
+      <h2 className="m-0 truncate text-[13px] font-semibold text-foreground">{incident.title}</h2>
+      <span
+        data-slot="agent-investigation-status"
+        data-status={effectiveStatus}
+        className={agentInvestigationIncidentStatusVariants({ status: effectiveStatus })}
+      >
+        <ShieldAlert className="size-3 shrink-0" aria-hidden="true" />
+        <span>{getInvestigationStatusLabel(effectiveStatus, labels)}</span>
+      </span>
+    </div>
+    <div className="flex shrink-0 flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+      {incident.impactScope && (
+        <span className="inline-flex min-w-0 items-center gap-1">
+          <Globe className="size-3 shrink-0 text-info" aria-hidden="true" />
+          <span className="truncate">
+            {labels.impactScopePrefix}：
+            <strong className="font-medium text-foreground">{incident.impactScope}</strong>
           </span>
-          <span className="font-mono text-xs text-muted-foreground">{incident.id}</span>
-          <span
-            data-slot="agent-investigation-status"
-            data-status={effectiveStatus}
-            className={agentInvestigationIncidentStatusVariants({ status: effectiveStatus })}
-          >
-            <ShieldAlert className="size-3 shrink-0" aria-hidden="true" />
-            <span>{getInvestigationStatusLabel(effectiveStatus, labels)}</span>
-          </span>
-        </div>
-        <h2 className="m-0 text-lg font-semibold text-foreground">{incident.title}</h2>
-      </div>
-      {incident.durationLabel && (
-        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1 font-mono text-xs text-foreground tabular-nums">
-          <Clock className="size-3.5 text-muted-foreground" aria-hidden="true" />
-          <span>{incident.durationLabel}</span>
         </span>
       )}
-    </div>
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-muted-foreground">
-      <span className="inline-flex items-center gap-1.5">
-        <Globe className="size-3.5 shrink-0 text-info" aria-hidden="true" />
-        <span>
-          {labels.impactScopePrefix}：
-          <strong className="font-medium text-foreground">{incident.impactScope}</strong>
-        </span>
-      </span>
       {incident.startedAt && (
         <span className="font-mono tabular-nums">
           {labels.startedAtPrefix}：{incident.startedAt}
+        </span>
+      )}
+      {incident.durationLabel && (
+        <span className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg bg-card px-2 font-mono text-[11px] text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] tabular-nums">
+          <Clock className="size-3 text-muted-foreground" aria-hidden="true" />
+          <span>{incident.durationLabel}</span>
         </span>
       )}
     </div>
@@ -642,10 +643,10 @@ const resolveInvestigationEdgeStyle = (
     return { stroke: "var(--ui-input)", strokeWidth: 1.5, dashed: true };
   }
   if (targetStatus === "confirmed") {
-    return { stroke: "var(--ui-primary)", strokeWidth: 2.5, dashed: false };
+    return { stroke: "var(--ui-primary)", strokeWidth: 2, dashed: false };
   }
   if (targetStatus === "running") {
-    return { stroke: "var(--ui-warning)", strokeWidth: 2, dashed: false };
+    return { stroke: "var(--ui-warning)", strokeWidth: 1.75, dashed: false };
   }
   return { stroke: "var(--ui-border)", strokeWidth: 1.5, dashed: false };
 };
@@ -665,27 +666,22 @@ const InvestigationStepStatusIcon = ({ status }: { status: AgentInvestigationSte
   return <Clock className="size-3 shrink-0" aria-hidden="true" />;
 };
 
-const InvestigationEdgesSvg = ({
-  positioned,
-  edges,
-  width,
-  height,
-}: {
+const InvestigationEdgesSvg = (p: {
   positioned: readonly PositionedInvestigationStep[];
   edges: readonly InvestigationEdge[];
   width: number;
   height: number;
 }) => {
-  const byId = new Map(positioned.map((item) => [item.step.id, item]));
+  const byId = new Map(p.positioned.map((item) => [item.step.id, item]));
   return (
     <svg
-      width={width}
-      height={height}
+      width={p.width}
+      height={p.height}
       aria-hidden="true"
       data-slot="agent-investigation-edges"
       className="pointer-events-none absolute inset-0 overflow-visible"
     >
-      {edges.map((edge) => {
+      {p.edges.map((edge) => {
         const source = byId.get(edge.sourceId);
         const target = byId.get(edge.targetId);
         if (!source || !target) return null;
@@ -710,10 +706,7 @@ const InvestigationEdgesSvg = ({
   );
 };
 
-const InvestigationStepNodeTop = ({
-  step,
-  labels,
-}: {
+const InvestigationStepNodeTop = (p: {
   step: AgentInvestigationStep;
   labels: AgentInvestigationScreenLabels;
 }) => (
@@ -721,30 +714,24 @@ const InvestigationStepNodeTop = ({
     <span className="inline-flex min-w-0 items-center gap-1 text-[10px] font-medium text-muted-foreground">
       <GitBranch className="size-3 shrink-0 text-info" aria-hidden="true" />
       <span className="truncate">
-        {step.branchLabel ?? getInvestigationPhaseLabel(step.phase, labels)}
+        {p.step.branchLabel ?? getInvestigationPhaseLabel(p.step.phase, p.labels)}
       </span>
     </span>
-    <span className={agentInvestigationStepStatusVariants({ status: step.status })}>
-      <InvestigationStepStatusIcon status={step.status} />
-      <span>{getInvestigationStepStatusLabel(step.status, labels)}</span>
+    <span className={agentInvestigationStepStatusVariants({ status: p.step.status })}>
+      <InvestigationStepStatusIcon status={p.step.status} />
+      <span>{getInvestigationStepStatusLabel(p.step.status, p.labels)}</span>
     </span>
   </div>
 );
 
-const InvestigationStepNodeCard = ({
-  item,
-  selected,
-  labels,
-  formatValue,
-  onSelectStep,
-}: {
+const InvestigationStepNodeCard = (p: {
   item: PositionedInvestigationStep;
   selected: boolean;
   labels: AgentInvestigationScreenLabels;
   formatValue?: (val: number) => string;
   onSelectStep: (step: AgentInvestigationStep) => void;
 }) => {
-  const { step } = item;
+  const { step } = p.item;
   return (
     <button
       type="button"
@@ -752,12 +739,15 @@ const InvestigationStepNodeCard = ({
       data-step-id={step.id}
       data-phase={step.phase}
       data-status={step.status}
-      aria-pressed={selected}
-      onClick={() => onSelectStep(step)}
-      style={{ left: item.x, top: item.y }}
-      className={cn("absolute", agentInvestigationNodeVariants({ selected, status: step.status }))}
+      aria-pressed={p.selected}
+      onClick={() => p.onSelectStep(step)}
+      style={{ left: p.item.x, top: p.item.y }}
+      className={cn(
+        "absolute",
+        agentInvestigationNodeVariants({ selected: p.selected, status: step.status }),
+      )}
     >
-      <InvestigationStepNodeTop step={step} labels={labels} />
+      <InvestigationStepNodeTop step={step} labels={p.labels} />
       <div className="min-w-0">
         <span className="block truncate text-xs font-semibold text-foreground">{step.title}</span>
         <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
@@ -768,7 +758,7 @@ const InvestigationStepNodeCard = ({
         <span className="truncate font-mono">{step.agentName}</span>
         {step.durationMs !== undefined && (
           <span className="shrink-0 font-mono tabular-nums">
-            {labels.durationMsLabel(formatInvestigationNumber(step.durationMs, formatValue))}
+            {p.labels.durationMsLabel(formatInvestigationNumber(step.durationMs, p.formatValue))}
           </span>
         )}
       </div>
@@ -785,13 +775,15 @@ const InvestigationStepExtras = ({
 }) => (
   <>
     {step.evidence && step.evidence.length > 0 && (
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-1">
         <span className="text-[11px] font-medium text-muted-foreground">
           {labels.evidenceHeading}
         </span>
-        <ul className="m-0 list-disc space-y-1 pl-4 text-xs text-foreground">
+        <ul className="m-0 list-none divide-y divide-border/50 rounded-lg bg-secondary/45 px-3 py-1 pl-3 text-xs text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]">
           {step.evidence.map((line) => (
-            <li key={line}>{line}</li>
+            <li key={line} className="py-1.5 font-mono text-[11px] leading-relaxed">
+              {line}
+            </li>
           ))}
         </ul>
       </div>
@@ -802,7 +794,7 @@ const InvestigationStepExtras = ({
           <Terminal className="size-3" aria-hidden="true" />
           <span>{labels.queryHeading}</span>
         </span>
-        <pre className="m-0 overflow-x-auto rounded-lg border border-border bg-card px-3 py-2 font-mono text-[11px] text-foreground">
+        <pre className="m-0 overflow-x-auto rounded-lg bg-secondary/45 px-3 py-2 font-mono text-[11px] leading-relaxed text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]">
           {step.queryPreview}
         </pre>
       </div>
@@ -821,7 +813,7 @@ const InvestigationStepDetailCard = ({
 }) => {
   if (!step) {
     return (
-      <p className="m-0 rounded-xl border border-border bg-background p-3.5 text-xs text-muted-foreground">
+      <p className="m-0 rounded-xl bg-card p-3.5 text-xs text-muted-foreground shadow-[0_0_0_0.5px_var(--ui-border)]">
         {labels.stepDetailEmptyHint}
       </p>
     );
@@ -829,12 +821,12 @@ const InvestigationStepDetailCard = ({
   return (
     <div
       data-slot="agent-investigation-step-detail"
-      className="flex flex-col gap-3 rounded-xl border border-border bg-background p-4"
+      className="flex flex-col gap-2.5 rounded-xl bg-card p-3.5 shadow-[0_0_0_0.5px_var(--ui-border)]"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/50 pb-2">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-semibold text-foreground">{labels.stepDetailHeading}</span>
-          <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-medium text-foreground">
+          <span className="rounded-[5px] bg-secondary px-1.5 py-0.5 text-[11px] font-medium text-foreground">
             {step.title}
           </span>
           <span className={agentInvestigationStepStatusVariants({ status: step.status })}>
@@ -877,21 +869,21 @@ const AgentInvestigationGraph = (props: AgentInvestigationGraphProps) => (
     data-slot="agent-investigation-graph"
     className={agentInvestigationCardClass}
   >
-    <div className="flex flex-col gap-0.5">
-      <h2 className="m-0 text-sm font-semibold text-foreground">{props.labels.graphHeading}</h2>
+    <div className="flex flex-col gap-0.5 border-b border-border/50 pb-2.5">
+      <h2 className="m-0 text-[13px] font-semibold text-foreground">{props.labels.graphHeading}</h2>
       <p className="m-0 text-[11px] text-muted-foreground">{props.labels.graphSubtitle}</p>
     </div>
     <div
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
-      className="overflow-x-auto rounded-xl border border-border bg-background outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="overflow-x-auto rounded-xl bg-card shadow-[0_0_0_0.5px_var(--ui-border)] outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <div
         className="relative"
         style={{
           width: props.width,
           height: props.height,
-          backgroundImage: "radial-gradient(circle, var(--ui-border) 1.5px, transparent 1.5px)",
+          backgroundImage: "radial-gradient(circle, var(--ui-border) 1px, transparent 1px)",
           backgroundSize: "18px 18px",
         }}
       >
@@ -936,12 +928,12 @@ const InvestigationFindingItem = ({
 }) => (
   <article
     data-slot="agent-investigation-finding"
-    className="flex flex-col gap-1.5 rounded-xl border border-border bg-background p-3.5"
+    className="flex flex-col gap-1.5 border-b border-border/50 py-2.5 last:border-b-0 last:pb-0 first:pt-0"
   >
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="flex flex-wrap items-center gap-1.5">
         {finding.isRootCause && (
-          <span className="rounded-full bg-destructive/12 px-2 py-0.5 text-[10px] font-semibold text-destructive">
+          <span className="rounded-[5px] bg-destructive/12 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-destructive">
             {labels.rootCauseTag}
           </span>
         )}
@@ -979,11 +971,11 @@ const InvestigationFindingsList = ({
   onLocateStep: (stepId: string) => void;
 }) => (
   <section data-slot="agent-investigation-findings" className={agentInvestigationCardClass}>
-    <div className="flex items-center gap-1.5">
-      <Sparkles className="size-4 shrink-0 text-info" aria-hidden="true" />
-      <h2 className="m-0 text-sm font-semibold text-foreground">{labels.findingsHeading}</h2>
+    <div className="flex items-center gap-1.5 border-b border-border/50 pb-2.5">
+      <Sparkles className="size-3.5 shrink-0 text-info" aria-hidden="true" />
+      <h2 className="m-0 text-[13px] font-semibold text-foreground">{labels.findingsHeading}</h2>
     </div>
-    <div className="flex flex-col gap-2.5">
+    <div className="flex flex-col">
       {findings.map((finding) => (
         <InvestigationFindingItem
           key={finding.id}
@@ -1016,20 +1008,20 @@ const InvestigationFixDecisionBar = ({
   if (!isPending) {
     if (!finalNote) return null;
     return (
-      <p className="m-0 rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">
+      <p className="m-0 rounded-lg bg-secondary/45 px-2.5 py-2 text-xs text-muted-foreground">
         {labels.recordedNotePrefix}：{finalNote}
       </p>
     );
   }
   return (
-    <div className="flex flex-col gap-2.5 pt-1">
+    <div className="flex flex-col gap-2 border-t border-border/50 pt-2.5">
       <input
         type="text"
         value={note}
         onChange={(event) => onNoteChange(event.target.value)}
         placeholder={labels.fixNotePlaceholder}
         aria-label={labels.fixNoteLabel}
-        className="box-border h-8 w-full rounded-lg border border-border bg-card px-2.5 text-xs text-foreground outline-none placeholder:text-muted-foreground focus:border-ring/50 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
+        className="box-border h-7 w-full rounded-lg border-0 bg-card px-2.5 text-xs text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] outline-none placeholder:text-muted-foreground transition-colors duration-(--ui-duration-fast) focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
       />
       <div className="flex flex-wrap items-center justify-end gap-2">
         <button type="button" onClick={onReject} className={agentInvestigationDangerBtnClass}>
@@ -1058,24 +1050,26 @@ const InvestigationFixDetails = ({
       <p className="m-0 text-xs leading-relaxed text-muted-foreground">{proposal.summary}</p>
     </div>
     {proposal.targetScope && (
-      <span className="self-start rounded-md bg-secondary px-2 py-0.5 font-mono text-[11px] text-foreground">
+      <span className="self-start rounded-[5px] bg-secondary/70 px-1.5 py-0.5 font-mono text-[10.5px] text-foreground">
         {proposal.targetScope}
       </span>
     )}
     {proposal.changes.length > 0 && (
-      <div className="flex flex-col gap-1 pt-1">
+      <div className="flex flex-col gap-1 pt-0.5">
         <span className="text-[11px] font-medium text-muted-foreground">
           {labels.fixChangesHeading}
         </span>
-        <ul className="m-0 list-disc space-y-1 pl-4 text-xs text-foreground">
+        <ul className="m-0 list-none divide-y divide-border/50 rounded-lg bg-secondary/45 px-2.5 py-1 pl-2.5 font-mono text-[11px] text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]">
           {proposal.changes.map((item) => (
-            <li key={item}>{item}</li>
+            <li key={item} className="py-1.5 leading-relaxed">
+              {item}
+            </li>
           ))}
         </ul>
       </div>
     )}
     {proposal.rollbackPlan && (
-      <p className="m-0 inline-flex items-start gap-1.5 rounded-lg bg-card px-2.5 py-2 text-[11px] text-muted-foreground">
+      <p className="m-0 inline-flex items-start gap-1.5 rounded-lg bg-secondary/45 px-2.5 py-2 text-[11px] text-muted-foreground">
         <RotateCcw className="mt-0.5 size-3 shrink-0 text-info" aria-hidden="true" />
         <span>
           {labels.fixRollbackPrefix}：{proposal.rollbackPlan}
@@ -1094,10 +1088,10 @@ const InvestigationFixHeader = ({
   status: AgentInvestigationFixStatus;
   labels: AgentInvestigationScreenLabels;
 }) => (
-  <div className="flex flex-wrap items-center justify-between gap-2">
+  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/50 pb-2.5">
     <div className="flex items-center gap-1.5">
-      <ShieldCheck className="size-4 shrink-0 text-info" aria-hidden="true" />
-      <h2 className="m-0 text-sm font-semibold text-foreground">{labels.fixHeading}</h2>
+      <ShieldCheck className="size-3.5 shrink-0 text-info" aria-hidden="true" />
+      <h2 className="m-0 text-[13px] font-semibold text-foreground">{labels.fixHeading}</h2>
     </div>
     <div className="flex shrink-0 items-center gap-1.5">
       <span className={agentInvestigationRiskVariants({ risk })}>
@@ -1128,7 +1122,7 @@ const InvestigationFixProposalCard = (p: {
       className={agentInvestigationCardClass}
     >
       <InvestigationFixHeader risk={p.proposal.risk} status={effectiveStatus} labels={p.labels} />
-      <div className="flex flex-col gap-2 rounded-xl border border-border bg-background p-3.5">
+      <div className="flex flex-col gap-2.5">
         <InvestigationFixDetails proposal={p.proposal} labels={p.labels} />
         <InvestigationFixDecisionBar
           isPending={effectiveStatus === "pending"}
@@ -1159,7 +1153,7 @@ interface AgentInvestigationSidePanelProps {
 }
 
 const AgentInvestigationSidePanel = (props: AgentInvestigationSidePanelProps) => (
-  <div className="flex min-w-0 flex-col gap-5">
+  <div className="flex min-w-0 flex-col gap-4">
     {props.findings.length > 0 && (
       <InvestigationFindingsList
         findings={props.findings}
@@ -1302,7 +1296,7 @@ const AgentInvestigationBody = <TSource,>({
       tabIndex={0}
       className={agentInvestigationScrollClass}
     >
-      <div className="grid grid-cols-1 gap-5 @[1060px]:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="grid grid-cols-1 gap-4 @[1060px]:grid-cols-[minmax(0,1fr)_356px]">
         <AgentInvestigationGraph
           regionLabel={`${state.labels.graphRegionLabel} (${uid})`}
           positioned={state.layout.positioned}
@@ -1352,7 +1346,7 @@ export const AgentInvestigationScreen = <TSource = AgentInvestigationScreenData,
         emptyState={props.emptyState}
         errorState={props.errorState}
         labels={state.labels}
-        className="flex min-h-full flex-1 flex-col"
+        className="flex min-h-0 flex-1 flex-col"
       >
         <AgentInvestigationBody uid={uid} state={state} formatValue={props.formatValue} />
       </DataState>

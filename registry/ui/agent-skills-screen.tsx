@@ -21,12 +21,12 @@ import { Blocks, Check, Clock, Download, Package, Search, Shield, X, Zap } from 
 import { type ComponentProps, useCallback, useId, useMemo, useState } from "react";
 
 export const agentSkillsRootVariants = cva(
-  "@container relative box-border flex w-full min-w-0 flex-col bg-background text-sm text-foreground antialiased",
+  "@container relative box-border flex w-full min-w-0 flex-col overflow-hidden bg-card text-sm text-foreground antialiased",
   {
     variants: {
       inShell: {
-        true: "min-h-full bg-card",
-        false: "min-h-[680px] overflow-hidden rounded-2xl border border-border",
+        true: "h-full min-h-0 bg-card",
+        false: "min-h-[680px] rounded-2xl shadow-[0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { inShell: false },
@@ -34,12 +34,13 @@ export const agentSkillsRootVariants = cva(
 );
 
 export const agentSkillsTabVariants = cva(
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-lg border-0 px-2.5 text-[11.5px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       active: {
-        true: "border-transparent bg-primary text-primary-foreground shadow-xs",
-        false: "border-border bg-background text-foreground hover:bg-accent",
+        true: "bg-primary text-primary-foreground",
+        false:
+          "bg-card text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] hover:bg-secondary/60",
       },
     },
     defaultVariants: { active: false },
@@ -47,12 +48,12 @@ export const agentSkillsTabVariants = cva(
 );
 
 export const agentSkillsCardVariants = cva(
-  "box-border flex min-w-0 flex-col justify-between gap-3 rounded-2xl border p-4 transition-colors duration-(--ui-duration-fast) motion-reduce:transition-none",
+  "box-border flex min-w-0 flex-col justify-between gap-2.5 rounded-xl border-0 bg-card p-3.5 shadow-[0_0_0_0.5px_var(--ui-border),0_1px_2px_rgba(0,0,0,0.025)] transition-shadow duration-(--ui-duration-fast) motion-reduce:transition-none",
   {
     variants: {
       selected: {
-        true: "border-ring/50 bg-secondary ring-1 ring-ring",
-        false: "border-border bg-card hover:shadow-xs",
+        true: "ring-1 ring-signal",
+        false: "hover:shadow-[0_0_0_0.5px_var(--ui-border-strong),0_2px_6px_rgba(0,0,0,0.04)]",
       },
     },
     defaultVariants: { selected: false },
@@ -60,12 +61,12 @@ export const agentSkillsCardVariants = cva(
 );
 
 export const agentSkillsSwitchTrackVariants = cva(
-  "relative box-border inline-flex h-5 w-9 shrink-0 cursor-pointer appearance-none items-center rounded-full border p-0.5 transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+  "relative box-border inline-flex h-4.5 w-8 shrink-0 cursor-pointer appearance-none items-center rounded-full border-0 p-0.5 transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       checked: {
-        true: "border-transparent bg-primary",
-        false: "border-border bg-muted",
+        true: "bg-primary",
+        false: "bg-secondary shadow-[inset_0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { checked: false },
@@ -73,11 +74,11 @@ export const agentSkillsSwitchTrackVariants = cva(
 );
 
 export const agentSkillsSwitchThumbVariants = cva(
-  "pointer-events-none block size-3.5 rounded-full bg-background transition-transform duration-(--ui-duration-fast) motion-reduce:transition-none",
+  "pointer-events-none block size-3.5 rounded-full bg-card shadow-xs transition-transform duration-(--ui-duration-fast) motion-reduce:transition-none",
   {
     variants: {
       checked: {
-        true: "translate-x-4",
+        true: "translate-x-3.5",
         false: "translate-x-0",
       },
     },
@@ -86,7 +87,7 @@ export const agentSkillsSwitchThumbVariants = cva(
 );
 
 export const agentSkillsRunStatusVariants = cva(
-  "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10px] font-medium leading-none",
+  "inline-flex shrink-0 items-center rounded-[5px] px-1.5 py-0.5 text-[10px] font-medium leading-none",
   {
     variants: {
       status: {
@@ -100,11 +101,11 @@ export const agentSkillsRunStatusVariants = cva(
 );
 
 export const agentSkillsRiskBadgeVariants = cva(
-  "inline-flex shrink-0 items-center rounded-md px-1.5 py-0.5 text-[10px] font-medium leading-none",
+  "inline-flex shrink-0 items-center rounded-[5px] px-1.5 py-0.5 text-[10px] font-medium leading-none",
   {
     variants: {
       risk: {
-        low: "bg-muted text-muted-foreground",
+        low: "bg-secondary text-muted-foreground",
         medium: "bg-warning/14 text-warning",
         high: "bg-destructive/12 text-destructive",
       },
@@ -113,20 +114,19 @@ export const agentSkillsRiskBadgeVariants = cva(
   },
 );
 
-export const agentSkillsHeaderClass =
-  "box-border flex flex-col gap-3.5 border-b border-border bg-card px-4 py-4 @[640px]:px-6 @[640px]:py-5";
+export const agentSkillsHeaderClass = "box-border flex shrink-0 flex-col bg-card";
 
 export const agentSkillsScrollClass =
-  "min-h-0 flex-1 overflow-y-auto p-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:p-6";
+  "min-h-0 flex-1 overflow-y-auto bg-card p-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const agentSkillsInputClass =
-  "box-border h-9 w-full rounded-lg border border-border shadow-xs bg-background px-3 text-xs text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
+  "box-border h-7 w-full rounded-lg border-0 bg-card px-2.5 text-xs text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] outline-none placeholder:text-muted-foreground focus-visible:shadow-[0_0_0_1px_var(--ui-ring)]";
 
 export const agentSkillsPrimaryBtnClass =
-  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-md border-0 bg-primary px-2.5 text-[11px] font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-lg border-0 bg-primary px-2.5 text-[11.5px] font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground motion-reduce:transition-none";
 
 export const agentSkillsSecondaryBtnClass =
-  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-md border border-border bg-background px-2.5 text-[11px] font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-lg border-0 bg-card px-2.5 text-[11.5px] font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 export type AgentSkillsTab = "installed" | "discover";
 export type AgentSkillRunStatus = "succeeded" | "running" | "failed";
 export type AgentSkillPermissionRisk = "low" | "medium" | "high";
@@ -414,23 +414,21 @@ const AgentSkillsTitleBlock = ({
   workspaceName?: string;
   labels: AgentSkillsScreenLabels;
 }) => (
-  <div className="flex min-w-0 items-start gap-2.5">
-    <span className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-info">
-      <Blocks className="size-4" aria-hidden="true" />
-    </span>
-    <div className="flex min-w-0 flex-col gap-1">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="m-0 text-lg font-semibold text-foreground">
-          {title ?? labels.defaultTitle}
-        </h2>
-        {workspaceName && (
-          <span className="rounded-full bg-secondary px-2.5 py-0.5 font-mono text-[11px] font-medium text-foreground">
-            {workspaceName}
-          </span>
-        )}
-      </div>
-      <p className="m-0 text-xs text-muted-foreground">{subtitle ?? labels.defaultSubtitle}</p>
+  <div className="flex min-w-0 flex-wrap items-center gap-2">
+    <div className="flex min-w-0 items-center gap-1.5 rounded-md bg-card px-2 py-0.5 shadow-[0_0_0_0.5px_var(--ui-border)]">
+      <Blocks className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <h2 className="m-0 truncate text-[12px] font-semibold text-foreground">
+        {title ?? labels.defaultTitle}
+      </h2>
     </div>
+    {workspaceName && (
+      <span className="rounded-[5px] bg-secondary/80 px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground">
+        {workspaceName}
+      </span>
+    )}
+    <p className="m-0 hidden truncate text-[11px] text-muted-foreground @[820px]:inline">
+      {subtitle ?? labels.defaultSubtitle}
+    </p>
   </div>
 );
 
@@ -465,7 +463,7 @@ const AgentSkillsTabBar = ({
       className={agentSkillsTabVariants({ active: activeTab === "installed" })}
     >
       <span>{labels.tabInstalled}</span>
-      <span className="font-mono text-[11px] tabular-nums">
+      <span className="font-mono text-[10.5px] tabular-nums">
         {formatAgentSkillsCount(installedCount, formatValue)}
       </span>
     </button>
@@ -478,7 +476,7 @@ const AgentSkillsTabBar = ({
       className={agentSkillsTabVariants({ active: activeTab === "discover" })}
     >
       <span>{labels.tabDiscover}</span>
-      <span className="font-mono text-[11px] tabular-nums">
+      <span className="font-mono text-[10.5px] tabular-nums">
         {formatAgentSkillsCount(discoverCount, formatValue)}
       </span>
     </button>
@@ -496,7 +494,7 @@ const AgentSkillsSearchBox = ({
 }) => {
   const searchId = useId();
   return (
-    <div className="relative w-full @[700px]:max-w-xs">
+    <div className="relative w-full @[640px]:max-w-xs">
       <label htmlFor={searchId} className="sr-only">
         {labels.searchLabel}
       </label>
@@ -534,27 +532,27 @@ interface AgentSkillsHeaderProps {
 
 const AgentSkillsHeader = (props: AgentSkillsHeaderProps) => (
   <header data-slot="agent-skills-header" className={agentSkillsHeaderClass}>
-    <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="flex min-h-10 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5">
       <AgentSkillsTitleBlock
         title={props.title}
         subtitle={props.subtitle}
         workspaceName={props.workspaceName}
         labels={props.labels}
       />
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center rounded-full bg-secondary px-2.5 py-1 text-[11px] font-medium text-foreground tabular-nums">
+      <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+        <span className="inline-flex h-7 items-center rounded-[5px] bg-secondary/75 px-2 font-mono text-[11px] font-medium text-foreground tabular-nums">
           {props.labels.installedCountBadge(
             formatAgentSkillsCount(props.installedCount, props.formatValue),
           )}
         </span>
-        <span className="inline-flex items-center rounded-full bg-success/12 px-2.5 py-1 text-[11px] font-medium text-success tabular-nums">
+        <span className="inline-flex h-7 items-center rounded-[5px] bg-success/12 px-2 font-mono text-[11px] font-medium text-success tabular-nums">
           {props.labels.enabledCountBadge(
             formatAgentSkillsCount(props.enabledCount, props.formatValue),
           )}
         </span>
       </div>
     </div>
-    <div className="flex flex-col gap-2.5 @[700px]:flex-row @[700px]:items-center @[700px]:justify-between">
+    <div className="flex min-h-10 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5">
       <AgentSkillsTabBar
         activeTab={props.activeTab}
         installedCount={props.installedCount}
@@ -572,6 +570,21 @@ const AgentSkillsHeader = (props: AgentSkillsHeaderProps) => (
     </div>
   </header>
 );
+const SKILL_ICON_TONES = [
+  "bg-signal/12 text-signal",
+  "bg-info/12 text-info",
+  "bg-success/12 text-success",
+  "bg-warning/14 text-warning",
+] as const;
+
+const resolveSkillIconTone = (id: string): string => {
+  let hash = 0;
+  for (let i = 0; i < id.length; i += 1) {
+    hash = (hash + id.charCodeAt(i)) % SKILL_ICON_TONES.length;
+  }
+  return SKILL_ICON_TONES[hash] ?? SKILL_ICON_TONES[0];
+};
+
 const AgentSkillSwitchControl = ({
   skill,
   enabled,
@@ -639,6 +652,7 @@ const AgentSkillCardSummaryButton = ({
   onSelectSkill: (skill: AgentSkillItem) => void;
 }) => {
   const monogram = skill.monogram ?? skill.name.slice(0, 1).toUpperCase();
+  const iconTone = resolveSkillIconTone(skill.id);
   return (
     <button
       type="button"
@@ -647,18 +661,24 @@ const AgentSkillCardSummaryButton = ({
       onClick={() => onSelectSkill(skill)}
       className="flex min-w-0 flex-1 cursor-pointer appearance-none flex-col gap-2 border-0 bg-transparent p-0 text-left outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
-      <div className="flex items-center gap-2.5">
-        <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary font-mono text-xs font-semibold text-info">
+      <div className="flex items-start gap-2.5">
+        <span
+          className={`inline-flex size-7 shrink-0 items-center justify-center rounded-lg font-mono text-[11px] font-semibold ${iconTone}`}
+        >
           {monogram}
         </span>
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
-            <h2 className="m-0 truncate text-sm font-semibold text-foreground">{skill.name}</h2>
+            <h2 className="m-0 truncate text-[13px] font-semibold text-foreground">{skill.name}</h2>
             {skill.version && (
-              <span className="font-mono text-[10px] text-muted-foreground">v{skill.version}</span>
+              <span className="rounded-[5px] bg-secondary/75 px-1.5 py-0.5 font-mono text-[10px] leading-none text-muted-foreground tabular-nums">
+                v{skill.version}
+              </span>
             )}
           </div>
-          <span className="text-[11px] text-muted-foreground">{skill.category}</span>
+          <span className="mt-1 inline-flex rounded-[5px] bg-secondary/80 px-1.5 py-0.5 text-[10px] leading-none font-medium text-muted-foreground">
+            {skill.category}
+          </span>
         </div>
       </div>
       <p className="m-0 text-xs leading-relaxed text-muted-foreground">{skill.description}</p>
@@ -679,23 +699,23 @@ const AgentSkillCardFooter = ({
 }) => {
   const runCount = skill.recentRuns?.length ?? 0;
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2.5 text-[11px] text-muted-foreground">
-      <span className="inline-flex items-center gap-1">
-        <Shield className="size-3 shrink-0" aria-hidden="true" />
-        <span className="font-mono tabular-nums">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/50 pt-2 text-[10.5px] text-muted-foreground">
+      <span className="inline-flex items-center gap-1 rounded-[5px] bg-secondary/70 px-1.5 py-0.5 font-mono text-foreground/80 tabular-nums">
+        <Shield className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <span>
           {labels.permissionsCountLabel(
             formatAgentSkillsCount(skill.permissions.length, formatValue),
           )}
         </span>
       </span>
       {skill.triggers[0] && (
-        <span className="inline-flex max-w-[240px] items-center gap-1 truncate">
-          <Zap className="size-3 shrink-0 text-info" aria-hidden="true" />
+        <span className="inline-flex max-w-[220px] items-center gap-1 truncate">
+          <Zap className="size-3 shrink-0 text-signal" aria-hidden="true" />
           <span className="truncate">{skill.triggers[0]}</span>
         </span>
       )}
       {activeTab === "installed" && (
-        <span className="font-mono tabular-nums">
+        <span className="rounded-[5px] bg-secondary/70 px-1.5 py-0.5 font-mono tabular-nums">
           {labels.runsCountLabel(formatAgentSkillsCount(runCount, formatValue))}
         </span>
       )}
@@ -780,11 +800,11 @@ const AgentSkillsCatalog = (props: AgentSkillsCatalogProps) => (
     className={agentSkillsScrollClass}
   >
     {props.skills.length === 0 ? (
-      <p className="m-0 rounded-2xl border border-border bg-card p-6 text-center text-xs text-muted-foreground">
+      <p className="m-0 rounded-xl bg-card p-6 text-center text-xs text-muted-foreground shadow-[0_0_0_0.5px_var(--ui-border)]">
         {props.labels.noMatchingSkills}
       </p>
     ) : (
-      <div className="grid grid-cols-1 gap-3.5 @[640px]:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 @[640px]:grid-cols-2">
         {props.skills.map((skill) => (
           <AgentSkillCard
             key={skill.id}
@@ -815,18 +835,17 @@ const AgentSkillTriggersSection = ({
   triggers: readonly string[];
   labels: AgentSkillsScreenLabels;
 }) => (
-  <section className="flex flex-col gap-2 rounded-xl border border-border bg-background p-3">
-    <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-      <Zap className="size-3.5 text-info" aria-hidden="true" />
-      <h3>{labels.triggersHeading}</h3>
+  <section className="overflow-hidden rounded-xl bg-card shadow-[0_0_0_0.5px_var(--ui-border)]">
+    <div className="flex flex-col gap-0.5 border-b border-border/50 px-3 py-2">
+      <div className="flex items-center gap-1.5 text-[11.5px] font-semibold text-foreground">
+        <Zap className="size-3.5 text-signal" aria-hidden="true" />
+        <h3 className="m-0 text-[11.5px] font-semibold">{labels.triggersHeading}</h3>
+      </div>
+      <p className="m-0 text-[10.5px] text-muted-foreground">{labels.triggersSubtitle}</p>
     </div>
-    <p className="m-0 text-[11px] text-muted-foreground">{labels.triggersSubtitle}</p>
-    <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+    <ul className="m-0 flex list-none flex-col divide-y divide-border/50 p-0">
       {triggers.map((trigger) => (
-        <li
-          key={trigger}
-          className="rounded-lg border border-border bg-card px-2.5 py-2 text-xs leading-snug text-foreground"
-        >
+        <li key={trigger} className="px-3 py-2 text-xs leading-snug text-foreground">
           {trigger}
         </li>
       ))}
@@ -841,7 +860,7 @@ const AgentSkillDependenciesBlock = ({
   dependencies?: readonly string[];
   labels: AgentSkillsScreenLabels;
 }) => (
-  <div className="border-t border-border pt-2.5">
+  <div className="border-t border-border/50 px-3 py-2.5">
     <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-foreground">
       <Package className="size-3 text-muted-foreground" aria-hidden="true" />
       <span>{labels.dependenciesHeading}</span>
@@ -851,7 +870,7 @@ const AgentSkillDependenciesBlock = ({
         {dependencies.map((dep) => (
           <span
             key={dep}
-            className="rounded-md bg-secondary px-2 py-0.5 font-mono text-[11px] text-foreground"
+            className="rounded-[5px] bg-secondary/80 px-1.5 py-0.5 font-mono text-[10.5px] text-foreground"
           >
             {dep}
           </span>
@@ -870,17 +889,14 @@ const AgentSkillPermissionsSection = ({
   skill: AgentSkillItem;
   labels: AgentSkillsScreenLabels;
 }) => (
-  <section className="flex flex-col gap-2.5 rounded-xl border border-border bg-background p-3">
-    <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+  <section className="overflow-hidden rounded-xl bg-card shadow-[0_0_0_0.5px_var(--ui-border)]">
+    <div className="flex items-center gap-1.5 border-b border-border/50 px-3 py-2 text-[11.5px] font-semibold text-foreground">
       <Shield className="size-3.5 text-warning" aria-hidden="true" />
-      <h3>{labels.permissionsHeading}</h3>
+      <h3 className="m-0 text-[11.5px] font-semibold">{labels.permissionsHeading}</h3>
     </div>
-    <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+    <ul className="m-0 flex list-none flex-col divide-y divide-border/50 p-0">
       {skill.permissions.map((perm) => (
-        <li
-          key={perm.id}
-          className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card px-2.5 py-2"
-        >
+        <li key={perm.id} className="flex items-center justify-between gap-2 px-3 py-2">
           <div className="min-w-0">
             <div className="text-xs font-medium text-foreground">{perm.name}</div>
             {perm.scope && <div className="text-[11px] text-muted-foreground">{perm.scope}</div>}
@@ -906,20 +922,17 @@ const AgentSkillRecentRunsSection = ({
 }) => {
   const runs = skill.recentRuns ?? [];
   return (
-    <section className="flex flex-col gap-2 rounded-xl border border-border bg-background p-3">
-      <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+    <section className="overflow-hidden rounded-xl bg-card shadow-[0_0_0_0.5px_var(--ui-border)]">
+      <div className="flex items-center gap-1.5 border-b border-border/50 px-3 py-2 text-[11.5px] font-semibold text-foreground">
         <Clock className="size-3.5 text-muted-foreground" aria-hidden="true" />
-        <h3>{labels.recentRunsHeading}</h3>
+        <h3 className="m-0 text-[11.5px] font-semibold">{labels.recentRunsHeading}</h3>
       </div>
       {runs.length === 0 ? (
-        <p className="m-0 text-[11px] text-muted-foreground">{labels.emptyRunsHint}</p>
+        <p className="m-0 px-3 py-2.5 text-[11px] text-muted-foreground">{labels.emptyRunsHint}</p>
       ) : (
-        <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+        <ul className="m-0 flex list-none flex-col divide-y divide-border/50 p-0">
           {runs.map((run) => (
-            <li
-              key={run.id}
-              className="flex flex-col gap-1 rounded-lg border border-border bg-card px-2.5 py-2"
-            >
+            <li key={run.id} className="flex flex-col gap-1 px-3 py-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="truncate text-xs font-medium text-foreground">{run.summary}</span>
                 <span className={agentSkillsRunStatusVariants({ status: run.status })}>
@@ -948,11 +961,18 @@ interface AgentSkillDrawerStatusBarProps {
 }
 
 const AgentSkillDrawerStatusBar = (props: AgentSkillDrawerStatusBarProps) => (
-  <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-background px-3 py-2.5">
-    <div className="min-w-0">
-      <div className="text-xs font-medium text-foreground">{props.skill.category}</div>
+  <div className="flex items-center justify-between gap-2 rounded-xl bg-card px-3 py-2.5 shadow-[0_0_0_0.5px_var(--ui-border)]">
+    <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+      <span className="rounded-[5px] bg-secondary/80 px-1.5 py-0.5 text-[10.5px] font-medium text-foreground">
+        {props.skill.category}
+      </span>
+      {props.skill.version && (
+        <span className="rounded-[5px] bg-secondary/70 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground tabular-nums">
+          v{props.skill.version}
+        </span>
+      )}
       {props.skill.author && (
-        <div className="truncate text-[11px] text-muted-foreground">{props.skill.author}</div>
+        <span className="truncate text-[11px] text-muted-foreground">{props.skill.author}</span>
       )}
     </div>
     {props.installed ? (
@@ -994,10 +1014,12 @@ const AgentSkillDrawerHeader = ({
   labels: AgentSkillsScreenLabels;
   onClose: () => void;
 }) => (
-  <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-4 py-3">
-    <div className="min-w-0">
-      <p className="m-0 text-[11px] font-medium text-muted-foreground">{labels.drawerHeading}</p>
-      <h2 className="m-0 truncate text-sm font-semibold text-foreground">{skillName}</h2>
+  <div className="flex min-h-10 shrink-0 items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5">
+    <div className="flex min-w-0 items-center gap-1.5">
+      <span className="rounded-[5px] bg-secondary/80 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+        {labels.drawerHeading}
+      </span>
+      <h2 className="m-0 truncate text-[12.5px] font-semibold text-foreground">{skillName}</h2>
     </div>
     <button
       type="button"
@@ -1029,7 +1051,7 @@ const AgentSkillsDrawer = (props: AgentSkillsDrawerProps) => {
       aria-label={`${props.labels.drawerRegionLabel} (${drawerId})`}
       data-slot="agent-skills-drawer"
       data-skill-id={props.skill.id}
-      className="flex min-h-0 flex-col border-t border-border bg-card @[920px]:w-[380px] @[920px]:shrink-0 @[920px]:border-t-0 @[920px]:border-l"
+      className="flex min-h-0 flex-col border-t border-border/60 bg-card @[920px]:w-[360px] @[920px]:shrink-0 @[920px]:border-t-0 @[920px]:border-l"
     >
       <AgentSkillDrawerHeader
         skillName={props.skill.name}
@@ -1039,7 +1061,7 @@ const AgentSkillsDrawer = (props: AgentSkillsDrawerProps) => {
       <div
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
         tabIndex={0}
-        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
+        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3.5 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
       >
         <AgentSkillDrawerStatusBar
           skill={props.skill}
@@ -1049,13 +1071,15 @@ const AgentSkillsDrawer = (props: AgentSkillsDrawerProps) => {
           onToggleSkill={props.onToggleSkill}
           onInstallSkill={props.onInstallSkill}
         />
-        <p className="m-0 text-xs leading-relaxed text-foreground">{props.skill.description}</p>
+        <p className="m-0 text-xs leading-relaxed text-muted-foreground">
+          {props.skill.description}
+        </p>
         <AgentSkillTriggersSection triggers={props.skill.triggers} labels={props.labels} />
         <AgentSkillPermissionsSection skill={props.skill} labels={props.labels} />
         <AgentSkillRecentRunsSection skill={props.skill} labels={props.labels} />
       </div>
       {props.installed && (
-        <div className="flex shrink-0 items-center gap-1.5 border-t border-border bg-background px-4 py-2 text-[11px] text-success">
+        <div className="flex shrink-0 items-center gap-1.5 border-t border-border/60 bg-card px-4 py-2 text-[11px] text-success">
           <Check className="size-3.5" aria-hidden="true" />
           <span>{props.labels.installedActionLabel}</span>
         </div>
@@ -1309,7 +1333,7 @@ export const AgentSkillsScreen = <TSource = AgentSkillsScreenData,>(
         emptyState={props.emptyState}
         errorState={props.errorState}
         labels={state.labels}
-        className="flex min-h-full flex-1 flex-col"
+        className="flex min-h-0 flex-1 flex-col"
       >
         <AgentSkillsBody
           state={state}

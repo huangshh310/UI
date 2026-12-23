@@ -1,6 +1,6 @@
 "use client";
 
-import { SettingsProfileScreen, type SettingsProfileScreenData } from "@matt-ui/ui";
+import { SettingsProfileScreen, type SettingsProfileScreenData } from "@matt-ui/screens";
 import { RAW_ACCOUNT_PROFILE_PAYLOAD, type RawAccountProfilePayload } from "./data";
 
 const adaptAccountProfile = (raw: RawAccountProfilePayload): SettingsProfileScreenData => ({

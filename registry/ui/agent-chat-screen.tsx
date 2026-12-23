@@ -17,11 +17,27 @@ import {
 } from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
-import { ArrowUp, Bot, ClipboardList, Cpu, Paperclip, Plus, RotateCcw, X } from "lucide-react";
+import {
+  ArrowUp,
+  Bot,
+  ChevronDown,
+  ClipboardList,
+  FileText,
+  Home,
+  LayoutGrid,
+  Mic,
+  Paperclip,
+  Plus,
+  RotateCcw,
+  ShieldCheck,
+  Sparkles,
+  X,
+} from "lucide-react";
 import {
   type ComponentProps,
   type FormEvent,
   type KeyboardEvent,
+  type ReactNode,
   type RefObject,
   useCallback,
   useId,
@@ -35,8 +51,8 @@ export const agentChatRootVariants = cva(
   {
     variants: {
       inShell: {
-        true: "min-h-full",
-        false: "h-[680px] min-h-[560px] overflow-hidden rounded-2xl border border-border",
+        true: "h-full min-h-0",
+        false: "h-[740px] min-h-[560px] overflow-hidden rounded-2xl border border-border",
       },
     },
     defaultVariants: { inShell: false },
@@ -48,8 +64,8 @@ export const agentChatStatusBadgeVariants = cva(
   {
     variants: {
       status: {
-        idle: "bg-muted text-muted-foreground",
-        running: "bg-secondary text-foreground",
+        idle: "bg-secondary text-muted-foreground",
+        running: "bg-signal/10 text-signal",
         waiting: "bg-warning/14 text-warning",
         done: "bg-success/12 text-success",
         error: "bg-destructive/12 text-destructive",
@@ -63,7 +79,7 @@ export const agentChatStatusDotVariants = cva("size-1.5 shrink-0 rounded-full", 
   variants: {
     status: {
       idle: "bg-muted-foreground",
-      running: "bg-primary",
+      running: "bg-signal",
       waiting: "bg-warning",
       done: "bg-success",
       error: "bg-destructive",
@@ -73,12 +89,13 @@ export const agentChatStatusDotVariants = cva("size-1.5 shrink-0 rounded-full", 
 });
 
 export const agentChatWorkerCardVariants = cva(
-  "box-border flex w-full cursor-pointer appearance-none flex-col gap-2 rounded-xl border p-3 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border inline-flex cursor-pointer appearance-none items-center gap-1.5 rounded-lg border-0 px-2.5 py-1 text-[11.5px] transition-all duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
   {
     variants: {
       selected: {
-        true: "border-border bg-secondary shadow-xs/70",
-        false: "border-border bg-card hover:bg-accent/50",
+        true: "bg-card font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border),0_1px_2px_rgba(0,0,0,0.05)]",
+        false:
+          "bg-secondary/65 font-normal text-muted-foreground shadow-[0_0_0_0.5px_transparent] hover:bg-secondary hover:text-foreground",
       },
     },
     defaultVariants: { selected: false },
@@ -86,30 +103,55 @@ export const agentChatWorkerCardVariants = cva(
 );
 
 export const agentChatMessageBubbleVariants = cva(
-  "box-border flex max-w-[88%] flex-col gap-1.5 rounded-2xl px-3.5 py-2.5 text-[13px] leading-relaxed",
+  "box-border flex flex-col gap-2 text-[13px] leading-[1.6]",
   {
     variants: {
       role: {
-        user: "ml-auto bg-primary text-primary-foreground",
-        orchestrator: "mr-auto border border-border bg-background text-foreground",
-        agent: "mr-auto border border-border bg-secondary/60 text-foreground",
+        user: "ml-auto max-w-[78%] rounded-2xl bg-secondary px-3.5 py-2 text-foreground",
+        orchestrator: "w-full text-foreground",
+        agent: "w-full text-foreground",
       },
     },
     defaultVariants: { role: "orchestrator" },
   },
 );
 
+export const agentChatHairlineCardClass =
+  "rounded-xl bg-card shadow-[0_0_0_0.5px_var(--ui-border),0_1px_2px_rgba(0,0,0,0.025)]";
+
+export const agentChatComposerCardClass =
+  "rounded-2xl bg-card px-3.5 pt-3 pb-2.5 shadow-[0_0_0_0.5px_var(--ui-border),0_1px_3px_rgba(0,0,0,0.03)] transition-shadow duration-(--ui-duration-fast) focus-within:shadow-[0_0_0_1px_var(--ui-ring),0_2px_8px_rgba(0,0,0,0.04)]";
+
+export const agentChatComposerIconBtnClass =
+  "box-border inline-flex size-7 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-transparent text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring";
+
+export const agentChatComposerApprovalVariants = cva(
+  "box-border inline-flex h-7 cursor-pointer appearance-none items-center gap-1 rounded-lg border-0 px-2 text-[11.5px] transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
+  {
+    variants: {
+      active: {
+        true: "bg-secondary font-medium text-foreground",
+        false: "bg-transparent text-muted-foreground hover:bg-secondary/70 hover:text-foreground",
+      },
+    },
+    defaultVariants: { active: false },
+  },
+);
+
+export const agentChatComposerSendBtnClass =
+  "box-border inline-flex size-7 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-primary text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground";
+
 export const agentChatInputClass =
-  "box-border w-full rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs text-foreground transition-colors duration-(--ui-duration-fast) outline-none placeholder:text-muted-foreground focus:border-ring/50 focus:ring-2 focus:ring-ring/20";
+  "box-border w-full rounded-lg border-0 bg-card px-2.5 py-1.5 text-[12px] text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-shadow duration-(--ui-duration-fast) outline-none placeholder:text-muted-foreground focus:shadow-[0_0_0_1px_var(--ui-ring)]";
 
 export const agentChatScrollClass =
   "min-h-0 flex-1 overflow-y-auto outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const agentChatPrimaryButtonClass =
-  "box-border inline-flex cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground";
+  "box-border inline-flex cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3 py-1.5 text-[12px] font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground";
 
 export const agentChatSecondaryButtonClass =
-  "box-border inline-flex cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:text-muted-foreground";
+  "box-border inline-flex cursor-pointer appearance-none items-center justify-center gap-1 rounded-lg border-0 bg-card px-2.5 py-1.5 text-[12px] font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/70 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:text-muted-foreground";
 export type AgentChatRole = "user" | "orchestrator" | "agent";
 export type AgentWorkerStatus = "idle" | "running" | "waiting" | "done" | "error";
 export type AgentBriefFieldType = "text" | "textarea" | "select" | "tags";
@@ -351,43 +393,54 @@ const stripAgentChatProps = (
   } = props;
   return domProps;
 };
+const AgentMessageArtifacts = ({ artifacts }: { artifacts?: readonly string[] }) => {
+  if (!artifacts || artifacts.length === 0) return null;
+  return (
+    <div className="flex flex-wrap gap-1.5 pt-0.5">
+      {artifacts.map((artifact) => (
+        <span
+          key={artifact}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-card px-2 py-1 font-mono text-[11px] text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]"
+        >
+          <Paperclip className="size-3 text-muted-foreground" aria-hidden="true" />
+          <span>{artifact}</span>
+        </span>
+      ))}
+    </div>
+  );
+};
+
 const AgentMessageRow = ({ message }: { message: AgentChatMessage }) => {
   const isUser = message.role === "user";
+  if (isUser) {
+    return (
+      <article
+        data-slot="agent-chat-message"
+        data-role="user"
+        className="flex flex-col items-end gap-1"
+      >
+        <div className={agentChatMessageBubbleVariants({ role: "user" })}>
+          <p className="m-0 whitespace-pre-wrap">{message.content}</p>
+        </div>
+      </article>
+    );
+  }
   return (
     <article
       data-slot="agent-chat-message"
       data-role={message.role}
-      className={isUser ? "flex flex-col items-end gap-1" : "flex flex-col items-start gap-1"}
+      className="flex flex-col items-start gap-1.5"
     >
-      <div className="flex flex-wrap items-center gap-1.5 px-1 text-[11px] text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-1.5 text-[11.5px] text-muted-foreground">
+        <LayoutGrid className="size-3.5 text-signal" aria-hidden="true" />
         <span className="font-medium text-foreground">{message.sender}</span>
-        {message.agentRole && (
-          <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-foreground">
-            {message.agentRole}
-          </span>
-        )}
-        {message.stepTag && (
-          <span className="rounded border border-border px-1.5 py-0.5 text-[10px]">
-            {message.stepTag}
-          </span>
-        )}
-        <span>{message.timestamp}</span>
+        {message.stepTag && <span>· {message.stepTag}</span>}
+        {message.agentRole && <span>· {message.agentRole}</span>}
+        <span className="tabular-nums">{message.timestamp}</span>
       </div>
       <div className={agentChatMessageBubbleVariants({ role: message.role })}>
         <p className="m-0 whitespace-pre-wrap">{message.content}</p>
-        {message.artifacts && message.artifacts.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 pt-1">
-            {message.artifacts.map((artifact) => (
-              <span
-                key={artifact}
-                className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-0.5 font-mono text-[11px] text-foreground"
-              >
-                <Paperclip className="size-3 text-muted-foreground" aria-hidden="true" />
-                <span>{artifact}</span>
-              </span>
-            ))}
-          </div>
-        )}
+        <AgentMessageArtifacts artifacts={message.artifacts} />
       </div>
     </article>
   );
@@ -404,14 +457,14 @@ const AgentQuickRepliesBar = ({
 }) => {
   if (replies.length === 0) return null;
   return (
-    <fieldset className="m-0 flex flex-wrap gap-1.5 border-0 px-4 pt-2 pb-1">
+    <fieldset className="m-0 flex flex-wrap gap-1.5 border-0 p-0 pb-2.5">
       <legend className="sr-only">{label}</legend>
       {replies.map((reply) => (
         <button
           key={reply}
           type="button"
           onClick={() => onPick(reply)}
-          className="box-border cursor-pointer appearance-none rounded-lg border border-border bg-background px-2.5 py-1 text-xs text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="box-border cursor-pointer appearance-none rounded-lg border-0 bg-card px-2.5 py-1 text-[11.5px] text-muted-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/70 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           {reply}
         </button>
@@ -420,54 +473,85 @@ const AgentQuickRepliesBar = ({
   );
 };
 
-const AgentThreadHeader = ({
-  sessionTitle,
-  orchestratorName,
-  orchestratorStatus,
-  labels,
-}: {
-  sessionTitle?: string;
-  orchestratorName?: string;
-  orchestratorStatus: AgentWorkerStatus;
-  labels: AgentChatScreenLabels;
-}) => (
-  <header className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
-    <div className="flex min-w-0 items-center gap-2.5">
-      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-secondary text-info">
-        <Bot className="size-4" aria-hidden="true" />
-      </span>
-      <div className="min-w-0">
-        <h2 className="m-0 truncate text-sm font-semibold text-foreground">
-          {sessionTitle ?? orchestratorName ?? labels.chatPanelLabel}
-        </h2>
-        {orchestratorName && sessionTitle && (
-          <p className="m-0 truncate text-xs text-muted-foreground">{orchestratorName}</p>
-        )}
-      </div>
-    </div>
-    <span className={agentChatStatusBadgeVariants({ status: orchestratorStatus })}>
-      <span
-        aria-hidden="true"
-        className={agentChatStatusDotVariants({ status: orchestratorStatus })}
-      />
-      <span>{labels.statusLabels[orchestratorStatus]}</span>
-    </span>
-  </header>
+const AgentOrchestratorLine = ({ name }: { name: string }) => (
+  <div className="mb-1.5 flex items-center gap-1.5 px-1 text-[11.5px]">
+    <Sparkles className="size-3.5 text-muted-foreground" aria-hidden="true" />
+    <span className="font-medium text-foreground">{name}</span>
+    <span className="text-muted-foreground">按需分发并路由各子智能体任务</span>
+  </div>
 );
 
-const AgentThreadComposer = ({
-  draft,
-  composerRef,
-  labels,
-  onDraftChange,
-  onSend,
-}: {
+interface ComposerToolbarProps {
+  canSend: boolean;
+  approvalMode: boolean;
+  sendLabel: string;
+  onToggleApproval: () => void;
+  onSend: () => void;
+}
+
+const AgentComposerToolbar = (p: ComposerToolbarProps) => (
+  <div className="mt-2 flex items-center justify-between gap-2">
+    <div className="flex items-center gap-1">
+      <button type="button" aria-label="添加上下文" className={agentChatComposerIconBtnClass}>
+        <Plus className="size-3.5" aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        aria-pressed={p.approvalMode}
+        onClick={p.onToggleApproval}
+        className={agentChatComposerApprovalVariants({ active: p.approvalMode })}
+      >
+        <ShieldCheck className="size-3.5" aria-hidden="true" />
+        <span>请求审批</span>
+      </button>
+    </div>
+    <div className="flex items-center gap-1.5">
+      <span className="inline-flex items-center gap-1 px-1.5 text-[11.5px] text-muted-foreground">
+        <span>Auto</span>
+        <ChevronDown className="size-3" aria-hidden="true" />
+      </span>
+      <span
+        className="inline-flex size-7 items-center justify-center text-muted-foreground"
+        aria-hidden="true"
+      >
+        <Mic className="size-3.5" />
+      </span>
+      <button
+        type="button"
+        disabled={!p.canSend}
+        aria-label={p.sendLabel}
+        data-slot="agent-chat-send"
+        onClick={p.onSend}
+        className={agentChatComposerSendBtnClass}
+      >
+        <ArrowUp className="size-3.5" aria-hidden="true" />
+      </button>
+    </div>
+  </div>
+);
+
+interface ThreadComposerProps {
+  orchestratorName?: string;
   draft: string;
   composerRef: RefObject<HTMLTextAreaElement | null>;
   labels: AgentChatScreenLabels;
+  quickReplies: readonly string[];
+  onPickReply: (text: string) => void;
   onDraftChange: (value: string) => void;
   onSend: () => void;
-}) => {
+}
+
+const AgentThreadComposer = ({
+  orchestratorName,
+  draft,
+  composerRef,
+  labels,
+  quickReplies,
+  onPickReply,
+  onDraftChange,
+  onSend,
+}: ThreadComposerProps) => {
+  const [approvalMode, setApprovalMode] = useState(false);
   const canSend = draft.trim().length > 0;
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key === "Enter" && !event.shiftKey && canSend) {
@@ -476,8 +560,14 @@ const AgentThreadComposer = ({
     }
   };
   return (
-    <div className="border-t border-border p-3">
-      <div className="flex items-end gap-2 rounded-xl border border-border bg-background px-3 py-2 focus-within:border-ring/50 focus-within:ring-2 focus-within:ring-ring/20">
+    <div className="mx-auto w-full max-w-[620px] shrink-0 px-6 pt-1 pb-4">
+      <AgentQuickRepliesBar
+        replies={quickReplies}
+        label={labels.quickRepliesLabel}
+        onPick={onPickReply}
+      />
+      <AgentOrchestratorLine name={orchestratorName ?? labels.chatPanelLabel} />
+      <div className={agentChatComposerCardClass}>
         <textarea
           ref={composerRef}
           rows={2}
@@ -486,18 +576,15 @@ const AgentThreadComposer = ({
           onKeyDown={handleKeyDown}
           placeholder={labels.composerPlaceholder}
           aria-label={labels.composerInputLabel}
-          className="box-border min-w-0 flex-1 resize-none border-0 bg-transparent text-xs leading-relaxed text-foreground outline-none placeholder:text-muted-foreground"
+          className="box-border block w-full resize-none border-0 bg-transparent text-[13px] leading-relaxed text-foreground outline-none placeholder:text-muted-foreground"
         />
-        <button
-          type="button"
-          disabled={!canSend}
-          data-slot="agent-chat-send"
-          onClick={onSend}
-          className={agentChatPrimaryButtonClass}
-        >
-          <span>{labels.sendMessageAction}</span>
-          <ArrowUp className="size-3.5" aria-hidden="true" />
-        </button>
+        <AgentComposerToolbar
+          canSend={canSend}
+          approvalMode={approvalMode}
+          sendLabel={labels.sendMessageAction}
+          onToggleApproval={() => setApprovalMode((prev) => !prev)}
+          onSend={onSend}
+        />
       </div>
     </div>
   );
@@ -512,6 +599,7 @@ interface AgentThreadPaneProps {
   draft: string;
   composerRef: RefObject<HTMLTextAreaElement | null>;
   labels: AgentChatScreenLabels;
+  subagentsSlot?: ReactNode;
   onDraftChange: (value: string) => void;
   onSend: () => void;
 }
@@ -525,7 +613,7 @@ const AgentThreadPane = (p: AgentThreadPaneProps) => {
   return (
     <section
       data-slot="agent-chat-thread-pane"
-      className="flex min-h-0 min-w-0 flex-col border-b border-border @[860px]:border-r @[860px]:border-b-0"
+      className="flex min-h-0 min-w-0 flex-1 flex-col bg-card"
     >
       <AgentThreadHeader
         sessionTitle={p.sessionTitle}
@@ -538,95 +626,99 @@ const AgentThreadPane = (p: AgentThreadPaneProps) => {
         aria-label={p.labels.messagesRegionLabel}
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
         tabIndex={0}
-        className={`${agentChatScrollClass} flex flex-col gap-4 p-4`}
+        className={`${agentChatScrollClass} px-6 pt-2 pb-4`}
       >
-        {p.messages.map((message) => (
-          <AgentMessageRow key={message.id} message={message} />
-        ))}
+        <div className="mx-auto flex w-full max-w-[580px] flex-col gap-5">
+          {p.messages.map((message) => (
+            <AgentMessageRow key={message.id} message={message} />
+          ))}
+          {p.subagentsSlot}
+        </div>
       </div>
-      <AgentQuickRepliesBar
-        replies={p.quickReplies}
-        label={p.labels.quickRepliesLabel}
-        onPick={handlePickReply}
-      />
       <AgentThreadComposer
+        orchestratorName={p.orchestratorName}
         draft={p.draft}
         composerRef={p.composerRef}
         labels={p.labels}
+        quickReplies={p.quickReplies}
+        onPickReply={handlePickReply}
         onDraftChange={p.onDraftChange}
         onSend={p.onSend}
       />
     </section>
   );
 };
-const AgentWorkerCardMeta = ({ summary, updatedAt }: { summary?: string; updatedAt?: string }) => {
-  if (!summary && !updatedAt) return null;
+const AgentThreadHeader = ({
+  sessionTitle,
+  orchestratorName,
+  orchestratorStatus,
+  labels,
+}: {
+  sessionTitle?: string;
+  orchestratorName?: string;
+  orchestratorStatus: AgentWorkerStatus;
+  labels: AgentChatScreenLabels;
+}) => (
+  <header className="flex h-12 shrink-0 items-center justify-between gap-3 px-4">
+    <div className="flex min-w-0 items-center gap-1.5 text-[12.5px]">
+      <Home className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <span className="shrink-0 text-muted-foreground">首页</span>
+      <span className="shrink-0 text-muted-foreground/60" aria-hidden="true">
+        /
+      </span>
+      <h2 className="m-0 truncate text-[13px] font-medium text-foreground">
+        {sessionTitle ?? orchestratorName ?? labels.chatPanelLabel}
+      </h2>
+      <ChevronDown className="size-3.5 shrink-0 text-muted-foreground/70" aria-hidden="true" />
+    </div>
+    <span className="inline-flex shrink-0 items-center gap-1.5 text-[11px] text-muted-foreground">
+      <span
+        aria-hidden="true"
+        className={agentChatStatusDotVariants({ status: orchestratorStatus })}
+      />
+      <span>{labels.statusLabels[orchestratorStatus]}</span>
+    </span>
+  </header>
+);
+
+const AgentSelectedDetail = ({
+  agent,
+  labels,
+  formatValue,
+}: {
+  agent: AgentWorkerItem;
+  labels: AgentChatScreenLabels;
+  formatValue?: (value: number) => string;
+}) => {
+  const progress = clampAgentProgress(agent.progress);
   return (
-    <div className="flex w-full items-center justify-between gap-2 text-[11px] text-muted-foreground">
-      <span className="truncate">{summary ?? ""}</span>
-      {updatedAt && <span className="shrink-0">{updatedAt}</span>}
+    <div className="flex flex-col gap-1.5 rounded-xl bg-secondary/45 px-3 py-2 shadow-[0_0_0_0.5px_var(--ui-border)]">
+      <div className="flex items-center justify-between gap-2 text-[11.5px]">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <span className="truncate font-medium text-foreground">{agent.name}</span>
+          <span className="truncate text-muted-foreground">· {agent.role}</span>
+        </div>
+        <span className="shrink-0 text-[11px] text-muted-foreground">
+          {labels.statusLabels[agent.status]}
+          {agent.updatedAt ? ` · ${agent.updatedAt}` : ""}
+        </span>
+      </div>
+      <p className="m-0 text-[12px] leading-snug text-foreground/90">{agent.currentStep}</p>
+      <div className="flex items-center gap-2">
+        <div className="h-[3px] flex-1 overflow-hidden rounded-full bg-secondary">
+          <div
+            className="h-full rounded-full bg-signal transition-[width] duration-(--ui-duration-normal)"
+            style={{ width: `${progress}%` }}
+          />
+        </div>
+        <span className="shrink-0 font-mono text-[10.5px] text-muted-foreground tabular-nums">
+          {formatAgentNumber(progress, formatValue)}%
+        </span>
+      </div>
+      {agent.summary && <p className="m-0 text-[11px] text-muted-foreground">{agent.summary}</p>}
     </div>
   );
 };
-
-const AgentWorkerProgressBar = ({
-  progress,
-  formatValue,
-}: {
-  progress: number;
-  formatValue?: (value: number) => string;
-}) => (
-  <div className="flex w-full items-center gap-2">
-    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-      <div
-        className="h-full rounded-full bg-primary transition-[width] duration-(--ui-duration-normal)"
-        style={{ width: `${progress}%` }}
-      />
-    </div>
-    <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
-      {formatAgentNumber(progress, formatValue)}%
-    </span>
-  </div>
-);
-
-const AgentWorkerCard = ({
-  agent,
-  selected,
-  labels,
-  formatValue,
-  onSelect,
-}: {
-  agent: AgentWorkerItem;
-  selected: boolean;
-  labels: AgentChatScreenLabels;
-  formatValue?: (value: number) => string;
-  onSelect: (agent: AgentWorkerItem) => void;
-}) => (
-  <button
-    type="button"
-    aria-pressed={selected}
-    data-slot="agent-chat-worker-card"
-    onClick={() => onSelect(agent)}
-    className={agentChatWorkerCardVariants({ selected })}
-  >
-    <div className="flex w-full items-start justify-between gap-2">
-      <div className="min-w-0">
-        <p className="m-0 truncate text-xs font-semibold text-foreground">{agent.name}</p>
-        <p className="m-0 truncate text-[11px] text-muted-foreground">{agent.role}</p>
-      </div>
-      <span className={agentChatStatusBadgeVariants({ status: agent.status })}>
-        <span aria-hidden="true" className={agentChatStatusDotVariants({ status: agent.status })} />
-        <span>{labels.statusLabels[agent.status]}</span>
-      </span>
-    </div>
-    <p className="m-0 text-xs leading-snug text-foreground">{agent.currentStep}</p>
-    <AgentWorkerProgressBar
-      progress={clampAgentProgress(agent.progress)}
-      formatValue={formatValue}
-    />
-    <AgentWorkerCardMeta summary={agent.summary} updatedAt={agent.updatedAt} />
-  </button>
-);
 
 interface AgentSubagentsPanelProps {
   subagents: readonly AgentWorkerItem[];
@@ -636,6 +728,28 @@ interface AgentSubagentsPanelProps {
   onSelectAgent: (agent: AgentWorkerItem) => void;
 }
 
+const AgentWorkerPill = ({
+  agent,
+  selected,
+  onSelect,
+}: {
+  agent: AgentWorkerItem;
+  selected: boolean;
+  onSelect: (agent: AgentWorkerItem) => void;
+}) => (
+  <button
+    type="button"
+    aria-pressed={selected}
+    data-slot="agent-chat-worker-card"
+    onClick={() => onSelect(agent)}
+    className={agentChatWorkerCardVariants({ selected })}
+  >
+    <Bot className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
+    <span>{agent.name}</span>
+    <span aria-hidden="true" className={agentChatStatusDotVariants({ status: agent.status })} />
+  </button>
+);
+
 const AgentSubagentsPanel = ({
   subagents,
   selectedAgentId,
@@ -644,18 +758,15 @@ const AgentSubagentsPanel = ({
   onSelectAgent,
 }: AgentSubagentsPanelProps) => {
   const runningCount = subagents.filter((item) => item.status === "running").length;
+  const activeAgent = subagents.find((item) => item.id === selectedAgentId) ?? subagents[0];
 
   return (
-    <section
-      data-slot="agent-chat-subagents"
-      className="flex flex-col gap-2.5 border-b border-border p-4"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
-          <Cpu className="size-4 text-info" aria-hidden="true" />
-          <h2 className="m-0 text-xs font-semibold text-foreground">{labels.subagentsTitle}</h2>
-        </div>
-        <span className="text-[11px] text-muted-foreground">
+    <section data-slot="agent-chat-subagents" className="flex flex-col gap-2 pt-1">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="m-0 text-[11.5px] font-medium text-muted-foreground">
+          {labels.subagentsTitle}
+        </h3>
+        <span className="text-[11px] text-muted-foreground tabular-nums">
           {labels.subagentsSummary(
             formatAgentNumber(runningCount, formatValue),
             formatAgentNumber(subagents.length, formatValue),
@@ -663,22 +774,23 @@ const AgentSubagentsPanel = ({
         </span>
       </div>
       {subagents.length === 0 ? (
-        <p className="m-0 py-4 text-center text-xs text-muted-foreground">
-          {labels.subagentsEmpty}
-        </p>
+        <p className="m-0 py-2 text-xs text-muted-foreground">{labels.subagentsEmpty}</p>
       ) : (
-        <div className="flex flex-col gap-2">
-          {subagents.map((agent) => (
-            <AgentWorkerCard
-              key={agent.id}
-              agent={agent}
-              selected={agent.id === selectedAgentId}
-              labels={labels}
-              formatValue={formatValue}
-              onSelect={onSelectAgent}
-            />
-          ))}
-        </div>
+        <>
+          <div className="flex flex-wrap gap-1.5">
+            {subagents.map((agent) => (
+              <AgentWorkerPill
+                key={agent.id}
+                agent={agent}
+                selected={agent.id === selectedAgentId}
+                onSelect={onSelectAgent}
+              />
+            ))}
+          </div>
+          {activeAgent && (
+            <AgentSelectedDetail agent={activeAgent} labels={labels} formatValue={formatValue} />
+          )}
+        </>
       )}
     </section>
   );
@@ -698,14 +810,14 @@ const AgentBriefTagList = ({
       {tags.map((tag) => (
         <span
           key={tag}
-          className="inline-flex items-center gap-1 rounded-md bg-secondary px-2 py-0.5 text-[11px] font-medium text-foreground"
+          className="inline-flex items-center gap-1 rounded-lg bg-card px-2 py-0.5 text-[11.5px] text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]"
         >
           <span>{tag}</span>
           <button
             type="button"
             aria-label={labels.removeTagLabel(tag)}
             onClick={() => onRemove(tag)}
-            className="box-border inline-flex size-4 cursor-pointer appearance-none items-center justify-center rounded border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
+            className="box-border inline-flex size-4 cursor-pointer appearance-none items-center justify-center rounded border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
           >
             <X className="size-3" aria-hidden="true" />
           </button>
@@ -715,17 +827,14 @@ const AgentBriefTagList = ({
   );
 };
 
-const AgentBriefTagsEditor = ({
-  inputId,
-  tags,
-  labels,
-  onChange,
-}: {
+interface AgentBriefTagsEditorProps {
   inputId: string;
   tags: readonly string[];
   labels: AgentChatScreenLabels;
   onChange: (next: readonly string[]) => void;
-}) => {
+}
+
+const AgentBriefTagsEditor = ({ inputId, tags, labels, onChange }: AgentBriefTagsEditorProps) => {
   const [tagDraft, setTagDraft] = useState("");
   const commitTag = () => {
     const trimmed = tagDraft.trim();
@@ -738,9 +847,8 @@ const AgentBriefTagsEditor = ({
       commitTag();
     }
   };
-
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-2">
       <AgentBriefTagList
         tags={tags}
         labels={labels}
@@ -756,7 +864,11 @@ const AgentBriefTagsEditor = ({
           placeholder={labels.addTagPlaceholder}
           className={agentChatInputClass}
         />
-        <button type="button" onClick={commitTag} className={agentChatSecondaryButtonClass}>
+        <button
+          type="button"
+          onClick={commitTag}
+          className={`${agentChatSecondaryButtonClass} shrink-0`}
+        >
           <Plus className="size-3" aria-hidden="true" />
           <span>{labels.addTagAction}</span>
         </button>
@@ -848,6 +960,102 @@ const AgentBriefFieldControl = ({
     />
   );
 };
+
+const BriefAssetsList = ({ artifacts }: { artifacts: readonly string[] }) => (
+  <div className="flex flex-col gap-1.5">
+    {artifacts.length === 0 ? (
+      <p className="m-0 py-6 text-center text-xs text-muted-foreground">暂无关联产物文件</p>
+    ) : (
+      artifacts.map((file) => (
+        <div
+          key={file}
+          className={`${agentChatHairlineCardClass} flex items-center gap-2 px-2.5 py-2 text-[12px]`}
+        >
+          <FileText className="size-3.5 shrink-0 text-signal" aria-hidden="true" />
+          <span className="truncate font-mono text-[11.5px] text-foreground">{file}</span>
+        </div>
+      ))
+    )}
+  </div>
+);
+
+const BriefActivityList = ({
+  subagents,
+  labels,
+}: {
+  subagents: readonly AgentWorkerItem[];
+  labels: AgentChatScreenLabels;
+}) => (
+  <div className="flex flex-col gap-2">
+    {subagents.map((agent) => {
+      const pct = clampAgentProgress(agent.progress);
+      return (
+        <div key={agent.id} className={`${agentChatHairlineCardClass} flex flex-col gap-1.5 p-2.5`}>
+          <div className="flex items-center justify-between gap-2">
+            <span className="flex min-w-0 items-center gap-1.5 text-[12px] font-medium text-foreground">
+              <span
+                aria-hidden="true"
+                className={agentChatStatusDotVariants({ status: agent.status })}
+              />
+              <span className="truncate">{agent.name}</span>
+            </span>
+            <span className="shrink-0 text-[11px] text-muted-foreground">
+              {labels.statusLabels[agent.status]}
+            </span>
+          </div>
+          <p className="m-0 text-[11.5px] leading-snug text-muted-foreground">
+            {agent.currentStep}
+          </p>
+          <div className="h-[3px] overflow-hidden rounded-full bg-secondary">
+            <div className="h-full rounded-full bg-signal" style={{ width: `${pct}%` }} />
+          </div>
+        </div>
+      );
+    })}
+  </div>
+);
+type BriefPanelTab = "brief" | "assets" | "activity";
+
+const BRIEF_TABS: readonly { id: BriefPanelTab; label: string }[] = [
+  { id: "brief", label: "简报" },
+  { id: "assets", label: "产物" },
+  { id: "activity", label: "动态" },
+];
+
+const BriefSegmentedTabs = ({
+  active,
+  onSelect,
+}: {
+  active: BriefPanelTab;
+  onSelect: (tab: BriefPanelTab) => void;
+}) => (
+  <div
+    role="tablist"
+    aria-label="简报视图"
+    className="grid grid-cols-3 rounded-lg bg-secondary/80 p-0.5"
+  >
+    {BRIEF_TABS.map((tab) => {
+      const selected = active === tab.id;
+      return (
+        <button
+          key={tab.id}
+          type="button"
+          role="tab"
+          aria-selected={selected}
+          onClick={() => onSelect(tab.id)}
+          className={
+            selected
+              ? "box-border cursor-pointer appearance-none rounded-md border-0 bg-card py-1 text-[11.5px] font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border),0_1px_2px_rgba(0,0,0,0.04)] outline-none"
+              : "box-border cursor-pointer appearance-none rounded-md border-0 bg-transparent py-1 text-[11.5px] text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:text-foreground"
+          }
+        >
+          {tab.label}
+        </button>
+      );
+    })}
+  </div>
+);
+
 const AgentBriefHeader = ({
   title,
   subtitle,
@@ -859,19 +1067,25 @@ const AgentBriefHeader = ({
   dirty: boolean;
   labels: AgentChatScreenLabels;
 }) => (
-  <div className="flex flex-wrap items-start justify-between gap-2">
-    <div className="min-w-0">
-      <div className="flex items-center gap-1.5">
-        <ClipboardList className="size-4 text-info" aria-hidden="true" />
-        <h2 className="m-0 text-xs font-semibold text-foreground">{title}</h2>
+  <div className={`${agentChatHairlineCardClass} flex items-start justify-between gap-2.5 p-2.5`}>
+    <div className="flex min-w-0 items-start gap-2">
+      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-foreground">
+        <ClipboardList className="size-4" aria-hidden="true" />
+      </span>
+      <div className="min-w-0">
+        <h2 className="m-0 truncate text-[12.5px] font-semibold text-foreground">{title}</h2>
+        {subtitle && (
+          <p className="m-0 mt-0.5 line-clamp-2 text-[11px] leading-snug text-muted-foreground">
+            {subtitle}
+          </p>
+        )}
       </div>
-      {subtitle && <p className="m-0 mt-0.5 text-[11px] text-muted-foreground">{subtitle}</p>}
     </div>
     <span
       className={
         dirty
-          ? "rounded-full bg-warning/14 px-2 py-0.5 text-[11px] font-medium text-warning"
-          : "rounded-full bg-success/12 px-2 py-0.5 text-[11px] font-medium text-success"
+          ? "shrink-0 rounded-full bg-warning/14 px-2 py-0.5 text-[10.5px] font-medium text-warning"
+          : "shrink-0 rounded-full bg-success/12 px-2 py-0.5 text-[10.5px] font-medium text-success"
       }
     >
       {dirty ? labels.briefDirtyBadge : labels.briefSyncedBadge}
@@ -893,7 +1107,7 @@ const AgentBriefFieldRow = ({
   onChange: (next: AgentBriefValue) => void;
 }) => (
   <div className="flex flex-col gap-1">
-    <label htmlFor={inputId} className="text-xs font-medium text-foreground">
+    <label htmlFor={inputId} className="text-[11.5px] font-medium text-muted-foreground">
       {field.label}
       {field.required && (
         <span className="ml-0.5 text-destructive" aria-hidden="true">
@@ -909,7 +1123,7 @@ const AgentBriefFieldRow = ({
       onChange={onChange}
     />
     {field.helperText && (
-      <p className="m-0 text-[11px] text-muted-foreground">{field.helperText}</p>
+      <p className="m-0 text-[10.5px] text-muted-foreground">{field.helperText}</p>
     )}
   </div>
 );
@@ -925,7 +1139,7 @@ const AgentBriefActions = ({
   submitLabel: string;
   onReset: () => void;
 }) => (
-  <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+  <div className="sticky bottom-0 -mx-4 -mb-3.5 flex items-center justify-between gap-2 border-t border-border/80 bg-card/95 px-4 py-2.5 backdrop-blur-xs">
     <button
       type="button"
       disabled={!dirty}
@@ -933,7 +1147,7 @@ const AgentBriefActions = ({
       onClick={onReset}
       className={agentChatSecondaryButtonClass}
     >
-      <RotateCcw className="size-3.5" aria-hidden="true" />
+      <RotateCcw className="size-3" aria-hidden="true" />
       <span>{resetLabel}</span>
     </button>
     <button
@@ -946,8 +1160,9 @@ const AgentBriefActions = ({
   </div>
 );
 
-interface AgentBriefFormProps {
-  brief?: AgentBriefConfig;
+interface BriefFormBodyProps {
+  uid: string;
+  brief: AgentBriefConfig;
   values: AgentBriefValues;
   dirty: boolean;
   errorMessage: string;
@@ -957,19 +1172,15 @@ interface AgentBriefFormProps {
   onReset: () => void;
 }
 
-const AgentBriefForm = (p: AgentBriefFormProps) => {
-  const uid = useId();
-  if (!p.brief || p.brief.fields.length === 0) return null;
-  const title = p.brief.title ?? p.labels.briefDefaultTitle;
+const BriefFormBody = (p: BriefFormBodyProps) => {
   const handleFormSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     p.onSubmit();
   };
-
   return (
-    <section data-slot="agent-chat-brief" className="flex flex-col gap-3 p-4">
+    <>
       <AgentBriefHeader
-        title={title}
+        title={p.brief.title ?? p.labels.briefDefaultTitle}
         subtitle={p.brief.subtitle}
         dirty={p.dirty}
         labels={p.labels}
@@ -979,7 +1190,7 @@ const AgentBriefForm = (p: AgentBriefFormProps) => {
           <AgentBriefFieldRow
             key={field.id}
             field={field}
-            inputId={`${uid}-${field.id}`}
+            inputId={`${p.uid}-${field.id}`}
             value={Object.hasOwn(p.values, field.id) ? p.values[field.id]! : field.value}
             labels={p.labels}
             onChange={(next) => p.onFieldChange(field.id, next)}
@@ -1000,6 +1211,48 @@ const AgentBriefForm = (p: AgentBriefFormProps) => {
           onReset={p.onReset}
         />
       </form>
+    </>
+  );
+};
+
+interface AgentBriefFormProps {
+  brief?: AgentBriefConfig;
+  values: AgentBriefValues;
+  dirty: boolean;
+  errorMessage: string;
+  labels: AgentChatScreenLabels;
+  artifacts?: readonly string[];
+  subagents?: readonly AgentWorkerItem[];
+  onFieldChange: (fieldId: string, nextValue: AgentBriefValue) => void;
+  onSubmit: () => void;
+  onReset: () => void;
+}
+
+const AgentBriefForm = (p: AgentBriefFormProps) => {
+  const uid = useId();
+  const [activeTab, setActiveTab] = useState<BriefPanelTab>("brief");
+  if (!p.brief || p.brief.fields.length === 0) return null;
+
+  return (
+    <section data-slot="agent-chat-brief" className="flex flex-col gap-3">
+      <BriefSegmentedTabs active={activeTab} onSelect={setActiveTab} />
+      {activeTab === "assets" && <BriefAssetsList artifacts={p.artifacts ?? []} />}
+      {activeTab === "activity" && (
+        <BriefActivityList subagents={p.subagents ?? []} labels={p.labels} />
+      )}
+      {activeTab === "brief" && (
+        <BriefFormBody
+          uid={uid}
+          brief={p.brief}
+          values={p.values}
+          dirty={p.dirty}
+          errorMessage={p.errorMessage}
+          labels={p.labels}
+          onFieldChange={p.onFieldChange}
+          onSubmit={p.onSubmit}
+          onReset={p.onReset}
+        />
+      )}
     </section>
   );
 };
@@ -1011,6 +1264,20 @@ const mergeAgentChatLabels = (custom?: Partial<AgentChatScreenLabels>): AgentCha
     ...custom?.statusLabels,
   },
 });
+
+const collectUniqueArtifacts = (messages: readonly AgentChatMessage[]): readonly string[] => {
+  const seen = new Set<string>();
+  const list: string[] = [];
+  for (const msg of messages) {
+    for (const file of msg.artifacts ?? []) {
+      if (!seen.has(file)) {
+        seen.add(file);
+        list.push(file);
+      }
+    }
+  }
+  return list;
+};
 
 const useAgentBriefController = <TSource,>(
   props: AgentChatScreenProps<TSource>,
@@ -1052,6 +1319,18 @@ const useAgentBriefController = <TSource,>(
   return { values, dirty, errorMessage, handleFieldChange, handleSubmit, handleReset };
 };
 
+const buildUserMessage = (
+  index: number,
+  content: string,
+  labels: AgentChatScreenLabels,
+): AgentChatMessage => ({
+  id: `local-${index}`,
+  role: "user",
+  sender: labels.userSenderLabel,
+  content,
+  timestamp: labels.justNowLabel,
+});
+
 const useAgentChatState = <TSource,>(props: AgentChatScreenProps<TSource>) => {
   const adapted = useAdaptedData<AgentChatScreenData, TSource>(props);
   const model = useMemo<AgentChatScreenData>(() => adapted ?? {}, [adapted]);
@@ -1067,19 +1346,15 @@ const useAgentChatState = <TSource,>(props: AgentChatScreenProps<TSource>) => {
   );
   const [localMessages, setLocalMessages] = useState<AgentChatMessage[]>([]);
   const briefCtrl = useAgentBriefController(props, model, labels.briefRequiredError);
+  const messages = useMemo(
+    () => [...(model.messages ?? []), ...localMessages],
+    [model.messages, localMessages],
+  );
+  const artifacts = useMemo(() => collectUniqueArtifacts(messages), [messages]);
   const onSendMessage = () => {
     const trimmed = draft.trim();
     if (!trimmed) return;
-    setLocalMessages((prev) => [
-      ...prev,
-      {
-        id: `local-${prev.length + 1}`,
-        role: "user",
-        sender: labels.userSenderLabel,
-        content: trimmed,
-        timestamp: labels.justNowLabel,
-      },
-    ]);
+    setLocalMessages((prev) => [...prev, buildUserMessage(prev.length + 1, trimmed, labels)]);
     props.onSendMessage?.(trimmed);
     setDraft("");
   };
@@ -1093,7 +1368,8 @@ const useAgentChatState = <TSource,>(props: AgentChatScreenProps<TSource>) => {
     draft,
     setDraft,
     selectedAgentId,
-    messages: [...(model.messages ?? []), ...localMessages],
+    messages,
+    artifacts,
     onSendMessage,
     onSelectAgent,
     briefCtrl,
@@ -1101,68 +1377,81 @@ const useAgentChatState = <TSource,>(props: AgentChatScreenProps<TSource>) => {
   };
 };
 
-interface AgentChatWorkspaceGridProps {
-  model: AgentChatScreenData;
-  labels: AgentChatScreenLabels;
-  messages: readonly AgentChatMessage[];
-  draft: string;
-  selectedAgentId: string;
+interface AgentChatLayoutProps {
+  inShell: boolean;
+  state: ReturnType<typeof useAgentChatState>;
   composerRef: RefObject<HTMLTextAreaElement | null>;
   formatValue?: (value: number) => string;
-  briefCtrl: {
-    values: AgentBriefValues;
-    dirty: boolean;
-    errorMessage: string;
-    handleFieldChange: (fieldId: string, nextValue: AgentBriefValue) => void;
-    handleSubmit: () => void;
-    handleReset: () => void;
-  };
-  onDraftChange: (value: string) => void;
-  onSendMessage: () => void;
-  onSelectAgent: (agent: AgentWorkerItem) => void;
+  briefNode: ReactNode;
 }
 
-const AgentChatWorkspaceGrid = (p: AgentChatWorkspaceGridProps) => {
+const AgentChatLayout = ({
+  inShell,
+  state,
+  composerRef,
+  formatValue,
+  briefNode,
+}: AgentChatLayoutProps) => {
   const asideId = useId();
+  const thread = (
+    <AgentThreadPane
+      sessionTitle={state.model.sessionTitle}
+      orchestratorName={state.model.orchestratorName}
+      orchestratorStatus={state.model.orchestratorStatus ?? "running"}
+      messages={state.messages}
+      quickReplies={state.model.quickReplies ?? []}
+      draft={state.draft}
+      composerRef={composerRef}
+      labels={state.labels}
+      subagentsSlot={
+        <AgentSubagentsPanel
+          subagents={state.model.subagents ?? []}
+          selectedAgentId={state.selectedAgentId}
+          labels={state.labels}
+          formatValue={formatValue}
+          onSelectAgent={state.onSelectAgent}
+        />
+      }
+      onDraftChange={state.setDraft}
+      onSend={state.onSendMessage}
+    />
+  );
+
+  if (inShell || !briefNode) return thread;
   return (
-    <div className="grid min-h-0 flex-1 grid-cols-1 @[860px]:grid-cols-[minmax(0,1.25fr)_minmax(320px,0.95fr)]">
-      <AgentThreadPane
-        sessionTitle={p.model.sessionTitle}
-        orchestratorName={p.model.orchestratorName}
-        orchestratorStatus={p.model.orchestratorStatus ?? "running"}
-        messages={p.messages}
-        quickReplies={p.model.quickReplies ?? []}
-        draft={p.draft}
-        composerRef={p.composerRef}
-        labels={p.labels}
-        onDraftChange={p.onDraftChange}
-        onSend={p.onSendMessage}
-      />
+    <div className="grid min-h-0 flex-1 grid-cols-1 @[840px]:grid-cols-[minmax(0,1.45fr)_minmax(310px,0.85fr)]">
+      <div className="flex min-h-0 min-w-0 flex-col border-b border-border @[840px]:border-r @[840px]:border-b-0">
+        {thread}
+      </div>
       <aside
-        aria-label={`${p.labels.subagentsTitle} (${asideId})`}
+        aria-label={`${state.labels.briefDefaultTitle} (${asideId})`}
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
         tabIndex={0}
-        className={`${agentChatScrollClass} flex flex-col bg-background/50`}
+        className={`${agentChatScrollClass} bg-card px-4 py-3.5`}
       >
-        <AgentSubagentsPanel
-          subagents={p.model.subagents ?? []}
-          selectedAgentId={p.selectedAgentId}
-          labels={p.labels}
-          formatValue={p.formatValue}
-          onSelectAgent={p.onSelectAgent}
-        />
-        <AgentBriefForm
-          brief={p.model.brief}
-          values={p.briefCtrl.values}
-          dirty={p.briefCtrl.dirty}
-          errorMessage={p.briefCtrl.errorMessage}
-          labels={p.labels}
-          onFieldChange={p.briefCtrl.handleFieldChange}
-          onSubmit={p.briefCtrl.handleSubmit}
-          onReset={p.briefCtrl.handleReset}
-        />
+        {briefNode}
       </aside>
     </div>
+  );
+};
+
+const renderBriefNode = (s: ReturnType<typeof useAgentChatState>) => {
+  if (s.resolvedStatus !== "success" || !s.model.brief || s.model.brief.fields.length === 0) {
+    return null;
+  }
+  return (
+    <AgentBriefForm
+      brief={s.model.brief}
+      values={s.briefCtrl.values}
+      dirty={s.briefCtrl.dirty}
+      errorMessage={s.briefCtrl.errorMessage}
+      labels={s.labels}
+      artifacts={s.artifacts}
+      subagents={s.model.subagents}
+      onFieldChange={s.briefCtrl.handleFieldChange}
+      onSubmit={s.briefCtrl.handleSubmit}
+      onReset={s.briefCtrl.handleReset}
+    />
   );
 };
 
@@ -1171,11 +1460,13 @@ export const AgentChatScreen = <TSource = AgentChatScreenData,>(
 ) => {
   const s = useAgentChatState(props);
   const composerRef = useRef<HTMLTextAreaElement>(null);
+  const inShell = Boolean(props.shell);
+  const briefNode = renderBriefNode(s);
   const content = (
     <div
       {...stripAgentChatProps(props)}
       data-slot="agent-chat-screen"
-      className={cn(agentChatRootVariants({ inShell: Boolean(props.shell) }), props.className)}
+      className={cn(agentChatRootVariants({ inShell }), props.className)}
       style={props.style}
     >
       <DataState
@@ -1188,24 +1479,24 @@ export const AgentChatScreen = <TSource = AgentChatScreenData,>(
         labels={s.labels}
         className="flex min-h-0 flex-1 flex-col"
       >
-        <AgentChatWorkspaceGrid
-          model={s.model}
-          labels={s.labels}
-          messages={s.messages}
-          draft={s.draft}
-          selectedAgentId={s.selectedAgentId}
+        <AgentChatLayout
+          inShell={inShell}
+          state={s}
           composerRef={composerRef}
           formatValue={props.formatValue}
-          briefCtrl={s.briefCtrl}
-          onDraftChange={s.setDraft}
-          onSendMessage={s.onSendMessage}
-          onSelectAgent={s.onSelectAgent}
+          briefNode={briefNode}
         />
       </DataState>
     </div>
   );
   return props.shell ? (
-    <AppShell frame={props.shell} data={props.shellData}>
+    <AppShell
+      frame={props.shell}
+      data={props.shellData}
+      defaultWorkspaceOpen={Boolean(briefNode)}
+      defaultWorkspaceWidth={340}
+      workspaceContent={briefNode ?? undefined}
+    >
       {content}
     </AppShell>
   ) : (

@@ -1,6 +1,6 @@
 "use client";
 
-import { CrmScreen, type CrmScreenData } from "@matt-ui/ui";
+import { CrmScreen, type CrmScreenData } from "@matt-ui/screens";
 import { RAW_PIPELINE_SNAPSHOT, type RawPipelineSnapshot } from "./data";
 
 const adaptPipelineSnapshot = (raw: RawPipelineSnapshot): CrmScreenData => ({

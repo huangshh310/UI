@@ -1,6 +1,6 @@
 "use client";
 
-import { AgentAnalyticsScreen, type AgentAnalyticsScreenData } from "@matt-ui/ui";
+import { AgentAnalyticsScreen, type AgentAnalyticsScreenData } from "@matt-ui/screens";
 import { RAW_MODEL_TELEMETRY_PAYLOAD, type RawModelTelemetryPayload } from "./data";
 
 const adaptModelTelemetry = (raw: RawModelTelemetryPayload): AgentAnalyticsScreenData => ({

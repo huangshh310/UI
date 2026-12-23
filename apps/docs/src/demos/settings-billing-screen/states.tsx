@@ -1,7 +1,8 @@
 "use client";
 
 import { SegmentedControl } from "@matt-ui/motion";
-import { SettingsBillingScreen, type DataStatus } from "@matt-ui/ui";
+import { SettingsBillingScreen } from "@matt-ui/screens";
+import { type DataStatus } from "@matt-ui/ui";
 import { useState } from "react";
 import { SETTINGS_BILLING_SAMPLE_DATA } from "./data";
 

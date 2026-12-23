@@ -1,6 +1,6 @@
 "use client";
 
-import { AiChatRevenueScreen, type AiChatRevenueScreenData } from "@matt-ui/ui";
+import { AiChatRevenueScreen, type AiChatRevenueScreenData } from "@matt-ui/screens";
 import { RAW_REVENUE_REPORT, type RawRevenueReportPayload } from "./data";
 
 const adaptRevenueReport = (raw: RawRevenueReportPayload): AiChatRevenueScreenData => ({

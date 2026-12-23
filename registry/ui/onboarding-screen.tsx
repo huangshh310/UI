@@ -24,7 +24,9 @@ import {
   Building2,
   Check,
   CheckCircle2,
+  ChevronRight,
   Circle,
+  Compass,
   Mail,
   Plug,
   Send,
@@ -34,30 +36,33 @@ import {
 import { type ComponentProps, useCallback, useId, useMemo, useState } from "react";
 
 export const onboardingRootVariants = cva(
-  "@container relative box-border flex w-full min-w-0 flex-col bg-background text-sm text-foreground antialiased",
+  "@container relative box-border flex w-full min-w-0 flex-col overflow-hidden bg-card text-sm text-foreground antialiased",
   {
     variants: {
       inShell: {
-        true: "min-h-full bg-card",
-        false: "min-h-[680px] overflow-hidden rounded-2xl border border-border",
+        true: "h-full min-h-0 bg-card",
+        false: "min-h-[680px] rounded-2xl bg-card shadow-[0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { inShell: false },
   },
 );
 
+export const onboardingHeaderClass =
+  "box-border flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5";
+
 export const onboardingScrollClass =
-  "flex min-h-0 flex-1 flex-col overflow-y-auto outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "flex min-h-0 flex-1 flex-col overflow-y-auto bg-card outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const onboardingStepNavVariants = cva(
-  "box-border flex w-full cursor-pointer appearance-none items-start gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border flex w-full cursor-pointer appearance-none items-start gap-2.5 rounded-lg border-0 px-2.5 py-2 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       state: {
-        active: "border-border bg-card text-foreground",
-        completed: "border-border bg-card text-foreground hover:bg-accent",
-        pending:
-          "border-transparent bg-transparent text-muted-foreground hover:border-border hover:bg-accent hover:text-foreground",
+        active:
+          "bg-card text-foreground shadow-[0_0_0_0.5px_var(--ui-border),0_1px_2px_rgba(0,0,0,0.04)]",
+        completed: "bg-transparent text-foreground hover:bg-secondary/50",
+        pending: "bg-transparent text-muted-foreground hover:bg-secondary/45 hover:text-foreground",
       },
     },
     defaultVariants: { state: "pending" },
@@ -65,13 +70,13 @@ export const onboardingStepNavVariants = cva(
 );
 
 export const onboardingStepBadgeVariants = cva(
-  "mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-semibold",
+  "mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-semibold tabular-nums",
   {
     variants: {
       state: {
         active: "bg-primary text-primary-foreground",
         completed: "bg-success/12 text-success",
-        pending: "bg-muted text-muted-foreground",
+        pending: "bg-secondary text-muted-foreground",
       },
     },
     defaultVariants: { state: "pending" },
@@ -79,12 +84,12 @@ export const onboardingStepBadgeVariants = cva(
 );
 
 export const onboardingOptionCardVariants = cva(
-  "box-border flex cursor-pointer appearance-none flex-col items-start gap-1 rounded-xl border px-3.5 py-3 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border flex cursor-pointer appearance-none flex-col items-start gap-1 rounded-xl border-0 px-3.5 py-3 text-left transition-all duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       selected: {
-        true: "border-border bg-secondary shadow-xs text-foreground",
-        false: "border-border bg-card text-foreground hover:bg-accent",
+        true: "bg-card text-foreground shadow-[0_0_0_0.5px_var(--ui-border),0_1px_3px_rgba(0,0,0,0.06)] ring-1 ring-signal/80",
+        false: "bg-secondary/35 text-foreground hover:bg-secondary/60",
       },
     },
     defaultVariants: { selected: false },
@@ -92,12 +97,12 @@ export const onboardingOptionCardVariants = cva(
 );
 
 export const onboardingSwitchVariants = cva(
-  "box-border inline-flex h-6 w-11 shrink-0 cursor-pointer appearance-none items-center rounded-full border p-0.5 transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border inline-flex h-5 w-9 shrink-0 cursor-pointer appearance-none items-center rounded-full border-0 p-0.5 transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       checked: {
-        true: "justify-end border-border bg-primary",
-        false: "justify-start border-border bg-muted",
+        true: "justify-end bg-primary",
+        false: "justify-start bg-secondary shadow-[inset_0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { checked: false },
@@ -105,16 +110,19 @@ export const onboardingSwitchVariants = cva(
 );
 
 export const onboardingInputClass =
-  "box-border h-9 w-full min-w-0 rounded-lg border border-border shadow-xs bg-background px-3 text-xs text-foreground transition-colors duration-(--ui-duration-fast) outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border h-9 w-full min-w-0 rounded-lg border-0 bg-card px-3 text-xs text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-shadow duration-(--ui-duration-fast) outline-none placeholder:text-muted-foreground focus-visible:shadow-[0_0_0_1px_var(--ui-ring)] motion-reduce:transition-none";
 
 export const onboardingTextareaClass =
-  "box-border w-full min-w-0 resize-y rounded-lg border border-border shadow-xs bg-background px-3 py-2 text-xs text-foreground transition-colors duration-(--ui-duration-fast) outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border w-full min-w-0 resize-y rounded-lg border-0 bg-card px-3 py-2 text-xs text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-shadow duration-(--ui-duration-fast) outline-none placeholder:text-muted-foreground focus-visible:shadow-[0_0_0_1px_var(--ui-ring)] motion-reduce:transition-none";
 
 export const onboardingPrimaryBtnClass =
-  "box-border inline-flex h-9 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3.5 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex h-8 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3.5 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 
 export const onboardingSecondaryBtnClass =
-  "box-border inline-flex h-9 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex h-8 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-card px-3 text-xs font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
+
+export const onboardingGhostBtnClass =
+  "box-border inline-flex h-8 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-transparent px-2.5 text-xs font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/50 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 export type OnboardingStepId = "workspace" | "tools" | "members" | "agent";
 
 export interface OnboardingStepItem {
@@ -243,6 +251,7 @@ export interface OnboardingScreenLabels extends DataStateLabels {
   agentCreatedBadge: string;
   prevStepAction: string;
   nextStepAction: string;
+  skipStepAction?: string;
   finishOnboardingAction: string;
 }
 
@@ -339,6 +348,7 @@ const DEFAULT_ONBOARDING_LABELS: OnboardingScreenLabels = {
   agentCreatedBadge: "已就绪",
   prevStepAction: "上一步",
   nextStepAction: "下一步",
+  skipStepAction: "跳过此步",
   finishOnboardingAction: "进入工作台",
 };
 
@@ -495,7 +505,6 @@ const stripOnboardingProps = (
   return domProps;
 };
 interface OnboardingRailProps {
-  title?: string;
   subtitle?: string;
   steps: readonly OnboardingStepItem[];
   checklist: readonly OnboardingChecklistItem[];
@@ -569,7 +578,7 @@ const OnboardingStepNavList = ({
     <nav
       aria-label={`${labels.stepsNavLabel} (${navId})`}
       data-slot="onboarding-step-nav"
-      className="grid grid-cols-2 gap-1.5 @[820px]:grid-cols-1"
+      className="grid grid-cols-2 gap-1 @[820px]:grid-cols-1"
     >
       {steps.map((step, index) => (
         <OnboardingStepNavItem
@@ -601,14 +610,14 @@ const OnboardingChecklistRow = ({
       data-checklist-step={item.stepId}
       data-completed={done ? "true" : "false"}
       onClick={() => onSelectStep(item.stepId)}
-      className="box-border flex w-full cursor-pointer appearance-none items-center gap-2 rounded-lg border-0 bg-transparent px-1.5 py-1 text-left text-xs transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
+      className="box-border flex w-full cursor-pointer appearance-none items-center gap-2 rounded-lg border-0 bg-transparent px-1.5 py-1 text-left text-xs transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/50 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring motion-reduce:transition-none"
     >
       {done ? (
         <span className="inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-success/12 text-success">
           <Check className="size-2.5" aria-hidden="true" />
         </span>
       ) : (
-        <Circle className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <Circle className="size-3.5 shrink-0 text-muted-foreground/70" aria-hidden="true" />
       )}
       <span
         className={
@@ -639,7 +648,7 @@ const OnboardingChecklistProgress = ({
         <h2 className="m-0 text-xs font-semibold text-foreground">{labels.checklistHeading}</h2>
         <span
           data-slot="onboarding-checklist-progress"
-          className="font-mono text-[11px] font-medium text-muted-foreground"
+          className="font-mono text-[11px] font-medium text-muted-foreground tabular-nums"
         >
           {labels.checklistProgress(
             formatOnboardingNumber(doneCount, formatValue),
@@ -653,9 +662,9 @@ const OnboardingChecklistProgress = ({
         aria-label={labels.checklistHeading}
         className="sr-only"
       />
-      <div aria-hidden="true" className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+      <div aria-hidden="true" className="h-[3px] w-full overflow-hidden rounded-full bg-secondary">
         <div
-          className="h-full rounded-full bg-primary transition-all duration-(--ui-duration-fast)"
+          className="h-full rounded-full bg-primary transition-all duration-(--ui-duration-fast) motion-reduce:transition-none"
           style={{ width: `${percent}%` }}
         />
       </div>
@@ -682,7 +691,7 @@ const OnboardingChecklistCard = ({
     <section
       data-slot="onboarding-checklist"
       aria-label={`${labels.checklistHeading} (${checklistId})`}
-      className="box-border flex flex-col gap-2.5 rounded-xl border border-border bg-card p-3.5"
+      className="box-border flex flex-col gap-2.5 rounded-xl bg-secondary/25 p-3.5 shadow-[0_0_0_0.5px_var(--ui-border)]"
     >
       <OnboardingChecklistProgress
         doneCount={doneCount}
@@ -705,16 +714,13 @@ const OnboardingChecklistCard = ({
 };
 
 const OnboardingRail = (p: OnboardingRailProps) => (
-  <div
+  <aside
     data-slot="onboarding-rail"
-    className="box-border flex shrink-0 flex-col gap-4 border-b border-border bg-muted p-4 @[820px]:w-72 @[820px]:border-r @[820px]:border-b-0 @[820px]:p-5"
+    className="box-border flex w-full shrink-0 flex-col gap-4 @[820px]:w-[240px]"
   >
-    <header className="flex flex-col gap-1">
-      <h2 className="m-0 text-base font-semibold text-foreground">
-        {p.title ?? p.labels.defaultTitle}
-      </h2>
-      {p.subtitle && <p className="m-0 text-xs text-muted-foreground">{p.subtitle}</p>}
-    </header>
+    {p.subtitle && (
+      <p className="m-0 text-xs leading-relaxed text-muted-foreground">{p.subtitle}</p>
+    )}
     <OnboardingStepNavList
       steps={p.steps}
       activeStep={p.activeStep}
@@ -730,7 +736,7 @@ const OnboardingRail = (p: OnboardingRailProps) => (
       formatValue={p.formatValue}
       onSelectStep={p.onSelectStep}
     />
-  </div>
+  </aside>
 );
 interface OnboardingWorkspaceStepProps {
   draft: OnboardingWorkspaceDraft;
@@ -826,10 +832,12 @@ const OnboardingTeamSizeFieldset = ({
 const OnboardingWorkspaceHeader = ({ labels }: { labels: OnboardingScreenLabels }) => (
   <div className="flex flex-col gap-1">
     <div className="flex items-center gap-2">
-      <span className="inline-flex size-8 items-center justify-center rounded-lg bg-secondary text-secondary-foreground">
-        <Building2 className="size-4" aria-hidden="true" />
+      <span className="inline-flex size-7 items-center justify-center rounded-lg bg-secondary/70 text-foreground">
+        <Building2 className="size-3.5" aria-hidden="true" />
       </span>
-      <h2 className="m-0 text-base font-semibold text-foreground">{labels.workspaceHeading}</h2>
+      <h2 className="m-0 text-base font-semibold tracking-tight text-foreground">
+        {labels.workspaceHeading}
+      </h2>
     </div>
     <p className="m-0 text-xs text-muted-foreground">{labels.workspaceDescription}</p>
   </div>
@@ -898,12 +906,12 @@ const OnboardingToolRow = ({
 }) => (
   <li
     data-tool-id={tool.id}
-    className="box-border flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-3.5"
+    className="box-border flex items-center justify-between gap-3 rounded-xl bg-card p-3.5 shadow-[0_0_0_0.5px_var(--ui-border)]"
   >
     <div className="flex min-w-0 items-start gap-3">
       <span
         aria-hidden="true"
-        className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary font-mono text-xs font-semibold text-secondary-foreground"
+        className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary/70 font-mono text-[11px] font-semibold text-foreground"
       >
         {getOnboardingToolMonogram(tool)}
       </span>
@@ -911,12 +919,12 @@ const OnboardingToolRow = ({
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-xs font-semibold text-foreground">{tool.name}</span>
           {tool.category && (
-            <span className="rounded-md bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
+            <span className="rounded-[5px] bg-secondary/70 px-1.5 py-0.5 text-[10.5px] text-muted-foreground">
               {tool.category}
             </span>
           )}
           {tool.recommended && (
-            <span className="rounded-md bg-success/12 px-1.5 py-0.5 text-[11px] font-medium text-success">
+            <span className="rounded-[5px] bg-success/12 px-1.5 py-0.5 text-[10.5px] font-medium text-success">
               {labels.toolRecommendedBadge}
             </span>
           )}
@@ -932,7 +940,7 @@ const OnboardingToolRow = ({
       onClick={() => onToggle(tool)}
       className={onboardingSwitchVariants({ checked: tool.enabled })}
     >
-      <span className="size-4 rounded-full bg-card" aria-hidden="true" />
+      <span className="size-4 rounded-full bg-card shadow-xs" aria-hidden="true" />
     </button>
   </li>
 );
@@ -950,16 +958,18 @@ const OnboardingToolsStep = ({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-2">
-            <span className="inline-flex size-8 items-center justify-center rounded-lg bg-secondary text-secondary-foreground">
-              <Plug className="size-4" aria-hidden="true" />
+            <span className="inline-flex size-7 items-center justify-center rounded-lg bg-secondary/70 text-foreground">
+              <Plug className="size-3.5" aria-hidden="true" />
             </span>
-            <h2 className="m-0 text-base font-semibold text-foreground">{labels.toolsHeading}</h2>
+            <h2 className="m-0 text-base font-semibold tracking-tight text-foreground">
+              {labels.toolsHeading}
+            </h2>
           </div>
           <p className="m-0 text-xs text-muted-foreground">{labels.toolsDescription}</p>
         </div>
         <span
           data-slot="onboarding-tools-summary"
-          className="rounded-full bg-success/12 px-2.5 py-1 font-mono text-[11px] font-medium text-success"
+          className="rounded-[5px] bg-success/12 px-2 py-0.5 font-mono text-[11px] font-medium text-success tabular-nums"
         >
           {labels.toolsEnabledSummary(
             formatOnboardingNumber(enabledCount, formatValue),
@@ -997,9 +1007,9 @@ const OnboardingMemberItemRow = ({
   labels: OnboardingScreenLabels;
   onRemoveMember: (memberId: string) => void;
 }) => (
-  <li className="box-border flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-3.5 py-2.5">
+  <li className="box-border flex items-center justify-between gap-3 rounded-xl bg-card px-3.5 py-2.5 shadow-[0_0_0_0.5px_var(--ui-border)]">
     <div className="flex min-w-0 items-center gap-2.5">
-      <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-secondary text-secondary-foreground">
+      <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-secondary/70 text-foreground">
         <Mail className="size-3.5" aria-hidden="true" />
       </span>
       <div className="min-w-0">
@@ -1011,8 +1021,8 @@ const OnboardingMemberItemRow = ({
       <span
         className={
           member.status === "sent"
-            ? "rounded-full bg-success/12 px-2 py-0.5 text-[11px] font-medium text-success"
-            : "rounded-full bg-warning/14 px-2 py-0.5 text-[11px] font-medium text-warning"
+            ? "rounded-[5px] bg-success/12 px-2 py-0.5 text-[10.5px] font-medium text-success"
+            : "rounded-[5px] bg-warning/14 px-2 py-0.5 text-[10.5px] font-medium text-warning"
         }
       >
         {member.status === "sent" ? labels.memberSentBadge : labels.memberPendingBadge}
@@ -1021,7 +1031,7 @@ const OnboardingMemberItemRow = ({
         type="button"
         aria-label={labels.removeMemberLabel(member.email)}
         onClick={() => onRemoveMember(member.id)}
-        className="box-border inline-flex size-7 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-transparent text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/12 hover:text-destructive focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
+        className="box-border inline-flex size-7 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-transparent text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/12 hover:text-destructive focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring motion-reduce:transition-none"
       >
         <Trash2 className="size-3.5" aria-hidden="true" />
       </button>
@@ -1040,7 +1050,7 @@ const OnboardingMembersList = ({
 }) => {
   if (members.length === 0) {
     return (
-      <p className="m-0 rounded-xl border border-dashed border-border bg-muted px-4 py-6 text-center text-xs text-muted-foreground">
+      <p className="m-0 rounded-xl bg-secondary/30 px-4 py-6 text-center text-xs text-muted-foreground shadow-[0_0_0_0.5px_var(--ui-border)]">
         {labels.membersEmptyHint}
       </p>
     );
@@ -1115,7 +1125,7 @@ const OnboardingInviteForm = (p: OnboardingInviteFormFieldsProps & { onInvite: (
       event.preventDefault();
       p.onInvite();
     }}
-    className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3.5"
+    className="flex flex-col gap-3 rounded-xl bg-secondary/25 p-3.5 shadow-[0_0_0_0.5px_var(--ui-border)]"
   >
     <div className="grid grid-cols-1 gap-3 @[560px]:grid-cols-[minmax(0,1fr)_140px_auto] @[560px]:items-end">
       <OnboardingInviteFields
@@ -1127,7 +1137,7 @@ const OnboardingInviteForm = (p: OnboardingInviteFormFieldsProps & { onInvite: (
         onEmailChange={p.onEmailChange}
         onRoleChange={p.onRoleChange}
       />
-      <button type="submit" className={onboardingPrimaryBtnClass}>
+      <button type="submit" className={`${onboardingPrimaryBtnClass} h-9`}>
         <Send className="size-3.5" aria-hidden="true" />
         <span>{p.labels.inviteMemberAction}</span>
       </button>
@@ -1147,10 +1157,12 @@ const OnboardingMembersStep = (p: OnboardingMembersStepProps) => (
   <section data-slot="onboarding-step-members" className="flex flex-col gap-4">
     <div className="flex flex-col gap-1">
       <div className="flex items-center gap-2">
-        <span className="inline-flex size-8 items-center justify-center rounded-lg bg-secondary text-secondary-foreground">
-          <Users className="size-4" aria-hidden="true" />
+        <span className="inline-flex size-7 items-center justify-center rounded-lg bg-secondary/70 text-foreground">
+          <Users className="size-3.5" aria-hidden="true" />
         </span>
-        <h2 className="m-0 text-base font-semibold text-foreground">{p.labels.membersHeading}</h2>
+        <h2 className="m-0 text-base font-semibold tracking-tight text-foreground">
+          {p.labels.membersHeading}
+        </h2>
       </div>
       <p className="m-0 text-xs text-muted-foreground">{p.labels.membersDescription}</p>
     </div>
@@ -1182,47 +1194,43 @@ interface OnboardingFooterBarProps {
   onFinish: () => void;
 }
 
-const OnboardingFooterBar = ({
-  stepIndex,
-  totalSteps,
-  labels,
-  formatValue,
-  onPrev,
-  onNext,
-  onFinish,
-}: OnboardingFooterBarProps) => {
-  const isFirst = stepIndex <= 0;
-  const isLast = stepIndex >= totalSteps - 1;
+const OnboardingFooterBar = (p: OnboardingFooterBarProps) => {
+  const isFirst = p.stepIndex <= 0;
+  const isLast = p.stepIndex >= p.totalSteps - 1;
+  const stepText = p.labels.stepCounter(
+    formatOnboardingNumber(p.stepIndex + 1, p.formatValue),
+    formatOnboardingNumber(p.totalSteps, p.formatValue),
+  );
 
   return (
     <footer
       data-slot="onboarding-footer"
-      className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4"
+      className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-4"
     >
-      <span className="font-mono text-xs text-muted-foreground">
-        {labels.stepCounter(
-          formatOnboardingNumber(stepIndex + 1, formatValue),
-          formatOnboardingNumber(totalSteps, formatValue),
-        )}
-      </span>
-      <div className="flex items-center gap-2">
-        {!isFirst && (
-          <button type="button" onClick={onPrev} className={onboardingSecondaryBtnClass}>
-            <ArrowLeft className="size-3.5" aria-hidden="true" />
-            <span>{labels.prevStepAction}</span>
-          </button>
-        )}
+      <div>
         {!isLast ? (
-          <button type="button" onClick={onNext} className={onboardingSecondaryBtnClass}>
-            <span>{labels.nextStepAction}</span>
-            <ArrowRight className="size-3.5" aria-hidden="true" />
+          <button type="button" onClick={p.onNext} className={onboardingGhostBtnClass}>
+            {p.labels.skipStepAction ?? "跳过此步"}
           </button>
         ) : (
-          <button type="button" onClick={onFinish} className={onboardingPrimaryBtnClass}>
-            <span>{labels.finishOnboardingAction}</span>
-            <ArrowRight className="size-3.5" aria-hidden="true" />
+          <span className="font-mono text-xs text-muted-foreground tabular-nums">{stepText}</span>
+        )}
+      </div>
+      <div className="flex items-center gap-2">
+        {!isFirst && (
+          <button type="button" onClick={p.onPrev} className={onboardingSecondaryBtnClass}>
+            <ArrowLeft className="size-3.5" aria-hidden="true" />
+            <span>{p.labels.prevStepAction}</span>
           </button>
         )}
+        <button
+          type="button"
+          onClick={isLast ? p.onFinish : p.onNext}
+          className={onboardingPrimaryBtnClass}
+        >
+          <span>{isLast ? p.labels.finishOnboardingAction : p.labels.nextStepAction}</span>
+          <ArrowRight className="size-3.5" aria-hidden="true" />
+        </button>
       </div>
     </footer>
   );
@@ -1247,17 +1255,19 @@ const OnboardingAgentHeader = ({
   <div className="flex flex-wrap items-center justify-between gap-2">
     <div className="flex flex-col gap-1">
       <div className="flex items-center gap-2">
-        <span className="inline-flex size-8 items-center justify-center rounded-lg bg-secondary text-secondary-foreground">
-          <Bot className="size-4" aria-hidden="true" />
+        <span className="inline-flex size-7 items-center justify-center rounded-lg bg-secondary/70 text-foreground">
+          <Bot className="size-3.5" aria-hidden="true" />
         </span>
-        <h2 className="m-0 text-base font-semibold text-foreground">{labels.agentHeading}</h2>
+        <h2 className="m-0 text-base font-semibold tracking-tight text-foreground">
+          {labels.agentHeading}
+        </h2>
       </div>
       <p className="m-0 text-xs text-muted-foreground">{labels.agentDescription}</p>
     </div>
     {agentCreated && (
       <span
         data-slot="onboarding-agent-created"
-        className="inline-flex items-center gap-1 rounded-full bg-success/12 px-2.5 py-1 text-[11px] font-medium text-success"
+        className="inline-flex items-center gap-1 rounded-[5px] bg-success/12 px-2 py-0.5 text-[11px] font-medium text-success"
       >
         <CheckCircle2 className="size-3.5" aria-hidden="true" />
         <span>{labels.agentCreatedBadge}</span>
@@ -1714,27 +1724,63 @@ const OnboardingStepContent = <TSource,>({
   return <OnboardingSecondarySteps s={s} />;
 };
 
-const OnboardingBody = <TSource,>({
-  state,
+const OnboardingTopBar = ({
+  title,
+  activeStepTitle,
+  stepIndex,
+  totalSteps,
+  stepCounter,
   formatValue,
 }: {
-  state: ReturnType<typeof useOnboardingScreenState<TSource>>;
+  title: string;
+  activeStepTitle?: string;
+  stepIndex: number;
+  totalSteps: number;
+  stepCounter: (current: string, total: string) => string;
   formatValue?: (value: number) => string;
-}) => {
-  const stepIndex = ONBOARDING_STEP_ORDER.indexOf(state.activeStep);
-  const handlePrev = () => {
-    const prevId = ONBOARDING_STEP_ORDER[Math.max(0, stepIndex - 1)];
-    if (prevId) state.setActiveStep(prevId);
-  };
-  const handleNext = () => {
-    const nextId = ONBOARDING_STEP_ORDER[Math.min(ONBOARDING_STEP_ORDER.length - 1, stepIndex + 1)];
-    if (nextId) state.setActiveStep(nextId);
-  };
+}) => (
+  <header data-slot="onboarding-header" className={onboardingHeaderClass}>
+    <div className="flex min-w-0 items-center gap-1.5">
+      <div className="flex min-w-0 items-center gap-1.5 rounded-md bg-card px-2 py-0.5 shadow-[0_0_0_0.5px_var(--ui-border)]">
+        <Compass className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <h2 className="m-0 truncate text-[12px] font-semibold text-foreground">{title}</h2>
+      </div>
+      {activeStepTitle && (
+        <>
+          <ChevronRight className="size-3 shrink-0 text-muted-foreground/70" aria-hidden="true" />
+          <span className="truncate text-xs text-muted-foreground">{activeStepTitle}</span>
+        </>
+      )}
+    </div>
+    <span className="inline-flex h-6 shrink-0 items-center rounded-[5px] bg-secondary/70 px-2 font-mono text-[11px] font-medium text-muted-foreground tabular-nums">
+      {stepCounter(
+        formatOnboardingNumber(stepIndex + 1, formatValue),
+        formatOnboardingNumber(totalSteps, formatValue),
+      )}
+    </span>
+  </header>
+);
 
-  return (
-    <div className="flex min-h-0 flex-1 flex-col @[820px]:flex-row">
+const OnboardingMainContent = <TSource,>({
+  state,
+  stepIndex,
+  formatValue,
+  onPrev,
+  onNext,
+}: {
+  state: ReturnType<typeof useOnboardingScreenState<TSource>>;
+  stepIndex: number;
+  formatValue?: (value: number) => string;
+  onPrev: () => void;
+  onNext: () => void;
+}) => (
+  <div
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+    tabIndex={0}
+    className={onboardingScrollClass}
+  >
+    <div className="mx-auto grid w-full max-w-[912px] flex-1 grid-cols-1 gap-8 px-5 py-6 @[820px]:grid-cols-[240px_minmax(0,600px)] @[820px]:justify-between @[820px]:px-6 @[820px]:py-10">
       <OnboardingRail
-        title={state.model.title}
         subtitle={state.model.subtitle}
         steps={state.steps}
         checklist={state.checklist}
@@ -1744,24 +1790,54 @@ const OnboardingBody = <TSource,>({
         formatValue={formatValue}
         onSelectStep={state.setActiveStep}
       />
-      <div
-        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-        tabIndex={0}
-        className={onboardingScrollClass}
-      >
-        <div className="mx-auto flex min-h-full w-full max-w-3xl flex-1 flex-col gap-6 p-5 @[820px]:p-8">
-          <OnboardingStepContent s={state} formatValue={formatValue} />
-          <OnboardingFooterBar
-            stepIndex={stepIndex}
-            totalSteps={ONBOARDING_STEP_ORDER.length}
-            labels={state.labels}
-            formatValue={formatValue}
-            onPrev={handlePrev}
-            onNext={handleNext}
-            onFinish={state.handleFinish}
-          />
-        </div>
+      <div className="flex min-w-0 flex-col gap-6">
+        <OnboardingStepContent s={state} formatValue={formatValue} />
+        <OnboardingFooterBar
+          stepIndex={stepIndex}
+          totalSteps={ONBOARDING_STEP_ORDER.length}
+          labels={state.labels}
+          formatValue={formatValue}
+          onPrev={onPrev}
+          onNext={onNext}
+          onFinish={state.handleFinish}
+        />
       </div>
+    </div>
+  </div>
+);
+
+const OnboardingBody = <TSource,>({
+  state,
+  formatValue,
+}: {
+  state: ReturnType<typeof useOnboardingScreenState<TSource>>;
+  formatValue?: (value: number) => string;
+}) => {
+  const stepIndex = ONBOARDING_STEP_ORDER.indexOf(state.activeStep);
+  const activeStepItem = state.steps.find((item) => item.id === state.activeStep);
+  const goByOffset = (delta: number) => {
+    const idx = Math.max(0, Math.min(ONBOARDING_STEP_ORDER.length - 1, stepIndex + delta));
+    const targetId = ONBOARDING_STEP_ORDER[idx];
+    if (targetId) state.setActiveStep(targetId);
+  };
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col bg-card">
+      <OnboardingTopBar
+        title={state.model.title ?? state.labels.defaultTitle}
+        activeStepTitle={activeStepItem?.title}
+        stepIndex={stepIndex}
+        totalSteps={ONBOARDING_STEP_ORDER.length}
+        stepCounter={state.labels.stepCounter}
+        formatValue={formatValue}
+      />
+      <OnboardingMainContent
+        state={state}
+        stepIndex={stepIndex}
+        formatValue={formatValue}
+        onPrev={() => goByOffset(-1)}
+        onNext={() => goByOffset(1)}
+      />
     </div>
   );
 };
@@ -1788,7 +1864,7 @@ export const OnboardingScreen = <TSource = OnboardingScreenData,>(
         emptyState={props.emptyState}
         errorState={props.errorState}
         labels={s.labels}
-        className="flex min-h-full flex-1 flex-col"
+        className="flex min-h-0 flex-1 flex-col"
       >
         <OnboardingBody state={s} formatValue={props.formatValue} />
       </DataState>

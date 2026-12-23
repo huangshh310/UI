@@ -1,6 +1,6 @@
 "use client";
 
-import { OnboardingToneScreen, type OnboardingToneScreenData } from "@matt-ui/ui";
+import { OnboardingToneScreen, type OnboardingToneScreenData } from "@matt-ui/screens";
 import { RAW_TONE_SETUP_PAYLOAD, type RawToneSetupPayload } from "./data";
 
 const adaptToneSetup = (raw: RawToneSetupPayload): OnboardingToneScreenData => ({

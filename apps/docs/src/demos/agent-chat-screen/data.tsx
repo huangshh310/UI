@@ -1,7 +1,10 @@
-import type { AgentChatScreenData } from "@matt-ui/ui";
+import type { AgentChatScreenData } from "@matt-ui/screens";
 import { APP_SHELL_SAMPLE_DATA } from "../app-shell-inset/data";
 
-export const AGENT_CHAT_SHELL_DATA = APP_SHELL_SAMPLE_DATA;
+export const AGENT_CHAT_SHELL_DATA = {
+  ...APP_SHELL_SAMPLE_DATA,
+  workspaceTabs: [{ id: "tab-brief", title: "2.8 灰度简报" }],
+};
 
 export const AGENT_CHAT_SAMPLE_DATA: AgentChatScreenData = {
   sessionTitle: "账单系统 2.8 灰度发布协同",
@@ -12,40 +15,18 @@ export const AGENT_CHAT_SAMPLE_DATA: AgentChatScreenData = {
       id: "msg-1",
       role: "user",
       sender: "林澈",
-      content:
-        "请协调调研、回归校验与发布说明三个子智能体，评估今晚 22:00 进行 15% 灰度放量的就绪度。",
+      content: "评估今晚 22:00 账单 2.8 进行 15% 灰度放量的就绪度。",
       timestamp: "14:02",
     },
     {
       id: "msg-2",
       role: "orchestrator",
       sender: "Nova 编排主管",
-      stepTag: "任务拆解",
+      stepTag: "耗时 3 分 18 秒",
       content:
-        "已拆分为 3 条并行工作流并下发至对应子智能体：架构调研员核查回调幂等变更，回归校验员运行支付核心链路测试，文档起草员整理客户升级说明。如需收紧回滚阈值，可直接在右侧任务简报中修改后同步。",
-      timestamp: "14:03",
-      artifacts: ["rollout-plan-v2.8.md"],
-    },
-    {
-      id: "msg-3",
-      role: "agent",
-      sender: "架构调研员",
-      agentRole: "依赖与变更分析",
-      stepTag: "风险核验",
-      content:
-        "已完成数据库索引迁移脚本静态检查。唯一索引采用在线并发建表方式，预计锁表时间为 0ms；但建议将重试队列的死信阈值从 5 次下调至 3 次。",
+        "已拆分为 3 条并行工作流：架构调研员确认唯一索引为在线并发建表（0ms 锁表），建议将死信阈值由 5 次下调至 3 次；回归校验员已完成 42/48 项核心链路压测，当前错误率 0.00%。\n\n确认右侧简报中的灰度窗口与熔断约束后，我将立即通知文档起草员生成发布与回滚清单。",
       timestamp: "14:05",
-      artifacts: ["0042_billing_idempotency.sql", "migration-audit.json"],
-    },
-    {
-      id: "msg-4",
-      role: "agent",
-      sender: "回归校验员",
-      agentRole: "端到端质量验证",
-      stepTag: "自动化测试",
-      content:
-        "支付回调、退款冲正与对账导出 48 项集成用例已通过 42 项，剩余 6 项高并发压测正在执行。",
-      timestamp: "14:07",
+      artifacts: ["rollout-plan-v2.8.md", "0042_billing_idempotency.sql"],
     },
   ],
   quickReplies: [

@@ -1,6 +1,6 @@
 "use client";
 
-import { AgentUsageScreen, type AgentUsageScreenData } from "@matt-ui/ui";
+import { AgentUsageScreen, type AgentUsageScreenData } from "@matt-ui/screens";
 import { RAW_BILLING_LEDGER_PAYLOAD, type RawBillingLedgerPayload } from "./data";
 
 const adaptBillingLedger = (raw: RawBillingLedgerPayload): AgentUsageScreenData => ({

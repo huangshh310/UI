@@ -23,7 +23,15 @@ import {
 } from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
-import { ArrowUpRight, ChevronRight, FileText, Paperclip, Search, X } from "lucide-react";
+import {
+  ArrowUpRight,
+  ChevronRight,
+  FileText,
+  ListChecks,
+  Paperclip,
+  Search,
+  X,
+} from "lucide-react";
 import {
   type ComponentProps,
   type ReactNode,
@@ -39,8 +47,8 @@ export const agentTasksRootVariants = cva(
   {
     variants: {
       inShell: {
-        false: "h-[760px] min-h-[620px] rounded-2xl border border-border shadow-xs",
-        true: "h-full min-h-[620px]",
+        false: "h-[760px] min-h-[620px] rounded-2xl shadow-[0_0_0_0.5px_var(--ui-border)]",
+        true: "h-full min-h-0 bg-card",
       },
     },
     defaultVariants: { inShell: false },
@@ -48,12 +56,12 @@ export const agentTasksRootVariants = cva(
 );
 
 export const agentTasksFilterPillVariants = cva(
-  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+  "box-border inline-flex h-6 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-full border-0 px-2.5 text-[11.5px] font-medium transition-all duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       active: {
-        false: "border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground",
-        true: "border-info/30 bg-info/12 text-info",
+        false: "bg-transparent text-muted-foreground hover:bg-secondary/70 hover:text-foreground",
+        true: "bg-secondary text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { active: false },
@@ -61,7 +69,7 @@ export const agentTasksFilterPillVariants = cva(
 );
 
 export const agentTasksStatusBadgeVariants = cva(
-  "box-border inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium leading-none",
+  "box-border inline-flex shrink-0 items-center gap-1 rounded-[5px] px-1.5 py-0.5 text-[10.5px] font-medium leading-none",
   {
     variants: {
       status: {
@@ -76,23 +84,23 @@ export const agentTasksStatusBadgeVariants = cva(
 );
 
 export const agentTasksRowVariants = cva(
-  "box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-3 rounded-xl border px-3.5 py-3 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+  "box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-3 border-0 border-b border-border/50 px-4 py-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       selected: {
-        false: "border-border bg-card hover:bg-accent",
-        true: "border-border bg-secondary/75 ring-1 ring-ring/45 ring-2 ring-ring",
+        false: "bg-card hover:bg-secondary/35",
+        true: "bg-signal/[0.04] shadow-[inset_2px_0_0_0_var(--ui-signal)]",
       },
     },
     defaultVariants: { selected: false },
   },
 );
 
-export const agentTasksStepDotVariants = cva("mt-1 size-2 shrink-0 rounded-full", {
+export const agentTasksStepDotVariants = cva("mt-1.5 size-1.5 shrink-0 rounded-full", {
   variants: {
     status: {
       done: "bg-success",
-      active: "bg-primary",
+      active: "bg-signal",
       waiting: "bg-warning",
       failed: "bg-destructive",
     },
@@ -100,14 +108,17 @@ export const agentTasksStepDotVariants = cva("mt-1 size-2 shrink-0 rounded-full"
   defaultVariants: { status: "done" },
 });
 
+export const tasksInputClass =
+  "box-border h-7 w-full rounded-md border-0 bg-secondary/45 py-1 pr-3 pl-7 text-xs text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] outline-none transition-colors duration-(--ui-duration-fast) placeholder:text-muted-foreground focus-visible:bg-card focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none";
+
 export const tasksSecondaryButtonClass =
-  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
+  "box-border inline-flex size-6 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/80 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none";
 
 export const tasksArtifactRowClass =
-  "box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-3 rounded-xl border border-border bg-background px-3 py-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
+  "box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-3 rounded-lg border-0 bg-card px-3 py-2 text-left shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/45 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 
 export const tasksScrollAreaClass =
-  "min-h-0 flex-1 overflow-auto outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "min-h-0 flex-1 overflow-auto bg-card outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 /** 任务生命周期状态 */
 export type AgentTaskStatus = "in_progress" | "waiting_review" | "completed" | "blocked";
 
@@ -290,7 +301,7 @@ const getTaskStatusLabel = (status: AgentTaskStatus, labels: AgentTasksScreenLab
 
 const getTaskProgressCssVar = (status: AgentTaskStatus): string => {
   const map: Record<AgentTaskStatus, string> = {
-    in_progress: "var(--ui-primary)",
+    in_progress: "var(--ui-signal)",
     waiting_review: "var(--ui-warning)",
     completed: "var(--ui-success)",
     blocked: "var(--ui-destructive)",
@@ -472,12 +483,12 @@ const TasksSearchField = ({
 }) => {
   const inputId = useId();
   return (
-    <div className="relative flex w-full max-w-xs items-center">
+    <div className="relative flex w-56 max-w-full items-center">
       <label htmlFor={inputId} className="sr-only">
         {labels.searchInputLabel}
       </label>
       <Search
-        className="pointer-events-none absolute left-2.5 size-3.5 text-muted-foreground"
+        className="pointer-events-none absolute left-2 size-3.5 text-muted-foreground"
         aria-hidden="true"
       />
       <input
@@ -486,7 +497,7 @@ const TasksSearchField = ({
         value={searchQuery}
         placeholder={labels.searchPlaceholder}
         onChange={(event) => onSearchChange(event.target.value)}
-        className="box-border h-8 w-full rounded-lg border border-border shadow-xs bg-background py-1 pr-3 pl-8 text-xs text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className={tasksInputClass}
       />
     </div>
   );
@@ -534,15 +545,26 @@ const TasksToolbar = (props: TasksToolbarProps) => (
   <header
     aria-label={props.regionLabel}
     data-slot="agent-tasks-toolbar"
-    className="flex shrink-0 flex-col gap-3 border-b border-border bg-card px-5 py-4"
+    className="flex shrink-0 flex-col bg-card"
   >
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <div className="min-w-0">
-        <h2 className="m-0 text-base font-semibold tracking-tight text-foreground">
+    <div className="flex min-h-10 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5">
+      <div className="flex min-w-0 items-center gap-2">
+        <ListChecks className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <h2 className="m-0 truncate text-[13px] font-semibold tracking-[-0.01em] text-foreground">
           {props.title || props.labels.defaultTitle}
         </h2>
         {props.subtitle && (
-          <p className="mt-0.5 mb-0 text-xs text-muted-foreground">{props.subtitle}</p>
+          <>
+            <span
+              aria-hidden="true"
+              className="hidden text-xs text-muted-foreground @[640px]:inline"
+            >
+              /
+            </span>
+            <p className="m-0 hidden truncate text-xs text-muted-foreground @[640px]:block">
+              {props.subtitle}
+            </p>
+          </>
         )}
       </div>
       <TasksSearchField
@@ -551,13 +573,15 @@ const TasksToolbar = (props: TasksToolbarProps) => (
         onSearchChange={props.onSearchChange}
       />
     </div>
-    <TasksFilterGroup
-      statusFilter={props.statusFilter}
-      statusCounts={props.statusCounts}
-      labels={props.labels}
-      formatValue={props.formatValue}
-      onStatusFilterChange={props.onStatusFilterChange}
-    />
+    <div className="flex min-h-10 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5">
+      <TasksFilterGroup
+        statusFilter={props.statusFilter}
+        statusCounts={props.statusCounts}
+        labels={props.labels}
+        formatValue={props.formatValue}
+        onStatusFilterChange={props.onStatusFilterChange}
+      />
+    </div>
   </header>
 );
 interface TasksListPaneProps {
@@ -569,7 +593,7 @@ interface TasksListPaneProps {
   onSelectTask: (task: AgentTaskItem) => void;
 }
 
-const RING_RADIUS = 10;
+const RING_RADIUS = 9;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
 const TasksProgressRing = ({
@@ -588,24 +612,24 @@ const TasksProgressRing = ({
       title={ariaLabel}
       data-slot="agent-tasks-progress-ring"
       data-percent={String(clamped)}
-      className="relative inline-flex size-7 shrink-0 items-center justify-center"
+      className="relative inline-flex size-6 shrink-0 items-center justify-center"
     >
-      <svg viewBox="0 0 28 28" className="size-7 -rotate-90" aria-hidden="true">
+      <svg viewBox="0 0 24 24" className="size-6 -rotate-90" aria-hidden="true">
         <circle
-          cx={14}
-          cy={14}
+          cx={12}
+          cy={12}
           r={RING_RADIUS}
           fill="none"
           stroke="var(--ui-muted)"
-          strokeWidth={3}
+          strokeWidth={2.5}
         />
         <circle
-          cx={14}
-          cy={14}
+          cx={12}
+          cy={12}
           r={RING_RADIUS}
           fill="none"
           stroke={getTaskProgressCssVar(status)}
-          strokeWidth={3}
+          strokeWidth={2.5}
           strokeLinecap="round"
           strokeDasharray={RING_CIRCUMFERENCE}
           strokeDashoffset={dashOffset}
@@ -618,27 +642,32 @@ const TasksProgressRing = ({
 
 const TasksRowMeta = ({
   task,
+  percentText,
   labels,
   formatValue,
 }: {
   task: AgentTaskItem;
+  percentText: string;
   labels: AgentTasksScreenLabels;
   formatValue?: (value: number) => string;
 }) => (
   <span className="flex shrink-0 items-center gap-2.5">
     {task.artifacts.length > 0 && (
-      <span className="hidden items-center gap-1 rounded-md bg-secondary px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground @[640px]:inline-flex">
+      <span className="hidden items-center gap-1 rounded-[5px] bg-secondary/70 px-1.5 py-0.5 text-[10.5px] font-medium text-muted-foreground tabular-nums @[640px]:inline-flex">
         <Paperclip className="size-3" aria-hidden="true" />
         {labels.artifactsCountTag(formatTasksNumber(task.artifacts.length, formatValue))}
       </span>
     )}
+    <span className="hidden font-mono text-[11px] text-muted-foreground tabular-nums @[460px]:inline">
+      {percentText}%
+    </span>
     <span className={agentTasksStatusBadgeVariants({ status: task.status })}>
       {getTaskStatusLabel(task.status, labels)}
     </span>
-    <span className="hidden font-mono text-[11px] text-muted-foreground tabular-nums @[520px]:inline">
+    <span className="hidden font-mono text-[11px] text-muted-foreground tabular-nums @[540px]:inline">
       {task.updatedAtLabel}
     </span>
-    <ChevronRight className="size-4 text-muted-foreground" aria-hidden="true" />
+    <ChevronRight className="size-3.5 text-muted-foreground" aria-hidden="true" />
   </span>
 );
 
@@ -665,18 +694,23 @@ const TasksRowItem = ({
       onClick={onSelect}
       className={agentTasksRowVariants({ selected })}
     >
-      <span className="flex min-w-0 items-center gap-3">
+      <span className="flex min-w-0 items-center gap-2.5">
         <TasksProgressRing
           percent={task.progressPercent}
           status={task.status}
           ariaLabel={labels.progressAriaLabel(percentText)}
         />
         <span className="flex min-w-0 flex-col gap-0.5">
-          <span className="truncate text-sm font-medium text-foreground">{task.title}</span>
+          <span className="truncate text-[13px] font-medium text-foreground">{task.title}</span>
           <span className="truncate text-xs text-muted-foreground">{task.statusSummary}</span>
         </span>
       </span>
-      <TasksRowMeta task={task} labels={labels} formatValue={formatValue} />
+      <TasksRowMeta
+        task={task}
+        percentText={percentText}
+        labels={labels}
+        formatValue={formatValue}
+      />
     </button>
   );
 };
@@ -697,14 +731,16 @@ const TasksProjectGroupSection = ({
   <div
     data-slot="agent-tasks-project-group"
     data-project-id={bucket.project.id}
-    className="flex flex-col gap-2.5"
+    className="flex flex-col"
   >
-    <div className="flex flex-wrap items-baseline justify-between gap-2 px-1">
-      <div className="min-w-0">
-        <h2 className="m-0 text-xs font-semibold text-foreground">{bucket.project.name}</h2>
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-secondary/35 px-4 py-1.5">
+      <div className="flex min-w-0 items-center gap-2">
+        <h2 className="m-0 truncate text-[11.5px] font-semibold text-foreground">
+          {bucket.project.name}
+        </h2>
         {bucket.project.description && (
-          <p className="mt-0.5 mb-0 text-[11px] text-muted-foreground">
-            {bucket.project.description}
+          <p className="m-0 hidden truncate text-[11px] text-muted-foreground @[560px]:block">
+            · {bucket.project.description}
           </p>
         )}
       </div>
@@ -712,7 +748,7 @@ const TasksProjectGroupSection = ({
         {labels.groupTaskCount(formatTasksNumber(bucket.tasks.length, formatValue))}
       </span>
     </div>
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col">
       {bucket.tasks.map((task) => (
         <TasksRowItem
           key={task.id}
@@ -740,7 +776,7 @@ const TasksListPane = (props: TasksListPaneProps) => (
         {props.labels.noMatchingTasksHint}
       </div>
     ) : (
-      <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-5 py-5">
+      <div className="flex w-full flex-col">
         {props.groups.map((bucket) => (
           <TasksProjectGroupSection
             key={bucket.project.id}
@@ -777,11 +813,11 @@ const TasksDrawerHeader = ({
   labels: AgentTasksScreenLabels;
   onClose: () => void;
 }) => (
-  <div className="flex shrink-0 items-start justify-between gap-2 border-b border-border px-4 py-3.5">
+  <div className="flex min-h-10 shrink-0 items-start justify-between gap-2 border-b border-border/60 bg-card px-4 py-2.5">
     <div className="min-w-0">
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="text-[11px] font-medium text-muted-foreground">{labels.drawerTitle}</span>
-        <span className="rounded-md bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-foreground">
+        <span className="rounded-[5px] bg-secondary px-1.5 py-0.5 text-[10.5px] font-medium leading-none text-foreground">
           {projectName}
         </span>
       </div>
@@ -810,19 +846,17 @@ const TasksDrawerStepsSection = ({
   steps: readonly AgentTaskStepRecord[];
   labels: AgentTasksScreenLabels;
 }) => (
-  <section className="flex flex-col gap-2">
+  <section className="flex flex-col gap-2 border-t border-border/50 pt-3">
     <h3 className="m-0 text-xs font-semibold text-foreground">{labels.drawerStepsHeading}</h3>
     {steps.length === 0 ? (
-      <p className="m-0 rounded-xl border border-border bg-background p-3 text-xs text-muted-foreground">
-        {labels.drawerEmptySteps}
-      </p>
+      <p className="m-0 text-xs text-muted-foreground">{labels.drawerEmptySteps}</p>
     ) : (
-      <ol className="m-0 flex list-none flex-col gap-2 p-0">
+      <ol className="m-0 flex list-none flex-col divide-y divide-border/50 p-0">
         {steps.map((step) => (
           <li
             key={step.id}
             data-slot="agent-tasks-step-item"
-            className="flex items-start gap-2.5 rounded-xl border border-border bg-background p-3"
+            className="flex items-start gap-2.5 py-2 first:pt-0 last:pb-0"
           >
             <span
               className={agentTasksStepDotVariants({ status: step.status })}
@@ -830,8 +864,8 @@ const TasksDrawerStepsSection = ({
             />
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-foreground">{step.title}</span>
-                <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
+                <span className="text-xs font-medium text-foreground">{step.title}</span>
+                <span className="font-mono text-[10.5px] text-muted-foreground tabular-nums">
                   {step.timestampLabel}
                 </span>
               </div>
@@ -862,11 +896,11 @@ const TasksArtifactButton = ({
     onClick={onClick}
     className={tasksArtifactRowClass}
   >
-    <span className="flex min-w-0 items-start gap-2.5">
-      <FileText className="mt-0.5 size-4 shrink-0 text-info" aria-hidden="true" />
+    <span className="flex min-w-0 items-start gap-2">
+      <FileText className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
       <span className="flex min-w-0 flex-col gap-0.5">
-        <span className="truncate text-xs font-semibold text-foreground">{artifact.title}</span>
-        <span className="text-[11px] text-muted-foreground">
+        <span className="truncate text-xs font-medium text-foreground">{artifact.title}</span>
+        <span className="font-mono text-[10.5px] text-muted-foreground tabular-nums">
           {artifact.kindLabel}
           {artifact.sizeLabel ? ` · ${artifact.sizeLabel}` : ""} · {artifact.updatedAtLabel}
         </span>
@@ -891,12 +925,10 @@ const TasksDrawerArtifactsSection = ({
   labels: AgentTasksScreenLabels;
   onOpenArtifact: (artifact: AgentTaskArtifact, task: AgentTaskItem) => void;
 }) => (
-  <section className="flex flex-col gap-2">
+  <section className="flex flex-col gap-2 border-t border-border/50 pt-3">
     <h3 className="m-0 text-xs font-semibold text-foreground">{labels.drawerArtifactsHeading}</h3>
     {task.artifacts.length === 0 ? (
-      <p className="m-0 rounded-xl border border-border bg-background p-3 text-xs text-muted-foreground">
-        {labels.drawerEmptyArtifacts}
-      </p>
+      <p className="m-0 text-xs text-muted-foreground">{labels.drawerEmptyArtifacts}</p>
     ) : (
       <div className="flex flex-col gap-2">
         {task.artifacts.map((artifact) => (
@@ -925,8 +957,8 @@ const TasksDrawerBody = ({
       tabIndex={0}
       className={tasksScrollAreaClass}
     >
-      <div className="flex flex-col gap-4 p-4">
-        <section className="flex items-center gap-3 rounded-xl border border-border bg-background p-3">
+      <div className="flex flex-col gap-3 p-4">
+        <section className="flex items-center gap-3">
           <TasksProgressRing
             percent={task.progressPercent}
             status={task.status}
@@ -969,35 +1001,25 @@ const TasksProcessDrawer = (props: TasksProcessDrawerProps) => {
   }, [onClose]);
 
   return (
-    <div className="absolute inset-0 z-(--ui-z-modal) flex justify-end bg-foreground/20">
-      <button
-        type="button"
-        aria-hidden="true"
-        tabIndex={-1}
-        onClick={onClose}
-        className="flex-1 cursor-default appearance-none border-0 bg-transparent p-0"
+    <aside
+      aria-labelledby={headingId}
+      data-slot="agent-tasks-drawer"
+      className="flex min-h-0 flex-col border-t border-border/60 bg-card text-foreground @[880px]:w-[380px] @[880px]:shrink-0 @[880px]:border-t-0 @[880px]:border-l"
+    >
+      <TasksDrawerHeader
+        headingId={headingId}
+        task={props.task}
+        projectName={props.projectName}
+        labels={props.labels}
+        onClose={onClose}
       />
-      <dialog
-        open
-        aria-labelledby={headingId}
-        data-slot="agent-tasks-drawer"
-        className="static m-0 box-border flex h-full w-full max-w-[420px] flex-col border-0 border-l border-border bg-card p-0 text-foreground shadow-xl"
-      >
-        <TasksDrawerHeader
-          headingId={headingId}
-          task={props.task}
-          projectName={props.projectName}
-          labels={props.labels}
-          onClose={onClose}
-        />
-        <TasksDrawerBody
-          task={props.task}
-          labels={props.labels}
-          formatValue={props.formatValue}
-          onOpenArtifact={props.onOpenArtifact}
-        />
-      </dialog>
-    </div>
+      <TasksDrawerBody
+        task={props.task}
+        labels={props.labels}
+        formatValue={props.formatValue}
+        onOpenArtifact={props.onOpenArtifact}
+      />
+    </aside>
   );
 };
 const EMPTY_TASKS_DATA: AgentTasksScreenData = { title: "", projects: [], tasks: [] };
@@ -1080,19 +1102,21 @@ const useAgentTasksState = <TSource,>(props: AgentTasksScreenProps<TSource>) => 
 
 type AgentTasksState = ReturnType<typeof useAgentTasksState>;
 
+interface TasksWorkspaceProps {
+  uid: string;
+  state: AgentTasksState;
+  formatValue?: (value: number) => string;
+  onSelectTask?: (task: AgentTaskItem) => void;
+  onOpenArtifact?: (artifact: AgentTaskArtifact, task: AgentTaskItem) => void;
+}
+
 const TasksWorkspace = ({
   uid,
   state,
   formatValue,
   onSelectTask,
   onOpenArtifact,
-}: {
-  uid: string;
-  state: AgentTasksState;
-  formatValue?: (value: number) => string;
-  onSelectTask?: (task: AgentTaskItem) => void;
-  onOpenArtifact?: (artifact: AgentTaskArtifact, task: AgentTaskItem) => void;
-}) => (
+}: TasksWorkspaceProps) => (
   <>
     <TasksToolbar
       regionLabel={`${state.labels.toolbarRegionLabel} (${uid})`}
@@ -1106,27 +1130,29 @@ const TasksWorkspace = ({
       onSearchChange={state.setSearchQuery}
       onStatusFilterChange={state.setStatusFilter}
     />
-    <TasksListPane
-      regionLabel={`${state.labels.listRegionLabel} (${uid})`}
-      groups={state.groups}
-      selectedTaskId={state.selectedTaskId}
-      labels={state.labels}
-      formatValue={formatValue}
-      onSelectTask={(task) => {
-        state.setSelectedTaskId(task.id);
-        onSelectTask?.(task);
-      }}
-    />
-    {state.selectedTask && (
-      <TasksProcessDrawer
-        task={state.selectedTask}
-        projectName={state.selectedProjectName}
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden @[880px]:flex-row">
+      <TasksListPane
+        regionLabel={`${state.labels.listRegionLabel} (${uid})`}
+        groups={state.groups}
+        selectedTaskId={state.selectedTaskId}
         labels={state.labels}
         formatValue={formatValue}
-        onOpenArtifact={(artifact, task) => onOpenArtifact?.(artifact, task)}
-        onClose={() => state.setSelectedTaskId(null)}
+        onSelectTask={(task) => {
+          state.setSelectedTaskId(task.id);
+          onSelectTask?.(task);
+        }}
       />
-    )}
+      {state.selectedTask && (
+        <TasksProcessDrawer
+          task={state.selectedTask}
+          projectName={state.selectedProjectName}
+          labels={state.labels}
+          formatValue={formatValue}
+          onOpenArtifact={(artifact, task) => onOpenArtifact?.(artifact, task)}
+          onClose={() => state.setSelectedTaskId(null)}
+        />
+      )}
+    </div>
   </>
 );
 
@@ -1175,7 +1201,7 @@ export const AgentTasksScreen = <TSource = AgentTasksScreenData,>(
         emptyState={props.emptyState}
         errorState={props.errorState}
         labels={state.labels}
-        className="flex min-h-full flex-1 flex-col"
+        className="flex min-h-0 flex-1 flex-col"
       >
         <TasksWorkspace
           uid={uid}

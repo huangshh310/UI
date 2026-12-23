@@ -15,12 +15,13 @@ const WEB_COMPONENTS_DIR = join(process.cwd(), "../../packages/web-components/sr
 const COMPONENT_ROOTS = [
   join(process.cwd(), "../../packages/ui/src/components"),
   join(process.cwd(), "../../packages/motion/src/components"),
+  join(process.cwd(), "../../packages/screens/src/components"),
 ];
 
 const HEADER_COMMENT = /\/\*\*[\s\S]*?\*\/\n/;
 const GENERATED_BANNER = /^\/\/ 本文件由[^\n]*\n/;
 const WORKSPACE_IMPORT =
-  /import\s*\{([\s\S]*?)\}\s*from\s*"@matt-ui\/(?:ui\/catalog|ui|motion)";?/g;
+  /import\s+(type\s+)?\{([\s\S]*?)\}\s*from\s*"@matt-ui\/(?:ui\/catalog|ui|motion|screens)";?/g;
 
 interface GlobalSourceCaches {
   highlighterPromise?: Promise<Highlighter>;
@@ -74,24 +75,31 @@ const getSymbolToSlug = (): Map<string, string> => {
 
 export const rewriteDemoImports = (code: string, fallbackSlug: string): string => {
   const symbolMap = getSymbolToSlug();
-  return code.replace(WORKSPACE_IMPORT, (_stmt, rawSpecifiers: string) => {
-    const grouped = new Map<string, string[]>();
-    for (const item of rawSpecifiers
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean)) {
-      const symbolName =
-        item
-          .replace(/^type\s+/, "")
-          .split(/\s+as\s+/)[0]
-          ?.trim() ?? "";
-      const slug = symbolMap.get(symbolName) ?? fallbackSlug;
-      grouped.set(slug, [...(grouped.get(slug) ?? []), item]);
-    }
-    return [...grouped.entries()]
-      .map(([slug, names]) => `import { ${names.join(", ")} } from "@/components/ui/${slug}";`)
-      .join("\n");
-  });
+  return code.replace(
+    WORKSPACE_IMPORT,
+    (_stmt, isType: string | undefined, rawSpecifiers: string) => {
+      const grouped = new Map<string, string[]>();
+      for (const item of rawSpecifiers
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)) {
+        const symbolName =
+          item
+            .replace(/^type\s+/, "")
+            .split(/\s+as\s+/)[0]
+            ?.trim() ?? "";
+        const slug = symbolMap.get(symbolName) ?? fallbackSlug;
+        grouped.set(slug, [...(grouped.get(slug) ?? []), item]);
+      }
+      const prefix = isType ? "type " : "";
+      return [...grouped.entries()]
+        .map(
+          ([slug, names]) =>
+            `import ${prefix}{ ${names.join(", ")} } from "@/components/ui/${slug}";`,
+        )
+        .join("\n");
+    },
+  );
 };
 
 const CONTRAST_SAFE_COLORS = {

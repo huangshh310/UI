@@ -1,7 +1,7 @@
 /**
  * 应用外壳模板示例共用数据。
  */
-import type { AppShellData } from "@matt-ui/ui";
+import type { AppShellData } from "@matt-ui/screens";
 import {
   FileText,
   Folder,

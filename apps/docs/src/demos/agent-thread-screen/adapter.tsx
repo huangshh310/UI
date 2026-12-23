@@ -1,6 +1,6 @@
 "use client";
 
-import { AgentThreadScreen, type AgentThreadData } from "@matt-ui/ui";
+import { AgentThreadScreen, type AgentThreadData } from "@matt-ui/screens";
 import { RAW_THREAD_TRANSCRIPT, type RawThreadTranscript } from "./data";
 
 const adaptThreadTranscript = (raw: RawThreadTranscript): AgentThreadData => ({

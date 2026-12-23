@@ -1,6 +1,6 @@
 "use client";
 
-import { AiChatSpendScreen, type AiChatSpendScreenData } from "@matt-ui/ui";
+import { AiChatSpendScreen, type AiChatSpendScreenData } from "@matt-ui/screens";
 import { RAW_BILLING_SNAPSHOT, type RawBillingSnapshot } from "./data";
 
 const adaptBillingSnapshot = (raw: RawBillingSnapshot): AiChatSpendScreenData => ({

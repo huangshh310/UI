@@ -1,7 +1,8 @@
 "use client";
 
 import { SegmentedControl } from "@matt-ui/motion";
-import { AgentInboxBoardScreen, type DataStatus } from "@matt-ui/ui";
+import { AgentInboxBoardScreen } from "@matt-ui/screens";
+import { type DataStatus } from "@matt-ui/ui";
 import { useState } from "react";
 import { AGENT_INBOX_BOARD_SAMPLE_DATA } from "./data";
 

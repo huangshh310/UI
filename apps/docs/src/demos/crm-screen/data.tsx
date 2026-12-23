@@ -1,7 +1,7 @@
 /**
  * CrmScreen 展示站示例共用数据。
  */
-import type { CrmScreenData } from "@matt-ui/ui";
+import type { CrmScreenData } from "@matt-ui/screens";
 import { APP_SHELL_SAMPLE_DATA } from "../app-shell-inset/data";
 
 export { APP_SHELL_SAMPLE_DATA };
@@ -90,6 +90,48 @@ export const CRM_SCREEN_SAMPLE_DATA: CrmScreenData = {
       contactName: "赵承宇",
       contactEmail: "zhao@yuanjing.example",
       notes: "法务条款已对齐，预计本月底前完成盖章。",
+    },
+    {
+      id: "crm-co-6",
+      name: "岚云数据科技",
+      industry: "数据分析",
+      stageId: "proposal",
+      owner: "陈岚",
+      amount: 420000,
+      probability: 70,
+      nextFollowUp: "2026-08-19",
+      followUpThisWeek: true,
+      contactName: "陆鸣",
+      contactEmail: "lu@lanyun.example",
+      notes: "已完成多租户权限压测，等待架构委员会确认。",
+    },
+    {
+      id: "crm-co-7",
+      name: "明朗生物工程",
+      industry: "生命科学",
+      stageId: "closed-won",
+      owner: "林澈",
+      amount: 760000,
+      probability: 100,
+      nextFollowUp: "2026-08-12",
+      followUpThisWeek: false,
+      contactName: "许知微",
+      contactEmail: "xu@minglang.example",
+      notes: "三期扩容增购已完成签约并开具首笔账单。",
+    },
+    {
+      id: "crm-co-8",
+      name: "澄海港务运营",
+      industry: "航运物流",
+      stageId: "discovery",
+      owner: "沈知行",
+      amount: 310000,
+      probability: 40,
+      nextFollowUp: "2026-08-27",
+      followUpThisWeek: false,
+      contactName: "唐毅",
+      contactEmail: "tang@chenghai.example",
+      notes: "已安排下周港口调度中心现场调研。",
     },
   ],
 };

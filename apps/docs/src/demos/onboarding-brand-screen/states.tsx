@@ -1,7 +1,8 @@
 "use client";
 
 import { SegmentedControl } from "@matt-ui/motion";
-import { OnboardingBrandScreen, type DataStatus } from "@matt-ui/ui";
+import { OnboardingBrandScreen } from "@matt-ui/screens";
+import { type DataStatus } from "@matt-ui/ui";
 import { useState } from "react";
 import { ONBOARDING_BRAND_SAMPLE_DATA } from "./data";
 

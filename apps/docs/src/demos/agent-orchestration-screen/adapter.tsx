@@ -1,6 +1,6 @@
 "use client";
 
-import { AgentOrchestrationScreen, type AgentOrchestrationData } from "@matt-ui/ui";
+import { AgentOrchestrationScreen, type AgentOrchestrationData } from "@matt-ui/screens";
 import { RAW_ORCHESTRATION_SNAPSHOT, type RawOrchestrationSnapshot } from "./data";
 
 const adaptOrchestrationSnapshot = (raw: RawOrchestrationSnapshot): AgentOrchestrationData => ({

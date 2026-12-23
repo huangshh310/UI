@@ -12,7 +12,7 @@ pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build
 
 按改动范围追加对应门禁：
 
-- 改动了 `packages/ui` 或 `packages/motion` 组件时：运行 `pnpm registry:generate && pnpm registry:validate && pnpm test:consumer && pnpm test:registry`；若改动了 `*.data.ts` 规格数据，先运行 `pnpm ux:sync`。
+- 改动了 `packages/ui`、`packages/motion` 或 `packages/screens` 组件/模板时：运行 `pnpm registry:generate && pnpm registry:validate && pnpm test:consumer && pnpm test:registry`；若改动了 `*.data.ts` 规格数据，先运行 `pnpm ux:sync`。
 - 改动了 `packages/web-components` 时：运行 `pnpm --filter @matt-ui/web-components test:e2e`。
 - 改动了 `apps/docs` 或 `docs/specs/ai-surface-spec.md` 时：运行 `pnpm --filter @matt-ui/docs e2e`。
 - 提交前确认生成物与源码同步：`pnpm registry:check` 零 diff 通过。
@@ -27,12 +27,12 @@ pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build
 - 依赖版本只写在 `pnpm-workspace.yaml` 的 `catalog` 中，`package.json` 里写 `catalog:`。新增依赖用 `pnpm add`（写入 catalog）；依赖已在 catalog 中时，直接在 `package.json` 里加一行 `catalog:` 再 `pnpm install`。
 - 依赖版本交给发布年龄策略（`minimumReleaseAge: 10080`）选择；安装被策略拦截时停下来询问用户。
 - 依赖带安装脚本时，在 `pnpm-workspace.yaml` 的 `allowBuilds` 中逐个表态并写明理由。
-- `packages/ui` 不得依赖 `motion`；需要弹簧物理、拖拽或布局动画的组件放在 `packages/motion`。
+- `packages/ui` 不得依赖 `motion`；需要弹簧物理、拖拽或布局动画的组件放在 `packages/motion`；全部整页应用外壳与页面模板（`app-shell-*` 与 `*-screen`）放在顶层包 `packages/screens`（`@matt-ui/screens`），可同时通过 `@matt-ui/ui/<name>` 与 `@matt-ui/motion/<name>` 复用组件库内全部组件。
 - 包入口体积边界：`@matt-ui/ui` 主入口承载 109 个核心/AI/区块组件，479 个规格目录组件通过 `@matt-ui/ui/catalog` 独立子入口提供；`@matt-ui/web-components` 主入口注册 24 组核心自定义元素，479 个规格元素通过 `@matt-ui/web-components/ux` 按需注册。
 
 ### 组件目录、类型与样式
 
-- 每个组件一个目录（`packages/ui/src/components/<name>/` 或 `packages/motion/src/components/<name>/`），公开类型放在 `*.types.ts`，样式定义放在 `*.variants.ts`（禁止使用 `*.styles.ts`）。
+- 每个组件一个目录（`packages/ui/src/components/<name>/`、`packages/motion/src/components/<name>/` 或 `packages/screens/src/components/<name>/`），公开类型放在 `*.types.ts`，样式定义放在 `*.variants.ts`（禁止使用 `*.styles.ts`）。
 - 新组件用 `pnpm component:new <名称>` 起步，它会创建源码、测试、变体、Registry 元数据、展示站示例与文档数据的起始文件。
 - 公开组件 Props 遵循 React 19 契约，基于 `ComponentProps<...>` 透传 `ref` 与原生属性（禁止沿用会丢失 `ref` 的旧式 `HTMLAttributes`）。
 - Tailwind 靠扫描源码文本生成样式：类名必须写成完整的静态字面量，不能用模板字符串拼接变体前缀。

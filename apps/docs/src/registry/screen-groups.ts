@@ -17,8 +17,12 @@ export interface TemplateGroupMeta {
   label: string;
 }
 
-export const TEMPLATE_GROUPS: readonly TemplateGroupMeta[] = [
-  { id: "all", label: "全部" },
+export interface TemplateDomainGroupMeta {
+  id: Exclude<TemplateGroupId, "all">;
+  label: string;
+}
+
+export const TEMPLATE_DOMAIN_GROUPS: readonly TemplateDomainGroupMeta[] = [
   { id: "shells", label: "应用外壳" },
   { id: "ai-chat", label: "AI 对话" },
   { id: "workspace", label: "工作区与工具" },
@@ -27,6 +31,11 @@ export const TEMPLATE_GROUPS: readonly TemplateGroupMeta[] = [
   { id: "onboarding", label: "初始化引导" },
   { id: "settings", label: "系统设置" },
   { id: "classic", label: "基础骨架" },
+];
+
+export const TEMPLATE_GROUPS: readonly TemplateGroupMeta[] = [
+  { id: "all", label: "全部" },
+  ...TEMPLATE_DOMAIN_GROUPS,
 ];
 
 export const TEMPLATE_GROUP_SLUGS: Record<Exclude<TemplateGroupId, "all">, readonly string[]> = {
@@ -125,4 +134,9 @@ export const templateGroupOf = (slug: string): Exclude<TemplateGroupId, "all"> =
     if (slugs.includes(slug)) return group as Exclude<TemplateGroupId, "all">;
   }
   return "classic";
+};
+
+export const templateGroupLabel = (slug: string): string => {
+  const id = templateGroupOf(slug);
+  return TEMPLATE_DOMAIN_GROUPS.find((group) => group.id === id)?.label ?? "基础骨架";
 };

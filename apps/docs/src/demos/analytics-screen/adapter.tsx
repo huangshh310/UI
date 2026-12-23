@@ -1,6 +1,6 @@
 "use client";
 
-import { AnalyticsScreen, type AnalyticsScreenData } from "@matt-ui/ui";
+import { AnalyticsScreen, type AnalyticsScreenData } from "@matt-ui/screens";
 import { RAW_REVENUE_ANALYTICS_PAYLOAD, type RawRevenueAnalyticsPayload } from "./data";
 
 const adaptRevenueAnalytics = (raw: RawRevenueAnalyticsPayload): AnalyticsScreenData => ({

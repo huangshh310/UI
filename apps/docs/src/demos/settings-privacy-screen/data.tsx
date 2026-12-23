@@ -1,7 +1,7 @@
 /**
  * SettingsPrivacyScreen 展示站示例共用数据。
  */
-import type { SettingsPrivacyScreenData } from "@matt-ui/ui";
+import type { SettingsPrivacyScreenData } from "@matt-ui/screens";
 import { APP_SHELL_SAMPLE_DATA } from "../app-shell-inset/data";
 
 export { APP_SHELL_SAMPLE_DATA };

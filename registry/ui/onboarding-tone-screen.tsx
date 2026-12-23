@@ -17,27 +17,17 @@ import {
 } from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Bot,
-  Check,
-  LifeBuoy,
-  MessageSquareText,
-  RotateCcw,
-  Send,
-  SlidersHorizontal,
-  Sparkles,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, RotateCcw, Send, Sparkles } from "lucide-react";
 import { type ComponentProps, type FormEvent, useCallback, useId, useMemo, useState } from "react";
 
 export const onboardingToneRootVariants = cva(
-  "@container relative box-border flex w-full min-w-0 flex-col bg-background text-sm text-foreground antialiased",
+  "@container relative box-border flex w-full min-w-0 flex-col bg-card text-sm text-foreground antialiased",
   {
     variants: {
       inShell: {
-        true: "min-h-full bg-card",
-        false: "min-h-[680px] overflow-hidden rounded-2xl border border-border",
+        true: "h-full min-h-0 bg-card",
+        false:
+          "min-h-[680px] overflow-hidden rounded-2xl bg-card shadow-[0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { inShell: false },
@@ -45,13 +35,13 @@ export const onboardingToneRootVariants = cva(
 );
 
 export const onboardingToneStepBadgeVariants = cva(
-  "inline-flex size-5 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-semibold",
+  "inline-flex size-4 shrink-0 items-center justify-center rounded-[4px] font-mono text-[10px] font-semibold",
   {
     variants: {
       status: {
         completed: "bg-success/12 text-success",
         current: "bg-primary text-primary-foreground",
-        upcoming: "bg-muted text-muted-foreground",
+        upcoming: "bg-secondary text-muted-foreground",
       },
     },
     defaultVariants: { status: "upcoming" },
@@ -59,12 +49,13 @@ export const onboardingToneStepBadgeVariants = cva(
 );
 
 export const onboardingToneChoiceCardVariants = cva(
-  "box-border flex w-full cursor-pointer appearance-none flex-col items-start gap-1.5 rounded-xl border p-3.5 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border flex w-full cursor-pointer appearance-none flex-col items-start gap-1 rounded-xl border-0 p-3 text-left transition-all duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       selected: {
-        true: "border-border bg-secondary shadow-xs text-foreground",
-        false: "border-border bg-card text-foreground hover:bg-accent",
+        true: "bg-card text-foreground shadow-[0_0_0_1.5px_var(--ui-primary),0_1px_2px_rgba(0,0,0,0.04)]",
+        false:
+          "bg-card text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] hover:bg-secondary/50",
       },
     },
     defaultVariants: { selected: false },
@@ -72,12 +63,12 @@ export const onboardingToneChoiceCardVariants = cva(
 );
 
 export const onboardingToneSegmentVariants = cva(
-  "box-border flex flex-1 cursor-pointer appearance-none flex-col items-start gap-0.5 rounded-xl border px-3 py-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border flex flex-1 cursor-pointer appearance-none flex-col items-start gap-0.5 rounded-lg border-0 px-2.5 py-2 text-left transition-all duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       selected: {
-        true: "border-border bg-secondary shadow-xs text-foreground",
-        false: "border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground",
+        true: "bg-card text-foreground shadow-[0_0_0_0.5px_var(--ui-border),0_1px_2px_rgba(0,0,0,0.06)]",
+        false: "bg-transparent text-muted-foreground hover:text-foreground",
       },
     },
     defaultVariants: { selected: false },
@@ -85,12 +76,13 @@ export const onboardingToneSegmentVariants = cva(
 );
 
 export const onboardingToneHandoffRowVariants = cva(
-  "box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-3 rounded-xl border-0 px-3 py-2.5 text-left transition-all duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       selected: {
-        true: "border-border bg-secondary shadow-xs text-foreground",
-        false: "border-border bg-card text-foreground hover:bg-accent",
+        true: "bg-card text-foreground shadow-[0_0_0_1.5px_var(--ui-primary),0_1px_2px_rgba(0,0,0,0.04)]",
+        false:
+          "bg-card text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] hover:bg-secondary/50",
       },
     },
     defaultVariants: { selected: false },
@@ -98,12 +90,12 @@ export const onboardingToneHandoffRowVariants = cva(
 );
 
 export const onboardingToneBubbleVariants = cva(
-  "box-border max-w-[88%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed",
+  "box-border max-w-[88%] rounded-xl px-3.5 py-2.5 text-xs leading-relaxed",
   {
     variants: {
       role: {
         user: "ml-auto bg-primary text-primary-foreground",
-        assistant: "mr-auto border border-border bg-card text-foreground",
+        assistant: "mr-auto bg-secondary/45 text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { role: "assistant" },
@@ -111,25 +103,24 @@ export const onboardingToneBubbleVariants = cva(
 );
 
 export const onboardingToneScrollClass =
-  "flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:p-6";
+  "flex min-h-0 flex-1 flex-col overflow-y-auto bg-card p-5 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[880px]:p-8";
 
 export const onboardingToneChatScrollClass =
-  "flex min-h-[260px] flex-1 flex-col gap-3 overflow-y-auto bg-background p-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "flex min-h-[260px] flex-1 flex-col gap-3 overflow-y-auto bg-card p-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
-export const onboardingToneCardClass =
-  "box-border flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-4 @[640px]:p-5";
+export const onboardingToneCardClass = "box-border flex min-w-0 flex-col gap-2.5 bg-card";
 
 export const onboardingToneInputClass =
-  "box-border h-9 w-full min-w-0 rounded-lg border border-border shadow-xs bg-background px-3 text-xs text-foreground transition-colors duration-(--ui-duration-fast) outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border h-9 w-full min-w-0 rounded-lg border-0 bg-card px-3 text-xs text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-shadow duration-(--ui-duration-fast) outline-none placeholder:text-muted-foreground focus:shadow-[0_0_0_1px_var(--ui-ring)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 
 export const onboardingTonePrimaryBtnClass =
-  "box-border inline-flex h-9 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-4 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
+  "box-border inline-flex h-10 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-4 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none";
 
 export const onboardingToneSecondaryBtnClass =
-  "box-border inline-flex h-9 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3.5 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
+  "box-border inline-flex h-9 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-card px-3.5 text-xs font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none";
 
 export const onboardingTonePromptChipClass =
-  "box-border inline-flex cursor-pointer appearance-none items-center gap-1 rounded-full border border-border bg-card px-2.5 py-1 text-[11px] font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex cursor-pointer appearance-none items-center gap-1 rounded-[5px] border-0 bg-card px-2 py-1 text-[11px] font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 export type OnboardingToneStyle = "professional" | "friendly" | "concise" | "consultative";
 
 export type OnboardingResponseLength = "short" | "balanced" | "detailed";
@@ -503,7 +494,7 @@ const OnboardingToneStepBar = ({
     <nav
       aria-label={`${labels.stepsNavLabel} (${navId})`}
       data-slot="onboarding-tone-steps"
-      className="flex flex-wrap items-center gap-2"
+      className="flex flex-wrap items-center gap-1.5"
     >
       {steps.map((step, index) => {
         const status = step.status ?? "upcoming";
@@ -511,10 +502,10 @@ const OnboardingToneStepBar = ({
           <div
             key={step.id}
             aria-current={status === "current" ? "step" : undefined}
-            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-xs"
+            className="inline-flex items-center gap-1.5 rounded-[5px] bg-secondary/60 px-2 py-0.5 text-[11px]"
           >
             <span className={onboardingToneStepBadgeVariants({ status })} aria-hidden="true">
-              {status === "completed" ? <Check className="size-3" /> : index + 1}
+              {status === "completed" ? <Check className="size-2.5" /> : index + 1}
             </span>
             <span
               className={
@@ -538,26 +529,38 @@ const OnboardingToneHeader = ({
   steps,
   labels,
   formatValue,
-}: OnboardingToneHeaderProps) => (
-  <header
-    data-slot="onboarding-tone-header"
-    className="flex flex-col gap-3 border-b border-border bg-card px-4 py-4 @[640px]:px-6"
-  >
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <OnboardingToneStepBar steps={steps} labels={labels} />
-      <span className="inline-flex shrink-0 items-center rounded-full bg-secondary px-2.5 py-0.5 font-mono text-[11px] font-medium text-foreground">
-        {labels.stepProgress(
-          formatOnboardingToneNumber(stepNumber, formatValue),
-          formatOnboardingToneNumber(totalSteps, formatValue),
-        )}
-      </span>
-    </div>
-    <div className="flex flex-col gap-1">
-      <h2 className="m-0 text-lg font-semibold text-foreground">{title ?? labels.defaultTitle}</h2>
-      <p className="m-0 text-xs text-muted-foreground">{subtitle ?? labels.defaultSubtitle}</p>
-    </div>
-  </header>
-);
+}: OnboardingToneHeaderProps) => {
+  const safeTotal = Math.max(1, totalSteps);
+  const progressPercent = Math.min(100, Math.max(8, Math.round((stepNumber / safeTotal) * 100)));
+
+  return (
+    <header data-slot="onboarding-tone-header" className="flex flex-col gap-3">
+      <div aria-hidden="true" className="h-[3px] w-full overflow-hidden rounded-full bg-secondary">
+        <div
+          style={{ width: `${progressPercent}%` }}
+          className="h-full rounded-full bg-primary transition-[width] duration-(--ui-duration-normal) motion-reduce:transition-none"
+        />
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="inline-flex shrink-0 items-center rounded-[5px] bg-secondary px-2 py-0.5 font-mono text-[11px] font-medium text-muted-foreground">
+          {labels.stepProgress(
+            formatOnboardingToneNumber(stepNumber, formatValue),
+            formatOnboardingToneNumber(totalSteps, formatValue),
+          )}
+        </span>
+        <OnboardingToneStepBar steps={steps} labels={labels} />
+      </div>
+      <div className="flex flex-col gap-1">
+        <h2 className="m-0 text-lg font-semibold tracking-tight text-foreground">
+          {title ?? labels.defaultTitle}
+        </h2>
+        <p className="m-0 text-xs leading-relaxed text-muted-foreground">
+          {subtitle ?? labels.defaultSubtitle}
+        </p>
+      </div>
+    </header>
+  );
+};
 
 interface OnboardingToneFooterProps {
   errorMessage: string;
@@ -574,28 +577,31 @@ const OnboardingToneFooter = ({
 }: OnboardingToneFooterProps) => (
   <footer
     data-slot="onboarding-tone-footer"
-    className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-card px-4 py-3.5 @[640px]:px-6"
+    className="mt-auto flex flex-col gap-2.5 border-t border-border/60 pt-4"
   >
-    <button
-      type="button"
-      data-slot="onboarding-tone-back"
-      onClick={onBack}
-      className={onboardingToneSecondaryBtnClass}
-    >
-      <ArrowLeft className="size-3.5" aria-hidden="true" />
-      {labels.backAction}
-    </button>
-    <div className="flex flex-wrap items-center gap-3">
-      {errorMessage && (
-        <span role="alert" className="text-xs font-medium text-destructive">
-          {errorMessage}
-        </span>
-      )}
+    {errorMessage && (
+      <span
+        role="alert"
+        className="rounded-lg bg-destructive/12 px-3 py-1.5 text-xs font-medium text-destructive"
+      >
+        {errorMessage}
+      </span>
+    )}
+    <div className="flex flex-wrap items-center gap-2.5">
+      <button
+        type="button"
+        data-slot="onboarding-tone-back"
+        onClick={onBack}
+        className={cn(onboardingToneSecondaryBtnClass, "h-10")}
+      >
+        <ArrowLeft className="size-3.5" aria-hidden="true" />
+        {labels.backAction}
+      </button>
       <button
         type="button"
         data-slot="onboarding-tone-continue"
         onClick={onContinue}
-        className={onboardingTonePrimaryBtnClass}
+        className={cn(onboardingTonePrimaryBtnClass, "flex-1")}
       >
         {labels.continueAction}
         <ArrowRight className="size-3.5" aria-hidden="true" />
@@ -615,21 +621,16 @@ const ToneAssistantNameField = ({
   const inputId = useId();
   return (
     <section data-slot="onboarding-tone-name-card" className={onboardingToneCardClass}>
-      <div className="flex items-start gap-2.5">
-        <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-info">
-          <Bot className="size-4" aria-hidden="true" />
-        </span>
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <label htmlFor={inputId} className="text-xs font-semibold text-foreground">
-            {labels.assistantNameLabel}
-          </label>
-          <p className="m-0 text-[11px] text-muted-foreground">{labels.assistantNameHint}</p>
-        </div>
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <label htmlFor={inputId} className="text-xs font-medium text-foreground">
+          {labels.assistantNameLabel}
+        </label>
+        <p className="m-0 text-[11px] text-muted-foreground">{labels.assistantNameHint}</p>
       </div>
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2.5">
         <span
           aria-hidden="true"
-          className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary font-mono text-xs font-semibold text-primary-foreground"
+          className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary font-mono text-xs font-semibold text-primary-foreground"
         >
           {resolveToneMonogram(assistantName)}
         </span>
@@ -665,10 +666,10 @@ const ToneStyleOptionButton = ({
     <span className="flex w-full items-center justify-between gap-2">
       <span className="text-xs font-semibold text-foreground">{option.label}</span>
       {selected ? (
-        <Check className="size-3.5 shrink-0 text-info" aria-hidden="true" />
+        <Check className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
       ) : (
         option.badge && (
-          <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+          <span className="rounded-[5px] bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
             {option.badge}
           </span>
         )
@@ -690,16 +691,11 @@ const ToneStyleFieldset = ({
   onSelectTone: (tone: OnboardingToneStyle) => void;
 }) => (
   <section data-slot="onboarding-tone-style-card" className={onboardingToneCardClass}>
-    <div className="flex items-start gap-2.5">
-      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-info">
-        <MessageSquareText className="size-4" aria-hidden="true" />
-      </span>
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <h2 className="m-0 text-xs font-semibold text-foreground">{labels.toneSectionLabel}</h2>
-        <p className="m-0 text-[11px] text-muted-foreground">{labels.toneSectionHint}</p>
-      </div>
+    <div className="flex min-w-0 flex-col gap-0.5">
+      <h2 className="m-0 text-xs font-medium text-foreground">{labels.toneSectionLabel}</h2>
+      <p className="m-0 text-[11px] text-muted-foreground">{labels.toneSectionHint}</p>
     </div>
-    <fieldset className="m-0 grid grid-cols-1 gap-2.5 border-0 p-0 @[480px]:grid-cols-2">
+    <fieldset className="m-0 grid grid-cols-1 gap-2 border-0 p-0 @[420px]:grid-cols-2">
       <legend className="sr-only">{labels.toneSectionLabel}</legend>
       {options.map((option) => (
         <ToneStyleOptionButton
@@ -725,16 +721,11 @@ const ToneLengthFieldset = ({
   onSelectLength: (length: OnboardingResponseLength) => void;
 }) => (
   <section data-slot="onboarding-tone-length-card" className={onboardingToneCardClass}>
-    <div className="flex items-start gap-2.5">
-      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-info">
-        <SlidersHorizontal className="size-4" aria-hidden="true" />
-      </span>
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <h2 className="m-0 text-xs font-semibold text-foreground">{labels.lengthSectionLabel}</h2>
-        <p className="m-0 text-[11px] text-muted-foreground">{labels.lengthSectionHint}</p>
-      </div>
+    <div className="flex min-w-0 flex-col gap-0.5">
+      <h2 className="m-0 text-xs font-medium text-foreground">{labels.lengthSectionLabel}</h2>
+      <p className="m-0 text-[11px] text-muted-foreground">{labels.lengthSectionHint}</p>
     </div>
-    <fieldset className="m-0 flex flex-col gap-2 border-0 p-0 @[460px]:flex-row">
+    <fieldset className="m-0 flex flex-col gap-1 rounded-xl border-0 bg-secondary/60 p-1 @[380px]:flex-row">
       <legend className="sr-only">{labels.lengthSectionLabel}</legend>
       {options.map((option) => {
         const selected = option.id === selectedLength;
@@ -749,7 +740,7 @@ const ToneLengthFieldset = ({
           >
             <span className="flex w-full items-center justify-between gap-1.5">
               <span className="text-xs font-semibold text-foreground">{option.label}</span>
-              {selected && <Check className="size-3.5 shrink-0 text-info" aria-hidden="true" />}
+              {selected && <Check className="size-3 shrink-0 text-primary" aria-hidden="true" />}
             </span>
             <span className="text-[11px] text-muted-foreground">{option.description}</span>
           </button>
@@ -778,7 +769,7 @@ const ToneHandoffOptionRow = ({
     <span className="flex min-w-0 items-center gap-2.5">
       <span
         aria-hidden="true"
-        className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted font-mono text-[11px] font-semibold text-foreground"
+        className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary font-mono text-[11px] font-semibold text-foreground"
       >
         {target.monogram ?? resolveToneMonogram(target.name)}
       </span>
@@ -793,11 +784,11 @@ const ToneHandoffOptionRow = ({
     </span>
     <span className="flex shrink-0 items-center gap-2">
       {target.sla && (
-        <span className="rounded-full bg-muted px-2 py-0.5 font-mono text-[10px] text-muted-foreground">
+        <span className="rounded-[5px] bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
           {target.sla}
         </span>
       )}
-      {selected && <Check className="size-4 shrink-0 text-info" aria-hidden="true" />}
+      {selected && <Check className="size-3.5 shrink-0 text-primary" aria-hidden="true" />}
     </span>
   </button>
 );
@@ -814,14 +805,9 @@ const ToneHandoffFieldset = ({
   onSelectTarget: (targetId: string) => void;
 }) => (
   <section data-slot="onboarding-tone-handoff-card" className={onboardingToneCardClass}>
-    <div className="flex items-start gap-2.5">
-      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-info">
-        <LifeBuoy className="size-4" aria-hidden="true" />
-      </span>
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <h2 className="m-0 text-xs font-semibold text-foreground">{labels.handoffSectionLabel}</h2>
-        <p className="m-0 text-[11px] text-muted-foreground">{labels.handoffSectionHint}</p>
-      </div>
+    <div className="flex min-w-0 flex-col gap-0.5">
+      <h2 className="m-0 text-xs font-medium text-foreground">{labels.handoffSectionLabel}</h2>
+      <p className="m-0 text-[11px] text-muted-foreground">{labels.handoffSectionHint}</p>
     </div>
     {targets.length === 0 ? (
       <p className="m-0 text-xs text-muted-foreground">{labels.handoffEmptyHint}</p>
@@ -858,7 +844,7 @@ const OnboardingToneFormPanel = ({
   labels,
   onPatchConfig,
 }: OnboardingToneFormPanelProps) => (
-  <div data-slot="onboarding-tone-form-panel" className="flex min-w-0 flex-col gap-4">
+  <div data-slot="onboarding-tone-form-panel" className="flex min-w-0 flex-col gap-5">
     <ToneAssistantNameField
       assistantName={config.assistantName}
       labels={labels}
@@ -900,7 +886,7 @@ const TonePreviewTitleMeta = ({
   <div className="flex min-w-0 items-center gap-2.5">
     <span
       aria-hidden="true"
-      className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary font-mono text-xs font-semibold text-primary-foreground"
+      className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary font-mono text-xs font-semibold text-primary-foreground"
     >
       {resolveToneMonogram(assistantName)}
     </span>
@@ -909,16 +895,16 @@ const TonePreviewTitleMeta = ({
         <h2 className="m-0 truncate text-xs font-semibold text-foreground">
           {assistantName.trim() || labels.previewHeading}
         </h2>
-        <span className="inline-flex items-center gap-1 rounded-full bg-success/12 px-2 py-0.5 text-[10px] font-medium text-success">
+        <span className="inline-flex items-center gap-1 rounded-[5px] bg-success/12 px-1.5 py-0.5 text-[10px] font-medium text-success">
           <Sparkles className="size-2.5" aria-hidden="true" />
           {labels.previewLiveBadge}
         </span>
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-foreground">
+        <span className="rounded-[5px] bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-foreground">
           {toneLabel}
         </span>
-        <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+        <span className="rounded-[5px] bg-secondary/60 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
           {lengthLabel}
         </span>
       </div>
@@ -963,7 +949,7 @@ const TonePreviewMessageItem = ({
     >
       <p className="m-0 whitespace-pre-wrap">{content}</p>
       {isAssistant && message.handoffSuggested && handoffTarget && (
-        <p className="m-0 mt-2 border-t border-border pt-1.5 text-[11px] text-muted-foreground">
+        <p className="m-0 mt-2 border-t border-border/60 pt-1.5 text-[11px] text-muted-foreground">
           {labels.handoffNoticePrefix(handoffTarget.name)}
         </p>
       )}
@@ -982,7 +968,7 @@ const TonePreviewSampleChips = ({
 }) => {
   if (samplePrompts.length === 0) return null;
   return (
-    <div className="flex flex-wrap items-center gap-1.5 border-t border-border bg-card px-4 py-2.5">
+    <div className="flex flex-wrap items-center gap-1.5 border-t border-border/60 bg-card px-4 py-2.5">
       <span className="sr-only">{label}</span>
       {samplePrompts.map((prompt) => (
         <button
@@ -1030,7 +1016,7 @@ const TonePreviewComposer = ({
       />
       <form
         onSubmit={handleSubmit}
-        className="flex items-center gap-2 border-t border-border bg-card p-3"
+        className="flex items-center gap-2 border-t border-border/60 bg-card p-3"
       >
         <label htmlFor={inputId} className="sr-only">
           {labels.testInputLabel}
@@ -1047,7 +1033,7 @@ const TonePreviewComposer = ({
           type="submit"
           disabled={!draftPrompt.trim()}
           data-slot="onboarding-tone-send-test"
-          className={onboardingTonePrimaryBtnClass}
+          className={cn(onboardingTonePrimaryBtnClass, "h-9 px-3.5")}
         >
           <Send className="size-3.5" aria-hidden="true" />
           {labels.sendTestAction}
@@ -1079,7 +1065,7 @@ const TonePreviewHeaderBar = ({
   labels,
   onReset,
 }: TonePreviewTitleMetaProps & { onReset: () => void }) => (
-  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-card px-4 py-3">
+  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-3">
     <TonePreviewTitleMeta
       assistantName={assistantName}
       toneLabel={toneLabel}
@@ -1090,7 +1076,7 @@ const TonePreviewHeaderBar = ({
       type="button"
       data-slot="onboarding-tone-reset-preview"
       onClick={onReset}
-      className={onboardingToneSecondaryBtnClass}
+      className={cn(onboardingToneSecondaryBtnClass, "h-8 px-2.5")}
     >
       <RotateCcw className="size-3.5" aria-hidden="true" />
       {labels.resetPreviewAction}
@@ -1101,7 +1087,7 @@ const TonePreviewHeaderBar = ({
 const OnboardingTonePreviewBox = (props: OnboardingTonePreviewBoxProps) => (
   <div
     data-slot="onboarding-tone-preview-box"
-    className="box-border flex min-h-[460px] min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card"
+    className="box-border flex h-full min-h-[460px] w-full max-w-lg min-w-0 flex-col overflow-hidden rounded-xl bg-card shadow-[0_0_0_0.5px_var(--ui-border),0_1px_3px_rgba(0,0,0,0.03)]"
   >
     <TonePreviewHeaderBar
       assistantName={props.config.assistantName}
@@ -1110,7 +1096,7 @@ const OnboardingTonePreviewBox = (props: OnboardingTonePreviewBoxProps) => (
       labels={props.labels}
       onReset={props.onResetPreview}
     />
-    <p className="m-0 border-b border-border bg-muted/40 px-4 py-2 text-[11px] text-muted-foreground">
+    <p className="m-0 border-b border-border/60 bg-secondary/30 px-4 py-2 text-[11px] text-muted-foreground">
       {props.labels.previewSubtitle}
     </p>
     <div
@@ -1256,17 +1242,33 @@ const useOnboardingToneState = <TSource,>(props: OnboardingToneScreenProps<TSour
   };
 };
 
-const OnboardingToneWorkspace = <TSource,>({
+const OnboardingToneLeftPane = <TSource,>({
   state,
+  formatValue,
+  onBack,
 }: {
   state: ReturnType<typeof useOnboardingToneState<TSource>>;
+  formatValue?: (value: number) => string;
+  onBack?: () => void;
 }) => (
-  <div
+  <section
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
     tabIndex={0}
-    className={onboardingToneScrollClass}
+    className={cn(
+      onboardingToneScrollClass,
+      "border-b border-border/60 @[880px]:border-r @[880px]:border-b-0",
+    )}
   >
-    <div className="grid min-h-0 flex-1 grid-cols-1 gap-5 @[880px]:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)]">
+    <div className="mx-auto flex w-full max-w-[440px] flex-1 flex-col gap-5">
+      <OnboardingToneHeader
+        title={state.model.title}
+        subtitle={state.model.subtitle}
+        stepNumber={state.model.stepNumber ?? 3}
+        totalSteps={state.model.totalSteps ?? 4}
+        steps={state.model.steps ?? []}
+        labels={state.labels}
+        formatValue={formatValue}
+      />
       <OnboardingToneFormPanel
         config={state.config}
         toneOptions={state.toneOptions}
@@ -1275,6 +1277,28 @@ const OnboardingToneWorkspace = <TSource,>({
         labels={state.labels}
         onPatchConfig={state.handlePatchConfig}
       />
+      <OnboardingToneFooter
+        errorMessage={state.errorMessage}
+        labels={state.labels}
+        onBack={onBack}
+        onContinue={state.handleContinue}
+      />
+    </div>
+  </section>
+);
+
+const OnboardingToneBody = <TSource,>({
+  state,
+  formatValue,
+  onBack,
+}: {
+  state: ReturnType<typeof useOnboardingToneState<TSource>>;
+  formatValue?: (value: number) => string;
+  onBack?: () => void;
+}) => (
+  <div className="grid min-h-0 flex-1 grid-cols-1 bg-card @[880px]:grid-cols-[minmax(360px,48%)_minmax(0,1fr)]">
+    <OnboardingToneLeftPane state={state} formatValue={formatValue} onBack={onBack} />
+    <section className="box-border flex min-h-0 min-w-0 flex-1 flex-col items-center justify-center bg-secondary/35 p-4 @[640px]:p-6 @[880px]:p-8">
       <OnboardingTonePreviewBox
         config={state.config}
         toneLabel={state.currentToneLabel}
@@ -1289,36 +1313,7 @@ const OnboardingToneWorkspace = <TSource,>({
         onSendPrompt={state.handleSendPrompt}
         onResetPreview={state.handleResetPreview}
       />
-    </div>
-  </div>
-);
-
-const OnboardingToneBody = <TSource,>({
-  state,
-  formatValue,
-  onBack,
-}: {
-  state: ReturnType<typeof useOnboardingToneState<TSource>>;
-  formatValue?: (value: number) => string;
-  onBack?: () => void;
-}) => (
-  <div className="flex min-h-0 flex-1 flex-col">
-    <OnboardingToneHeader
-      title={state.model.title}
-      subtitle={state.model.subtitle}
-      stepNumber={state.model.stepNumber ?? 3}
-      totalSteps={state.model.totalSteps ?? 4}
-      steps={state.model.steps ?? []}
-      labels={state.labels}
-      formatValue={formatValue}
-    />
-    <OnboardingToneWorkspace state={state} />
-    <OnboardingToneFooter
-      errorMessage={state.errorMessage}
-      labels={state.labels}
-      onBack={onBack}
-      onContinue={state.handleContinue}
-    />
+    </section>
   </div>
 );
 
@@ -1344,7 +1339,7 @@ export const OnboardingToneScreen = <TSource = OnboardingToneScreenData,>(
         emptyState={props.emptyState}
         errorState={props.errorState}
         labels={state.labels}
-        className="flex min-h-full flex-1 flex-col"
+        className="flex min-h-0 flex-1 flex-col"
       >
         <OnboardingToneBody state={state} formatValue={props.formatValue} onBack={props.onBack} />
       </DataState>

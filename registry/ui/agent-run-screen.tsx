@@ -23,16 +23,15 @@ import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
 import {
   Check,
-  CheckCircle2,
   ChevronDown,
   ChevronRight,
-  Circle,
   CircleAlert,
   Clock,
   Copy,
   ExternalLink,
   Eye,
   FileText,
+  ListChecks,
   Loader2,
   Pause,
   Pencil,
@@ -43,15 +42,15 @@ import {
   Wrench,
   X,
 } from "lucide-react";
-import { type ComponentProps, useCallback, useId, useMemo, useState } from "react";
+import { type ComponentProps, type ReactNode, useCallback, useId, useMemo, useState } from "react";
 
 export const agentRunRootVariants = cva(
-  "@container relative box-border flex w-full min-w-0 flex-col overflow-hidden text-sm text-foreground antialiased",
+  "@container relative box-border flex w-full min-w-0 flex-col overflow-hidden bg-card text-sm text-foreground antialiased",
   {
     variants: {
       inShell: {
-        false: "h-[680px] min-h-[540px] rounded-2xl border border-border bg-card shadow-xs",
-        true: "h-[660px] min-h-[520px] bg-card",
+        false: "h-[740px] min-h-[560px] rounded-2xl border border-border shadow-xs",
+        true: "h-full min-h-0",
       },
     },
     defaultVariants: { inShell: false },
@@ -59,16 +58,16 @@ export const agentRunRootVariants = cva(
 );
 
 export const agentRunStatusVariants = cva(
-  "box-border inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium leading-none",
+  "box-border inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium leading-none",
   {
     variants: {
       status: {
-        running: "bg-info/12 text-info",
+        running: "bg-signal/10 text-signal",
         awaiting_approval: "bg-warning/14 text-warning",
         paused: "bg-secondary text-foreground",
         completed: "bg-success/12 text-success",
         failed: "bg-destructive/12 text-destructive",
-        cancelled: "bg-muted text-muted-foreground",
+        cancelled: "bg-secondary text-muted-foreground",
       },
     },
     defaultVariants: { status: "running" },
@@ -76,7 +75,7 @@ export const agentRunStatusVariants = cva(
 );
 
 export const agentRunRiskVariants = cva(
-  "box-border inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-medium leading-none",
+  "box-border inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10.5px] font-medium leading-none",
   {
     variants: {
       risk: {
@@ -94,8 +93,8 @@ export const agentRunToolBadgeVariants = cva(
   {
     variants: {
       status: {
-        pending: "bg-muted text-muted-foreground",
-        running: "bg-info/12 text-info",
+        pending: "bg-secondary text-muted-foreground",
+        running: "bg-signal/10 text-signal",
         success: "bg-success/12 text-success",
         error: "bg-destructive/12 text-destructive",
       },
@@ -104,20 +103,23 @@ export const agentRunToolBadgeVariants = cva(
   },
 );
 
+export const runHairlineCardClass =
+  "overflow-hidden rounded-xl bg-card shadow-[0_0_0_0.5px_var(--ui-border),0_1px_2px_rgba(0,0,0,0.025)]";
+
 export const runScrollAreaClass =
   "min-h-0 flex-1 overflow-y-auto outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const runPrimaryButtonClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-lg border-0 bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-lg border-0 bg-primary px-2.5 text-[11.5px] font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
 
 export const runSecondaryButtonClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-lg border-0 bg-card px-2.5 text-[11.5px] font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/70 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
 
 export const runDangerButtonClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-lg border border-destructive/30 bg-destructive/12 px-2.5 text-xs font-medium text-destructive transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/20 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-lg border-0 bg-card px-2.5 text-[11.5px] font-medium text-destructive shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
 
 export const runCodeBlockClass =
-  "m-0 max-h-40 overflow-auto rounded-lg bg-muted p-2.5 font-mono text-[11px] leading-relaxed text-foreground";
+  "m-0 max-h-36 overflow-auto rounded-lg bg-secondary/55 p-2.5 font-mono text-[11px] leading-relaxed text-foreground";
 /** 单次智能体运行的整体状态 */
 export type AgentRunStatus =
   "running" | "awaiting_approval" | "paused" | "completed" | "failed" | "cancelled";
@@ -536,13 +538,13 @@ const RunControlActions = ({
     <div className="flex shrink-0 items-center gap-1.5">
       {isActive && (
         <button type="button" onClick={onPause} className={runSecondaryButtonClass}>
-          <Pause className="size-3.5" aria-hidden="true" />
+          <Pause className="size-3" aria-hidden="true" />
           <span>{labels.pauseAction}</span>
         </button>
       )}
       {isPaused && (
         <button type="button" onClick={onResume} className={runPrimaryButtonClass}>
-          <Play className="size-3.5" aria-hidden="true" />
+          <Play className="size-3" aria-hidden="true" />
           <span>{labels.resumeAction}</span>
         </button>
       )}
@@ -554,7 +556,7 @@ const RunControlActions = ({
       )}
       {isTerminal && (
         <button type="button" onClick={onRerun} className={runSecondaryButtonClass}>
-          <RotateCcw className="size-3.5" aria-hidden="true" />
+          <RotateCcw className="size-3" aria-hidden="true" />
           <span>{labels.rerunAction}</span>
         </button>
       )}
@@ -562,89 +564,199 @@ const RunControlActions = ({
   );
 };
 
-const RunMetricsStrip = ({
-  completedSteps,
-  totalSteps,
-  metrics,
-  labels,
-  formatValue,
-}: Pick<
-  RunStatusBarProps,
-  "completedSteps" | "totalSteps" | "metrics" | "labels" | "formatValue"
->) => (
-  <div className="hidden items-center gap-2.5 font-mono text-[11px] text-muted-foreground @[640px]:flex">
-    {totalSteps > 0 && (
-      <span>
-        {labels.stepsProgressLabel(
-          formatRunNumber(completedSteps, formatValue),
-          formatRunNumber(totalSteps, formatValue),
-        )}
-      </span>
-    )}
-    {metrics?.elapsedLabel && <span>{metrics.elapsedLabel}</span>}
-    {metrics?.tokenCount !== undefined && (
-      <span>{labels.tokensLabel(formatRunNumber(metrics.tokenCount, formatValue))}</span>
-    )}
-  </div>
-);
-
 const RunStatusBar = (p: RunStatusBarProps) => (
   <header
     data-slot="agent-run-header"
-    className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border bg-background/50 px-4 py-2.5"
+    className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border/60 bg-card px-5"
   >
-    <div className="min-w-0 flex-1 space-y-0.5">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="m-0 truncate text-[13px] font-semibold text-foreground">{p.title}</h2>
-        {p.runId && (
-          <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-            {p.runId}
-          </span>
-        )}
-        <span className={agentRunStatusVariants({ status: p.runStatus })}>
-          {resolveAgentRunStatusLabel(p.runStatus, p.labels)}
-        </span>
-      </div>
-      {p.goal && <p className="m-0 truncate text-xs text-muted-foreground">{p.goal}</p>}
+    <div className="flex min-w-0 items-center gap-2">
+      <span className="shrink-0 text-[12px] text-muted-foreground">运行记录</span>
+      <span className="shrink-0 text-[12px] text-muted-foreground/60" aria-hidden="true">
+        /
+      </span>
+      <span className="truncate text-[12.5px] font-medium text-foreground">{p.title}</span>
+      <span className={agentRunStatusVariants({ status: p.runStatus })}>
+        {resolveAgentRunStatusLabel(p.runStatus, p.labels)}
+      </span>
     </div>
-    <div className="flex shrink-0 flex-wrap items-center gap-3">
-      <RunMetricsStrip
-        completedSteps={p.completedSteps}
-        totalSteps={p.totalSteps}
-        metrics={p.metrics}
-        labels={p.labels}
-        formatValue={p.formatValue}
-      />
-      <RunControlActions
-        runStatus={p.runStatus}
-        labels={p.labels}
-        onPause={p.onPause}
-        onResume={p.onResume}
-        onCancel={p.onCancel}
-        onRerun={p.onRerun}
-      />
-    </div>
+    <RunControlActions
+      runStatus={p.runStatus}
+      labels={p.labels}
+      onPause={p.onPause}
+      onResume={p.onResume}
+      onCancel={p.onCancel}
+      onRerun={p.onRerun}
+    />
   </header>
 );
-const RunStepIcon = ({ status }: { status: AgentRunStepStatus }) => {
+
+const progressBarTone = (status: AgentRunStatus): string => {
+  if (status === "awaiting_approval") return "bg-warning";
+  if (status === "completed") return "bg-success";
+  if (status === "failed") return "bg-destructive";
+  return "bg-signal";
+};
+
+interface RunHeroSummaryProps {
+  title: string;
+  runId?: string;
+  goal?: string;
+  runStatus: AgentRunStatus;
+  metrics?: AgentRunMetrics;
+  completedSteps: number;
+  totalSteps: number;
+  toolCallCount: number;
+  formatValue?: (value: number) => string;
+}
+
+const RunHeroKpiStrip = ({
+  completedSteps,
+  totalSteps,
+  toolCallCount,
+  metrics,
+  formatValue,
+}: Pick<
+  RunHeroSummaryProps,
+  "completedSteps" | "totalSteps" | "toolCallCount" | "metrics" | "formatValue"
+>) => {
+  const tokenText =
+    metrics?.tokenCount !== undefined ? formatRunNumber(metrics.tokenCount, formatValue) : "--";
+  const items = [
+    {
+      label: "步骤进度",
+      value: `${formatRunNumber(completedSteps, formatValue)} / ${formatRunNumber(totalSteps, formatValue)}`,
+    },
+    {
+      label: "工具调用",
+      value: formatRunNumber(metrics?.toolCallCount ?? toolCallCount, formatValue),
+    },
+    { label: "运行时长", value: metrics?.elapsedLabel ?? "--" },
+    { label: "Token 消耗", value: tokenText },
+  ];
+  return (
+    <div className="grid grid-cols-2 gap-3 pt-1 @[480px]:grid-cols-4">
+      {items.map((item) => (
+        <div key={item.label}>
+          <p className="m-0 text-[11px] text-muted-foreground">{item.label}</p>
+          <p className="m-0 mt-0.5 text-[13px] font-semibold text-foreground tabular-nums">
+            {item.value}
+          </p>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+const RunHeroSummary = (p: RunHeroSummaryProps) => {
+  const pct = p.totalSteps > 0 ? Math.round((p.completedSteps / p.totalSteps) * 100) : 0;
+  return (
+    <div className="space-y-3">
+      <div className="space-y-1">
+        {(p.runId || p.goal) && (
+          <p className="m-0 flex flex-wrap items-center gap-1.5 text-[11.5px] text-muted-foreground">
+            {p.runId && <span className="font-mono text-[11px]">{p.runId}</span>}
+            {p.runId && p.goal && <span aria-hidden="true">·</span>}
+            {p.goal && <span className="truncate">{p.goal}</span>}
+          </p>
+        )}
+        <h2 className="m-0 text-[18px] font-semibold tracking-tight text-foreground">{p.title}</h2>
+      </div>
+      <div className="h-[3px] w-full overflow-hidden rounded-full bg-secondary">
+        <div
+          className={cn(
+            "h-full rounded-full transition-[width] duration-(--ui-duration-normal)",
+            progressBarTone(p.runStatus),
+          )}
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+      <RunHeroKpiStrip
+        completedSteps={p.completedSteps}
+        totalSteps={p.totalSteps}
+        toolCallCount={p.toolCallCount}
+        metrics={p.metrics}
+        formatValue={p.formatValue}
+      />
+    </div>
+  );
+};
+
+const RunScreenHeader = <TSource,>({
+  props,
+  model,
+  labels,
+  runStatus,
+  setRunStatus,
+}: {
+  props: AgentRunScreenProps<TSource>;
+  model: AgentRunData;
+  labels: AgentRunLabels;
+  runStatus: AgentRunStatus;
+  setRunStatus: (next: AgentRunStatus) => void;
+}) => {
+  const planSteps = model.planSteps ?? [];
+  return (
+    <RunStatusBar
+      title={model.title ?? labels.planHeading}
+      runId={model.runId}
+      goal={model.goal}
+      runStatus={runStatus}
+      metrics={model.metrics}
+      completedSteps={countCompletedRunSteps(planSteps)}
+      totalSteps={planSteps.length}
+      labels={labels}
+      formatValue={props.formatValue}
+      onPause={() => {
+        setRunStatus("paused");
+        props.onPause?.();
+      }}
+      onResume={() => {
+        setRunStatus("running");
+        props.onResume?.();
+      }}
+      onCancel={() => {
+        setRunStatus("cancelled");
+        props.onCancel?.();
+      }}
+      onRerun={() => {
+        setRunStatus("running");
+        props.onRerun?.();
+      }}
+    />
+  );
+};
+const RunStepMarker = ({ status, index }: { status: AgentRunStepStatus; index: number }) => {
   if (status === "completed") {
-    return <CheckCircle2 className="size-3.5 shrink-0 text-success" aria-hidden="true" />;
+    return (
+      <span className="inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-signal text-white">
+        <Check className="size-2.5 stroke-[2.5]" aria-hidden="true" />
+      </span>
+    );
   }
   if (status === "running") {
-    return <Loader2 className="size-3.5 shrink-0 animate-spin text-info" aria-hidden="true" />;
+    return <Loader2 className="size-4 shrink-0 animate-spin text-signal" aria-hidden="true" />;
   }
   if (status === "waiting_approval") {
-    return <Clock className="size-3.5 shrink-0 text-warning" aria-hidden="true" />;
+    return (
+      <span className="inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-warning/16 text-warning">
+        <Clock className="size-2.5" aria-hidden="true" />
+      </span>
+    );
   }
   if (status === "failed") {
-    return <CircleAlert className="size-3.5 shrink-0 text-destructive" aria-hidden="true" />;
+    return <CircleAlert className="size-4 shrink-0 text-destructive" aria-hidden="true" />;
   }
-  return <Circle className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />;
+  return (
+    <span className="inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-secondary font-mono text-[10px] text-muted-foreground">
+      {index + 1}
+    </span>
+  );
 };
 
 interface RunPlanSectionProps {
   steps: readonly AgentRunPlanStep[];
   selectedStepId: string;
+  elapsedLabel?: string;
   labels: AgentRunLabels;
   onSelectStep: (stepId: string) => void;
 }
@@ -666,28 +778,31 @@ const RunPlanStepRow = ({
       aria-pressed={active}
       onClick={() => onSelect(step.id)}
       className={cn(
-        "box-border flex w-full cursor-pointer appearance-none items-start gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
-        active
-          ? "border-border bg-secondary/75 ring-1 ring-ring/45"
-          : "border-border bg-card hover:bg-accent/50",
+        "box-border flex w-full cursor-pointer appearance-none items-start gap-2.5 border-0 px-4 py-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring",
+        active ? "bg-secondary/55" : "bg-transparent hover:bg-secondary/35",
       )}
     >
       <span className="mt-0.5">
-        <RunStepIcon status={step.status} />
+        <RunStepMarker status={step.status} index={index} />
       </span>
       <span className="min-w-0 flex-1 space-y-0.5">
         <span className="flex items-center justify-between gap-2">
-          <span className="truncate text-xs font-medium text-foreground">
-            {index + 1}. {step.title}
+          <span
+            className={cn(
+              "truncate text-[12.5px] font-medium",
+              step.status === "pending" ? "text-muted-foreground" : "text-foreground",
+            )}
+          >
+            {step.title}
           </span>
           {step.durationLabel && (
-            <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
+            <span className="shrink-0 font-mono text-[11px] text-muted-foreground tabular-nums">
               {step.durationLabel}
             </span>
           )}
         </span>
         {step.summary && (
-          <span className="block text-[11px] leading-relaxed text-muted-foreground">
+          <span className="block text-[11.5px] leading-snug text-muted-foreground">
             {step.summary}
           </span>
         )}
@@ -699,9 +814,15 @@ const RunPlanStepRow = ({
 const RunPlanSection = (p: RunPlanSectionProps) => {
   if (p.steps.length === 0) return null;
   return (
-    <section data-slot="agent-run-plan" className="space-y-2">
-      <h3 className="m-0 text-xs font-semibold text-foreground">{p.labels.planHeading}</h3>
-      <ol className="m-0 list-none space-y-1.5 p-0">
+    <section data-slot="agent-run-plan" className={runHairlineCardClass}>
+      <div className="flex items-center justify-between gap-2 border-b border-border/60 px-4 py-2.5">
+        <div className="flex items-center gap-1.5">
+          <ListChecks className="size-3.5 text-muted-foreground" aria-hidden="true" />
+          <h3 className="m-0 text-[12px] font-semibold text-foreground">{p.labels.planHeading}</h3>
+        </div>
+        <span className="text-[11px] text-muted-foreground tabular-nums">{p.steps.length} 步</span>
+      </div>
+      <ol className="m-0 list-none divide-y divide-border/50 p-0">
         {p.steps.map((step, index) => (
           <RunPlanStepRow
             key={step.id}
@@ -712,6 +833,12 @@ const RunPlanSection = (p: RunPlanSectionProps) => {
           />
         ))}
       </ol>
+      {p.elapsedLabel && (
+        <div className="flex items-center justify-between border-t border-border/60 bg-secondary/30 px-4 py-2 text-[11px] text-muted-foreground">
+          <span>{p.labels.planHeading}</span>
+          <span className="font-mono tabular-nums">{p.elapsedLabel}</span>
+        </div>
+      )}
     </section>
   );
 };
@@ -727,7 +854,7 @@ const RunToolCallDetail = ({
   const outputText = formatToolPayload(call.output);
 
   return (
-    <div className="space-y-2.5 border-t border-border bg-background/40 px-3 py-2.5">
+    <div className="space-y-2 border-t border-border/60 bg-secondary/25 px-4 py-2.5">
       {inputText && (
         <div className="space-y-1">
           <p className="m-0 text-[11px] font-medium text-muted-foreground">{labels.inputLabel}</p>
@@ -743,7 +870,7 @@ const RunToolCallDetail = ({
       {call.errorMessage && (
         <div className="space-y-1">
           <p className="m-0 text-[11px] font-medium text-destructive">{labels.errorLabel}</p>
-          <p className="m-0 rounded-lg bg-destructive/12 px-2.5 py-2 text-xs text-destructive">
+          <p className="m-0 rounded-lg bg-destructive/10 px-2.5 py-1.5 text-xs text-destructive">
             {call.errorMessage}
           </p>
         </div>
@@ -763,13 +890,13 @@ const RunToolCallItem = ({
   labels: AgentRunLabels;
   onToggle: (id: string, next: boolean) => void;
 }) => (
-  <li className="overflow-hidden rounded-xl border border-border bg-card">
+  <li>
     <button
       type="button"
       aria-expanded={expanded}
       aria-label={`${call.name} ${expanded ? labels.collapseToolLabel : labels.expandToolLabel}`}
       onClick={() => onToggle(call.id, !expanded)}
-      className="box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 border-0 bg-transparent px-3 py-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent/50 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      className="box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 border-0 bg-transparent px-4 py-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/35 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
       <span className="flex min-w-0 items-center gap-2">
         {expanded ? (
@@ -777,17 +904,20 @@ const RunToolCallItem = ({
         ) : (
           <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
         )}
-        <Wrench className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-        <span className="truncate font-mono text-xs font-medium text-foreground">{call.name}</span>
+        <span className="truncate rounded bg-secondary/80 px-1.5 py-0.5 font-mono text-[11px] font-medium text-foreground">
+          {call.name}
+        </span>
         {call.summary && (
-          <span className="hidden truncate text-xs text-muted-foreground @[560px]:inline">
+          <span className="hidden truncate text-[12px] text-muted-foreground @[520px]:inline">
             {call.summary}
           </span>
         )}
       </span>
       <span className="flex shrink-0 items-center gap-2">
         {call.durationLabel && (
-          <span className="font-mono text-[10px] text-muted-foreground">{call.durationLabel}</span>
+          <span className="font-mono text-[10.5px] text-muted-foreground tabular-nums">
+            {call.durationLabel}
+          </span>
         )}
         <span className={agentRunToolBadgeVariants({ status: call.status })}>
           {resolveRunToolStatusLabel(call.status, labels)}
@@ -815,11 +945,19 @@ const RunToolCallsSection = ({
 }: RunToolCallsSectionProps) => {
   if (toolCalls.length === 0) return null;
   return (
-    <section data-slot="agent-run-tools" className="space-y-2">
-      <h3 className="m-0 text-xs font-semibold text-foreground">
-        {labels.toolCallsHeading} ({formatRunNumber(toolCalls.length, formatValue)})
-      </h3>
-      <ul className="m-0 list-none space-y-2 p-0">
+    <section data-slot="agent-run-tools" className={runHairlineCardClass}>
+      <div className="flex items-center justify-between gap-2 border-b border-border/60 px-4 py-2.5">
+        <div className="flex items-center gap-1.5">
+          <Wrench className="size-3.5 text-muted-foreground" aria-hidden="true" />
+          <h3 className="m-0 text-[12px] font-semibold text-foreground">
+            {labels.toolCallsHeading}
+          </h3>
+        </div>
+        <span className="text-[11px] text-muted-foreground tabular-nums">
+          {formatRunNumber(toolCalls.length, formatValue)} 次调用
+        </span>
+      </div>
+      <ul className="m-0 list-none divide-y divide-border/50 p-0">
         {toolCalls.map((call) => (
           <RunToolCallItem
             key={call.id}
@@ -847,20 +985,20 @@ const ApprovalDecisionBadge = ({
 }) => {
   if (status === "approved") {
     return (
-      <span className="rounded-full bg-success/12 px-2 py-0.5 text-[11px] font-medium text-success">
+      <span className="rounded-full bg-success/12 px-2 py-0.5 text-[10.5px] font-medium text-success">
         {labels.approvedStateLabel}
       </span>
     );
   }
   if (status === "rejected") {
     return (
-      <span className="rounded-full bg-destructive/12 px-2 py-0.5 text-[11px] font-medium text-destructive">
+      <span className="rounded-full bg-destructive/12 px-2 py-0.5 text-[10.5px] font-medium text-destructive">
         {labels.rejectedStateLabel}
       </span>
     );
   }
   return (
-    <span className="rounded-full bg-warning/14 px-2 py-0.5 text-[11px] font-medium text-warning">
+    <span className="rounded-full bg-warning/14 px-2 py-0.5 text-[10.5px] font-medium text-warning">
       {labels.pendingApprovalLabel}
     </span>
   );
@@ -874,7 +1012,7 @@ const RunApprovalReference = ({ href, labels }: { href?: string; labels: AgentRu
         href={href}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex items-center gap-1 text-xs font-medium text-info underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="inline-flex items-center gap-1 text-[11px] font-medium text-signal underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <span>{labels.openReferenceLink}</span>
         <ExternalLink className="size-3" aria-hidden="true" />
@@ -909,7 +1047,7 @@ const RunApprovalFooter = ({
   if (!isPending) {
     if (!finalNote) return null;
     return (
-      <p className="m-0 rounded-lg bg-muted px-2.5 py-1.5 text-xs text-muted-foreground">
+      <p className="m-0 rounded-lg bg-secondary/60 px-2.5 py-1.5 text-[11.5px] text-muted-foreground">
         {labels.approvalCommentLabel}：{finalNote}
       </p>
     );
@@ -922,15 +1060,15 @@ const RunApprovalFooter = ({
         onChange={(event) => onCommentChange(event.target.value)}
         placeholder={labels.approvalCommentPlaceholder}
         aria-label={labels.approvalCommentLabel}
-        className="box-border h-8 w-full rounded-lg border border-border bg-card px-2.5 text-xs text-foreground outline-none placeholder:text-muted-foreground focus:border-ring/50 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
+        className="box-border h-8 w-full rounded-lg border-0 bg-card px-2.5 text-[11.5px] text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] outline-none placeholder:text-muted-foreground focus:shadow-[0_0_0_1px_var(--ui-ring)]"
       />
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        <button type="button" onClick={onReject} className={runDangerButtonClass}>
-          <X className="size-3.5" aria-hidden="true" />
+      <div className="flex items-center justify-end gap-1.5">
+        <button type="button" onClick={onReject} className={runSecondaryButtonClass}>
+          <X className="size-3" aria-hidden="true" />
           <span>{labels.rejectAction}</span>
         </button>
         <button type="button" onClick={onApprove} className={runPrimaryButtonClass}>
-          <Check className="size-3.5" aria-hidden="true" />
+          <Check className="size-3" aria-hidden="true" />
           <span>{labels.approveAction}</span>
         </button>
       </div>
@@ -947,27 +1085,23 @@ const RunApprovalHeader = ({
   effectiveStatus: AgentRunApprovalStatus;
   labels: AgentRunLabels;
 }) => (
-  <div className="flex flex-wrap items-center justify-between gap-2">
-    <div className="flex min-w-0 items-center gap-2">
-      <ShieldAlert className="size-4 shrink-0 text-warning" aria-hidden="true" />
-      <h4 className="m-0 truncate text-xs font-semibold text-foreground">{approval.title}</h4>
-    </div>
-    <div className="flex shrink-0 items-center gap-1.5">
-      <span className={agentRunRiskVariants({ risk: approval.risk })}>
-        {resolveRunRiskLabel(approval.risk, labels)}
-      </span>
-      <ApprovalDecisionBadge status={effectiveStatus} labels={labels} />
-    </div>
+  <div className="flex items-center justify-between gap-2">
+    <span className={agentRunRiskVariants({ risk: approval.risk })}>
+      {resolveRunRiskLabel(approval.risk, labels)}
+    </span>
+    <ApprovalDecisionBadge status={effectiveStatus} labels={labels} />
   </div>
 );
 
-const RunApprovalCard = (p: {
+interface RunApprovalCardProps {
   approval: AgentRunApproval;
   override?: RunApprovalOverride;
   labels: AgentRunLabels;
   onApprove: (id: string, comment: string) => void;
   onReject: (id: string, comment: string) => void;
-}) => {
+}
+
+const RunApprovalCard = (p: RunApprovalCardProps) => {
   const [comment, setComment] = useState(p.approval.decisionNote ?? "");
   const effectiveStatus = p.override?.status ?? p.approval.status;
   const finalNote = p.override?.comment ?? p.approval.decisionNote;
@@ -978,8 +1112,10 @@ const RunApprovalCard = (p: {
       data-slot="agent-run-approval-card"
       data-status={effectiveStatus}
       className={cn(
-        "space-y-2.5 rounded-xl border p-3.5",
-        isPending ? "border-warning/40 bg-warning/14" : "border-border bg-card",
+        "space-y-2.5 rounded-xl bg-card p-3",
+        isPending
+          ? "shadow-[0_0_0_1px_var(--ui-warning),0_1px_3px_rgba(0,0,0,0.03)]"
+          : "shadow-[0_0_0_0.5px_var(--ui-border)]",
       )}
     >
       <RunApprovalHeader
@@ -987,9 +1123,16 @@ const RunApprovalCard = (p: {
         effectiveStatus={effectiveStatus}
         labels={p.labels}
       />
-      <p className="m-0 text-xs leading-relaxed text-foreground">{p.approval.description}</p>
+      <div className="space-y-1">
+        <h4 className="m-0 text-[12.5px] font-semibold leading-snug text-foreground">
+          {p.approval.title}
+        </h4>
+        <p className="m-0 text-[11.5px] leading-relaxed text-muted-foreground">
+          {p.approval.description}
+        </p>
+      </div>
       {p.approval.targetPreview && (
-        <pre className="m-0 overflow-x-auto rounded-lg border border-border bg-card px-2.5 py-2 font-mono text-[11px] text-foreground">
+        <pre className="m-0 overflow-x-auto rounded-lg bg-secondary/50 px-2.5 py-2 font-mono text-[10.5px] leading-relaxed text-foreground">
           {p.approval.targetPreview}
         </pre>
       )}
@@ -1025,7 +1168,9 @@ const RunApprovalSection = ({
   if (approvals.length === 0) return null;
   return (
     <section data-slot="agent-run-approvals" className="space-y-2">
-      <h3 className="m-0 text-xs font-semibold text-foreground">{labels.approvalHeading}</h3>
+      <h3 className="m-0 text-[11.5px] font-medium text-muted-foreground">
+        {labels.approvalHeading}
+      </h3>
       <div className="space-y-2.5">
         {approvals.map((approval) => (
           <RunApprovalCard
@@ -1041,206 +1186,12 @@ const RunApprovalSection = ({
     </section>
   );
 };
-const DraftModeToggle = ({
-  mode,
-  labels,
-  onChange,
-}: {
-  mode: AgentRunDraftMode;
-  labels: AgentRunLabels;
-  onChange: (next: AgentRunDraftMode) => void;
-}) => (
-  <fieldset className="m-0 inline-flex items-center gap-0.5 rounded-lg border border-border bg-muted p-0.5">
-    <legend className="sr-only">{labels.draftModeGroupLabel}</legend>
-    <button
-      type="button"
-      aria-pressed={mode === "review"}
-      onClick={() => onChange("review")}
-      className={cn(
-        "box-border inline-flex h-6 cursor-pointer appearance-none items-center gap-1 rounded-md border-0 px-2 text-[11px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
-        mode === "review"
-          ? "bg-card text-foreground shadow-2xs"
-          : "bg-transparent text-muted-foreground hover:text-foreground",
-      )}
-    >
-      <Eye className="size-3" aria-hidden="true" />
-      <span>{labels.reviewModeLabel}</span>
-    </button>
-    <button
-      type="button"
-      aria-pressed={mode === "edit"}
-      onClick={() => onChange("edit")}
-      className={cn(
-        "box-border inline-flex h-6 cursor-pointer appearance-none items-center gap-1 rounded-md border-0 px-2 text-[11px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
-        mode === "edit"
-          ? "bg-card text-foreground shadow-2xs"
-          : "bg-transparent text-muted-foreground hover:text-foreground",
-      )}
-    >
-      <Pencil className="size-3" aria-hidden="true" />
-      <span>{labels.editModeLabel}</span>
-    </button>
-  </fieldset>
-);
-
-const DraftReviewContent = ({
-  content,
-  highlights,
-}: {
-  content: string;
-  highlights?: readonly string[];
-}) => {
-  const blocks = splitDraftParagraphs(content);
-  return (
-    <div className="space-y-3">
-      {highlights && highlights.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
-          {highlights.map((item) => (
-            <span
-              key={item}
-              className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-medium text-foreground"
-            >
-              {item}
-            </span>
-          ))}
-        </div>
-      )}
-      <div className="space-y-2.5 rounded-xl border border-border bg-card p-3.5 text-[13px] leading-relaxed text-foreground">
-        {blocks.map((block, index) => (
-          <p key={`${index}-${block.slice(0, 16)}`} className="m-0 whitespace-pre-line">
-            {block}
-          </p>
-        ))}
-      </div>
-    </div>
-  );
+const copyRunTextSafely = (text: string) => {
+  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+    void navigator.clipboard.writeText(text).catch(() => {});
+  }
 };
 
-interface RunDraftPaneProps {
-  draft: AgentRunDraft;
-  content: string;
-  mode: AgentRunDraftMode;
-  modified: boolean;
-  accepted: boolean;
-  copied: boolean;
-  panelAriaLabel: string;
-  labels: AgentRunLabels;
-  onModeChange: (mode: AgentRunDraftMode) => void;
-  onContentChange: (next: string) => void;
-  onReset: () => void;
-  onCopy: () => void;
-  onAccept: () => void;
-}
-
-const RunDraftHeader = (p: {
-  draft: AgentRunDraft;
-  mode: AgentRunDraftMode;
-  modified: boolean;
-  accepted: boolean;
-  labels: AgentRunLabels;
-  onModeChange: (mode: AgentRunDraftMode) => void;
-}) => (
-  <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-3.5 py-2.5">
-    <div className="min-w-0 space-y-0.5">
-      <div className="flex items-center gap-1.5">
-        <FileText className="size-3.5 shrink-0 text-info" aria-hidden="true" />
-        <h3 className="m-0 truncate text-xs font-semibold text-foreground">{p.draft.title}</h3>
-      </div>
-      <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
-        {p.draft.formatLabel && <span className="font-mono">{p.draft.formatLabel}</span>}
-        {p.draft.versionLabel && <span className="font-mono">· {p.draft.versionLabel}</span>}
-        {p.modified && (
-          <span className="rounded-full bg-warning/14 px-1.5 py-0.5 font-medium text-warning">
-            {p.labels.modifiedBadgeLabel}
-          </span>
-        )}
-        {p.accepted && (
-          <span className="rounded-full bg-success/12 px-1.5 py-0.5 font-medium text-success">
-            {p.labels.acceptedDraftLabel}
-          </span>
-        )}
-      </div>
-    </div>
-    <DraftModeToggle mode={p.mode} labels={p.labels} onChange={p.onModeChange} />
-  </div>
-);
-
-const RunDraftFooter = (p: {
-  modified: boolean;
-  copied: boolean;
-  accepted: boolean;
-  labels: AgentRunLabels;
-  onReset: () => void;
-  onCopy: () => void;
-  onAccept: () => void;
-}) => (
-  <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border bg-card px-3.5 py-2.5">
-    <div>
-      {p.modified && (
-        <button type="button" onClick={p.onReset} className={runSecondaryButtonClass}>
-          <RotateCcw className="size-3.5" aria-hidden="true" />
-          <span>{p.labels.resetDraftAction}</span>
-        </button>
-      )}
-    </div>
-    <div className="flex items-center gap-2">
-      <button type="button" onClick={p.onCopy} className={runSecondaryButtonClass}>
-        {p.copied ? (
-          <Check className="size-3.5 text-success" aria-hidden="true" />
-        ) : (
-          <Copy className="size-3.5" aria-hidden="true" />
-        )}
-        <span>{p.copied ? p.labels.copiedDraftLabel : p.labels.copyDraftAction}</span>
-      </button>
-      <button type="button" onClick={p.onAccept} className={runPrimaryButtonClass}>
-        <Check className="size-3.5" aria-hidden="true" />
-        <span>{p.accepted ? p.labels.acceptedDraftLabel : p.labels.acceptDraftAction}</span>
-      </button>
-    </div>
-  </div>
-);
-
-const RunDraftPane = (p: RunDraftPaneProps) => (
-  <aside
-    aria-label={p.panelAriaLabel}
-    data-slot="agent-run-draft"
-    className="box-border flex w-full shrink-0 flex-col overflow-hidden border-t border-border bg-background/50 @[920px]:w-96 @[920px]:border-t-0 @[920px]:border-l"
-  >
-    <RunDraftHeader
-      draft={p.draft}
-      mode={p.mode}
-      modified={p.modified}
-      accepted={p.accepted}
-      labels={p.labels}
-      onModeChange={p.onModeChange}
-    />
-    <div
-      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-      tabIndex={0}
-      className={cn(runScrollAreaClass, "p-3.5")}
-    >
-      {p.mode === "review" ? (
-        <DraftReviewContent content={p.content} highlights={p.draft.highlights} />
-      ) : (
-        <textarea
-          value={p.content}
-          onChange={(event) => p.onContentChange(event.target.value)}
-          aria-label={p.labels.draftEditorAriaLabel}
-          className="box-border min-h-[360px] w-full resize-y rounded-xl border border-border bg-card p-3 font-mono text-xs leading-relaxed text-foreground outline-none focus:border-ring/50 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
-        />
-      )}
-    </div>
-    <RunDraftFooter
-      modified={p.modified}
-      copied={p.copied}
-      accepted={p.accepted}
-      labels={p.labels}
-      onReset={p.onReset}
-      onCopy={p.onCopy}
-      onAccept={p.onAccept}
-    />
-  </aside>
-);
 const useRunToolExpansion = <TSource,>(
   props: AgentRunScreenProps<TSource>,
   model: AgentRunData,
@@ -1288,6 +1239,201 @@ const useRunDraftState = <TSource,>(props: AgentRunScreenProps<TSource>, model: 
   };
 };
 
+const DraftModeToggle = ({
+  mode,
+  labels,
+  onChange,
+}: {
+  mode: AgentRunDraftMode;
+  labels: AgentRunLabels;
+  onChange: (next: AgentRunDraftMode) => void;
+}) => (
+  <fieldset className="m-0 inline-flex items-center gap-0.5 rounded-lg border-0 bg-secondary/80 p-0.5">
+    <legend className="sr-only">{labels.draftModeGroupLabel}</legend>
+    <button
+      type="button"
+      aria-pressed={mode === "review"}
+      onClick={() => onChange("review")}
+      className={cn(
+        "box-border inline-flex h-6 cursor-pointer appearance-none items-center gap-1 rounded-md border-0 px-2 text-[11px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
+        mode === "review"
+          ? "bg-card text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]"
+          : "bg-transparent text-muted-foreground hover:text-foreground",
+      )}
+    >
+      <Eye className="size-3" aria-hidden="true" />
+      <span>{labels.reviewModeLabel}</span>
+    </button>
+    <button
+      type="button"
+      aria-pressed={mode === "edit"}
+      onClick={() => onChange("edit")}
+      className={cn(
+        "box-border inline-flex h-6 cursor-pointer appearance-none items-center gap-1 rounded-md border-0 px-2 text-[11px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
+        mode === "edit"
+          ? "bg-card text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]"
+          : "bg-transparent text-muted-foreground hover:text-foreground",
+      )}
+    >
+      <Pencil className="size-3" aria-hidden="true" />
+      <span>{labels.editModeLabel}</span>
+    </button>
+  </fieldset>
+);
+
+const DraftReviewContent = ({
+  content,
+  highlights,
+}: {
+  content: string;
+  highlights?: readonly string[];
+}) => {
+  const blocks = splitDraftParagraphs(content);
+  return (
+    <div className="space-y-2.5">
+      {highlights && highlights.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {highlights.map((item) => (
+            <span
+              key={item}
+              className="rounded-md bg-secondary/75 px-2 py-0.5 text-[10.5px] font-medium text-foreground"
+            >
+              {item}
+            </span>
+          ))}
+        </div>
+      )}
+      <div className="space-y-2 text-[12px] leading-relaxed text-foreground">
+        {blocks.map((block, index) => (
+          <p key={`${index}-${block.slice(0, 16)}`} className="m-0 whitespace-pre-line">
+            {block}
+          </p>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+interface RunDraftPaneProps {
+  draft: AgentRunDraft;
+  content: string;
+  mode: AgentRunDraftMode;
+  modified: boolean;
+  accepted: boolean;
+  copied: boolean;
+  panelAriaLabel: string;
+  labels: AgentRunLabels;
+  onModeChange: (mode: AgentRunDraftMode) => void;
+  onContentChange: (next: string) => void;
+  onReset: () => void;
+  onCopy: () => void;
+  onAccept: () => void;
+}
+
+const RunDraftHeader = (p: {
+  draft: AgentRunDraft;
+  mode: AgentRunDraftMode;
+  modified: boolean;
+  accepted: boolean;
+  labels: AgentRunLabels;
+  onModeChange: (mode: AgentRunDraftMode) => void;
+}) => (
+  <div className="flex items-center justify-between gap-2 border-b border-border/60 px-3 py-2.5">
+    <div className="min-w-0 space-y-0.5">
+      <div className="flex items-center gap-1.5">
+        <FileText className="size-3.5 shrink-0 text-signal" aria-hidden="true" />
+        <h3 className="m-0 truncate text-[12px] font-semibold text-foreground">{p.draft.title}</h3>
+      </div>
+      <div className="flex items-center gap-1.5 text-[10.5px] text-muted-foreground">
+        {p.draft.formatLabel && <span className="font-mono">{p.draft.formatLabel}</span>}
+        {p.draft.versionLabel && <span className="font-mono">· {p.draft.versionLabel}</span>}
+        {p.modified && (
+          <span className="rounded-full bg-warning/14 px-1.5 py-0.5 font-medium text-warning">
+            {p.labels.modifiedBadgeLabel}
+          </span>
+        )}
+        {p.accepted && (
+          <span className="rounded-full bg-success/12 px-1.5 py-0.5 font-medium text-success">
+            {p.labels.acceptedDraftLabel}
+          </span>
+        )}
+      </div>
+    </div>
+    <DraftModeToggle mode={p.mode} labels={p.labels} onChange={p.onModeChange} />
+  </div>
+);
+
+const RunDraftFooter = (p: {
+  modified: boolean;
+  copied: boolean;
+  accepted: boolean;
+  labels: AgentRunLabels;
+  onReset: () => void;
+  onCopy: () => void;
+  onAccept: () => void;
+}) => (
+  <div className="flex items-center justify-between gap-2 border-t border-border/60 bg-secondary/25 px-3 py-2">
+    <div>
+      {p.modified && (
+        <button type="button" onClick={p.onReset} className={runSecondaryButtonClass}>
+          <RotateCcw className="size-3" aria-hidden="true" />
+          <span>{p.labels.resetDraftAction}</span>
+        </button>
+      )}
+    </div>
+    <div className="flex items-center gap-1.5">
+      <button type="button" onClick={p.onCopy} className={runSecondaryButtonClass}>
+        {p.copied ? (
+          <Check className="size-3 text-success" aria-hidden="true" />
+        ) : (
+          <Copy className="size-3" aria-hidden="true" />
+        )}
+        <span>{p.copied ? p.labels.copiedDraftLabel : p.labels.copyDraftAction}</span>
+      </button>
+      <button type="button" onClick={p.onAccept} className={runPrimaryButtonClass}>
+        <Check className="size-3" aria-hidden="true" />
+        <span>{p.accepted ? p.labels.acceptedDraftLabel : p.labels.acceptDraftAction}</span>
+      </button>
+    </div>
+  </div>
+);
+
+const RunDraftPane = (p: RunDraftPaneProps) => (
+  <section aria-label={p.panelAriaLabel} data-slot="agent-run-draft" className="space-y-2">
+    <h3 className="m-0 text-[11.5px] font-medium text-muted-foreground">草稿交付</h3>
+    <div className={runHairlineCardClass}>
+      <RunDraftHeader
+        draft={p.draft}
+        mode={p.mode}
+        modified={p.modified}
+        accepted={p.accepted}
+        labels={p.labels}
+        onModeChange={p.onModeChange}
+      />
+      <div className="p-3">
+        {p.mode === "review" ? (
+          <DraftReviewContent content={p.content} highlights={p.draft.highlights} />
+        ) : (
+          <textarea
+            value={p.content}
+            onChange={(event) => p.onContentChange(event.target.value)}
+            aria-label={p.labels.draftEditorAriaLabel}
+            className="box-border min-h-[200px] w-full resize-y rounded-lg border-0 bg-secondary/35 p-2.5 font-mono text-[11.5px] leading-relaxed text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] outline-none focus:shadow-[0_0_0_1px_var(--ui-ring)]"
+          />
+        )}
+      </div>
+      <RunDraftFooter
+        modified={p.modified}
+        copied={p.copied}
+        accepted={p.accepted}
+        labels={p.labels}
+        onReset={p.onReset}
+        onCopy={p.onCopy}
+        onAccept={p.onAccept}
+      />
+    </div>
+  </section>
+);
 const useRunScreenBindings = <TSource,>(props: AgentRunScreenProps<TSource>) => {
   const adapted = useAdaptedData<AgentRunData, TSource>(props);
   const model = useMemo<AgentRunData>(() => adapted ?? {}, [adapted]);
@@ -1321,10 +1467,73 @@ const useRunScreenBindings = <TSource,>(props: AgentRunScreenProps<TSource>) => 
 
 type RunBindings = ReturnType<typeof useRunScreenBindings>;
 
-const copyTextSafely = (text: string) => {
-  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-    void navigator.clipboard.writeText(text).catch(() => {});
-  }
+const useRunDraftHandlers = <TSource,>(props: AgentRunScreenProps<TSource>, b: RunBindings) => {
+  const originalDraft = b.model.draft?.content ?? "";
+  return {
+    modified: b.draftContent !== originalDraft,
+    onContentChange: (next: string) => {
+      b.setDraftContent(next);
+      b.setCopied(false);
+    },
+    onReset: () => {
+      b.setDraftContent(originalDraft);
+      b.setAccepted(false);
+    },
+    onCopy: () => {
+      copyRunTextSafely(b.draftContent);
+      b.setCopied(true);
+      props.onCopyDraft?.(b.draftContent);
+    },
+    onAccept: () => {
+      b.setAccepted(true);
+      props.onAcceptDraft?.(b.draftContent);
+    },
+  };
+};
+
+const RunRightDetailsContent = <TSource,>({
+  props,
+  b,
+  uid,
+}: {
+  props: AgentRunScreenProps<TSource>;
+  b: RunBindings;
+  uid: string;
+}) => {
+  const draftHandlers = useRunDraftHandlers(props, b);
+  const handleDecision = (approvalId: string, status: "approved" | "rejected", comment: string) => {
+    b.setApprovalOverrides((prev) => ({ ...prev, [approvalId]: { status, comment } }));
+    if (status === "approved") props.onApprove?.(approvalId, comment);
+    else props.onReject?.(approvalId, comment);
+  };
+  return (
+    <div className="space-y-4">
+      <RunApprovalSection
+        approvals={b.model.approvals ?? []}
+        overrides={b.approvalOverrides}
+        labels={b.labels}
+        onApprove={(id, note) => handleDecision(id, "approved", note)}
+        onReject={(id, note) => handleDecision(id, "rejected", note)}
+      />
+      {b.model.draft && (
+        <RunDraftPane
+          draft={b.model.draft}
+          content={b.draftContent}
+          mode={b.draftMode}
+          modified={draftHandlers.modified}
+          accepted={b.accepted}
+          copied={b.copied}
+          panelAriaLabel={`${b.labels.draftPanelLabel} (${uid})`}
+          labels={b.labels}
+          onModeChange={b.setDraftMode}
+          onContentChange={draftHandlers.onContentChange}
+          onReset={draftHandlers.onReset}
+          onCopy={draftHandlers.onCopy}
+          onAccept={draftHandlers.onAccept}
+        />
+      )}
+    </div>
+  );
 };
 
 const RunExecutionColumn = <TSource,>({
@@ -1336,174 +1545,166 @@ const RunExecutionColumn = <TSource,>({
   b: RunBindings;
   uid: string;
 }) => {
-  const handleDecision = (approvalId: string, status: "approved" | "rejected", comment: string) => {
-    b.setApprovalOverrides((prev) => ({ ...prev, [approvalId]: { status, comment } }));
-    if (status === "approved") props.onApprove?.(approvalId, comment);
-    else props.onReject?.(approvalId, comment);
-  };
+  const planSteps = b.model.planSteps ?? [];
   return (
     <section
       aria-label={`${b.labels.executionRegionLabel} (${uid})`}
       data-slot="agent-run-execution"
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
-      className={cn(runScrollAreaClass, "space-y-5 p-4")}
+      className={cn(runScrollAreaClass, "px-6 py-5")}
     >
-      <RunApprovalSection
-        approvals={b.model.approvals ?? []}
-        overrides={b.approvalOverrides}
-        labels={b.labels}
-        onApprove={(id, note) => handleDecision(id, "approved", note)}
-        onReject={(id, note) => handleDecision(id, "rejected", note)}
-      />
-      <RunPlanSection
-        steps={b.model.planSteps ?? []}
-        selectedStepId={b.selectedStepId}
-        labels={b.labels}
-        onSelectStep={(id) => {
-          b.setSelectedStepId(id);
-          props.onSelectStep?.(id);
-        }}
-      />
-      <RunToolCallsSection
-        toolCalls={b.model.toolCalls ?? []}
-        expandedIds={b.expandedIds}
-        labels={b.labels}
-        formatValue={props.formatValue}
-        onToggleToolCall={b.toggleToolCall}
-      />
+      <div className="mx-auto max-w-[660px] space-y-5">
+        <RunHeroSummary
+          title={b.model.title ?? b.labels.planHeading}
+          runId={b.model.runId}
+          goal={b.model.goal}
+          runStatus={b.runStatus}
+          metrics={b.model.metrics}
+          completedSteps={countCompletedRunSteps(planSteps)}
+          totalSteps={planSteps.length}
+          toolCallCount={b.model.toolCalls?.length ?? 0}
+          formatValue={props.formatValue}
+        />
+        <RunPlanSection
+          steps={planSteps}
+          selectedStepId={b.selectedStepId}
+          elapsedLabel={b.model.metrics?.elapsedLabel}
+          labels={b.labels}
+          onSelectStep={(id) => {
+            b.setSelectedStepId(id);
+            props.onSelectStep?.(id);
+          }}
+        />
+        <RunToolCallsSection
+          toolCalls={b.model.toolCalls ?? []}
+          expandedIds={b.expandedIds}
+          labels={b.labels}
+          formatValue={props.formatValue}
+          onToggleToolCall={b.toggleToolCall}
+        />
+      </div>
     </section>
   );
 };
 
-const RunMainWorkspace = <TSource,>({
+const RunWorkspaceBody = <TSource,>({
   props,
   b,
   uid,
+  inShell,
+  rightPanelNode,
 }: {
   props: AgentRunScreenProps<TSource>;
   b: RunBindings;
   uid: string;
-}) => {
-  const originalDraft = b.model.draft?.content ?? "";
-  return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden @[920px]:flex-row">
-      <RunExecutionColumn props={props} b={b} uid={uid} />
-      {b.model.draft && (
-        <RunDraftPane
-          draft={b.model.draft}
-          content={b.draftContent}
-          mode={b.draftMode}
-          modified={b.draftContent !== originalDraft}
-          accepted={b.accepted}
-          copied={b.copied}
-          panelAriaLabel={`${b.labels.draftPanelLabel} (${uid})`}
-          labels={b.labels}
-          onModeChange={b.setDraftMode}
-          onContentChange={(next) => {
-            b.setDraftContent(next);
-            b.setCopied(false);
-          }}
-          onReset={() => {
-            b.setDraftContent(originalDraft);
-            b.setAccepted(false);
-          }}
-          onCopy={() => {
-            copyTextSafely(b.draftContent);
-            b.setCopied(true);
-            props.onCopyDraft?.(b.draftContent);
-          }}
-          onAccept={() => {
-            b.setAccepted(true);
-            props.onAcceptDraft?.(b.draftContent);
-          }}
-        />
-      )}
-    </div>
-  );
-};
+  inShell: boolean;
+  rightPanelNode: ReactNode;
+}) => (
+  <div className="flex min-h-0 flex-1 flex-col overflow-hidden @[920px]:flex-row">
+    <RunExecutionColumn props={props} b={b} uid={uid} />
+    {!inShell && rightPanelNode && (
+      <aside
+        aria-label={`${b.labels.draftPanelLabel} (${uid})`}
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+        tabIndex={0}
+        className={cn(
+          runScrollAreaClass,
+          "w-full shrink-0 border-t border-border/70 bg-card p-4 @[920px]:w-[360px] @[920px]:border-t-0 @[920px]:border-l",
+        )}
+      >
+        {rightPanelNode}
+      </aside>
+    )}
+  </div>
+);
 
-const RunScreenHeader = <TSource,>({
+const RunScreenInner = <TSource,>({
   props,
   b,
+  uid,
+  inShell,
+  domProps,
+  rightPanelNode,
 }: {
   props: AgentRunScreenProps<TSource>;
   b: RunBindings;
-}) => {
-  const planSteps = b.model.planSteps ?? [];
-  return (
-    <RunStatusBar
-      title={b.model.title ?? b.labels.planHeading}
-      runId={b.model.runId}
-      goal={b.model.goal}
-      runStatus={b.runStatus}
-      metrics={b.model.metrics}
-      completedSteps={countCompletedRunSteps(planSteps)}
-      totalSteps={planSteps.length}
+  uid: string;
+  inShell: boolean;
+  domProps: ReturnType<typeof stripRunScreenProps>;
+  rightPanelNode: ReactNode;
+}) => (
+  <div
+    {...(inShell ? {} : domProps)}
+    data-slot="agent-run-screen"
+    data-in-shell={inShell ? "true" : "false"}
+    className={cn(agentRunRootVariants({ inShell }), !inShell && props.className)}
+    style={inShell ? undefined : props.style}
+  >
+    <DataState
+      status={b.resolvedStatus}
+      error={props.error}
+      onRetry={props.onRetry}
+      loadingState={props.loadingState}
+      emptyState={props.emptyState}
+      errorState={props.errorState}
       labels={b.labels}
-      formatValue={props.formatValue}
-      onPause={() => {
-        b.setRunStatus("paused");
-        props.onPause?.();
-      }}
-      onResume={() => {
-        b.setRunStatus("running");
-        props.onResume?.();
-      }}
-      onCancel={() => {
-        b.setRunStatus("cancelled");
-        props.onCancel?.();
-      }}
-      onRerun={() => {
-        b.setRunStatus("running");
-        props.onRerun?.();
-      }}
-    />
-  );
-};
+      className="flex h-full min-h-0 w-full min-w-0 flex-col"
+    >
+      <RunScreenHeader
+        props={props}
+        model={b.model}
+        labels={b.labels}
+        runStatus={b.runStatus}
+        setRunStatus={b.setRunStatus}
+      />
+      <RunWorkspaceBody
+        props={props}
+        b={b}
+        uid={uid}
+        inShell={inShell}
+        rightPanelNode={rightPanelNode}
+      />
+    </DataState>
+  </div>
+);
+
+const hasRunRightPanel = (b: RunBindings): boolean =>
+  b.resolvedStatus === "success" && Boolean((b.model.approvals?.length ?? 0) > 0 || b.model.draft);
 
 export const AgentRunScreen = <TSource = AgentRunData,>(props: AgentRunScreenProps<TSource>) => {
   const uid = useId();
   const b = useRunScreenBindings(props);
   const inShell = Boolean(props.shell);
   const domProps = stripRunScreenProps(props);
-
-  const screenNode = (
-    <div
-      {...(inShell ? {} : domProps)}
-      data-slot="agent-run-screen"
-      data-in-shell={inShell ? "true" : "false"}
-      className={cn(agentRunRootVariants({ inShell }), !inShell && props.className)}
-      style={inShell ? undefined : props.style}
-    >
-      <DataState
-        status={b.resolvedStatus}
-        error={props.error}
-        onRetry={props.onRetry}
-        loadingState={props.loadingState}
-        emptyState={props.emptyState}
-        errorState={props.errorState}
-        labels={b.labels}
-        className="flex h-full min-h-0 w-full min-w-0 flex-col"
-      >
-        <RunScreenHeader props={props} b={b} />
-        <RunMainWorkspace props={props} b={b} uid={uid} />
-      </DataState>
-    </div>
+  const rightPanelNode = hasRunRightPanel(b) ? (
+    <RunRightDetailsContent props={props} b={b} uid={uid} />
+  ) : null;
+  const inner = (
+    <RunScreenInner
+      props={props}
+      b={b}
+      uid={uid}
+      inShell={inShell}
+      domProps={domProps}
+      rightPanelNode={rightPanelNode}
+    />
   );
 
-  if (!props.shell) return screenNode;
+  if (!props.shell) return inner;
   return (
     <AppShell
       {...domProps}
       frame={props.shell}
       data={props.shellData}
       header={false}
-      showWorkspace={false}
+      defaultWorkspaceOpen={Boolean(rightPanelNode)}
+      defaultWorkspaceWidth={352}
+      workspaceContent={rightPanelNode ?? undefined}
       className={props.className}
       style={props.style}
     >
-      {screenNode}
+      {inner}
     </AppShell>
   );
 };

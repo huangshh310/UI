@@ -1,7 +1,8 @@
 "use client";
 
 import { SegmentedControl } from "@matt-ui/motion";
-import { AgentRunScreen, type DataStatus } from "@matt-ui/ui";
+import { AgentRunScreen } from "@matt-ui/screens";
+import { type DataStatus } from "@matt-ui/ui";
 import { useState } from "react";
 import { AGENT_RUN_SAMPLE_DATA } from "./data";
 

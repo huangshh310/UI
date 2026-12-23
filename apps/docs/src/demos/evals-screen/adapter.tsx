@@ -1,6 +1,6 @@
 "use client";
 
-import { EvalsScreen, type EvalsScreenData } from "@matt-ui/ui";
+import { EvalsScreen, type EvalsScreenData } from "@matt-ui/screens";
 import { RAW_EVAL_SUITE_PAYLOAD, type RawEvalSuitePayload } from "./data";
 
 const adaptEvalSuite = (raw: RawEvalSuitePayload): EvalsScreenData => ({

@@ -1,7 +1,8 @@
 "use client";
 
 import { SegmentedControl } from "@matt-ui/motion";
-import { AppShellInset, type DataStatus } from "@matt-ui/ui";
+import { AppShellInset } from "@matt-ui/screens";
+import { type DataStatus } from "@matt-ui/ui";
 import { useState } from "react";
 import { APP_SHELL_SAMPLE_DATA } from "./data";
 

@@ -1,7 +1,7 @@
 /**
  * AgentHqScreen 展示站示例共用数据。
  */
-import type { AgentHqScreenData } from "@matt-ui/ui";
+import type { AgentHqScreenData } from "@matt-ui/screens";
 import { APP_SHELL_SAMPLE_DATA } from "../app-shell-inset/data";
 
 export { APP_SHELL_SAMPLE_DATA };

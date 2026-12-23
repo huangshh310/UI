@@ -27,8 +27,6 @@ import {
   LogOut,
   MapPin,
   Monitor,
-  ShieldAlert,
-  ShieldCheck,
   Smartphone,
   Trash2,
   X,
@@ -36,12 +34,13 @@ import {
 import { type ComponentProps, useCallback, useId, useMemo, useState } from "react";
 
 export const settingsPrivacyRootVariants = cva(
-  "@container relative box-border flex w-full min-w-0 flex-col bg-background text-sm text-foreground antialiased",
+  "@container relative box-border flex w-full min-w-0 flex-col bg-card text-sm text-foreground antialiased",
   {
     variants: {
       inShell: {
-        true: "min-h-full bg-card",
-        false: "min-h-[640px] overflow-hidden rounded-2xl border border-border",
+        true: "h-full min-h-0 bg-card",
+        false:
+          "min-h-[640px] overflow-hidden rounded-2xl bg-card shadow-[0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { inShell: false },
@@ -49,13 +48,12 @@ export const settingsPrivacyRootVariants = cva(
 );
 
 export const settingsPrivacyNavItemVariants = cva(
-  "box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border-0 px-2.5 py-1.5 text-left text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       active: {
-        true: "border-border bg-secondary shadow-xs text-foreground",
-        false:
-          "border-transparent bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
+        true: "bg-card text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]",
+        false: "bg-transparent text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
       },
     },
     defaultVariants: { active: false },
@@ -63,12 +61,12 @@ export const settingsPrivacyNavItemVariants = cva(
 );
 
 export const settingsPrivacySwitchTrackVariants = cva(
-  "relative box-border inline-flex h-5 w-9 shrink-0 cursor-pointer appearance-none items-center rounded-full border p-0.5 transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "relative box-border inline-flex h-[18px] w-8 shrink-0 cursor-pointer appearance-none items-center rounded-full border-0 p-0.5 transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       checked: {
-        true: "border-transparent bg-primary",
-        false: "border-border bg-muted",
+        true: "bg-primary",
+        false: "bg-secondary shadow-[inset_0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { checked: false },
@@ -76,11 +74,11 @@ export const settingsPrivacySwitchTrackVariants = cva(
 );
 
 export const settingsPrivacySwitchThumbVariants = cva(
-  "pointer-events-none block size-3.5 rounded-full bg-background transition-transform duration-(--ui-duration-fast)",
+  "pointer-events-none block size-3.5 rounded-full bg-card shadow-xs transition-transform duration-(--ui-duration-fast) motion-reduce:transition-none",
   {
     variants: {
       checked: {
-        true: "translate-x-4",
+        true: "translate-x-3.5",
         false: "translate-x-0",
       },
     },
@@ -89,14 +87,14 @@ export const settingsPrivacySwitchThumbVariants = cva(
 );
 
 export const settingsPrivacyBadgeVariants = cva(
-  "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-medium",
+  "inline-flex shrink-0 items-center rounded-[5px] px-1.5 py-0.5 text-[11px] font-medium leading-none",
   {
     variants: {
       tone: {
         success: "bg-success/12 text-success",
         warning: "bg-warning/14 text-warning",
         destructive: "bg-destructive/12 text-destructive",
-        muted: "bg-muted text-muted-foreground",
+        muted: "bg-secondary text-muted-foreground",
       },
     },
     defaultVariants: { tone: "muted" },
@@ -104,22 +102,22 @@ export const settingsPrivacyBadgeVariants = cva(
 );
 
 export const settingsPrivacyScrollClass =
-  "flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:p-6";
+  "flex min-h-0 flex-1 flex-col overflow-y-auto bg-card outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const settingsPrivacyCardClass =
-  "box-border flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-4 @[640px]:p-5";
+  "box-border flex min-w-0 flex-col overflow-hidden rounded-xl bg-card shadow-[0_0_0_0.5px_var(--ui-border)]";
 
 export const settingsPrivacyDangerCardClass =
-  "box-border flex min-w-0 flex-col gap-4 rounded-2xl border border-destructive bg-card p-4 @[640px]:p-5";
+  "box-border flex min-w-0 flex-col overflow-hidden rounded-xl bg-card shadow-[0_0_0_0.5px_var(--ui-destructive)]";
 
 export const settingsPrivacySecondaryBtnClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-card px-2.5 text-xs font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none";
 
 export const settingsPrivacyDangerGhostBtnClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-destructive transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/12 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-card px-2.5 text-xs font-medium text-destructive shadow-[0_0_0_0.5px_var(--ui-destructive)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none";
 
 export const settingsPrivacyDangerSolidBtnClass =
-  "box-border inline-flex h-9 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-destructive px-3.5 text-xs font-medium text-destructive-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
+  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-destructive px-3 text-xs font-medium text-destructive-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none";
 export type SettingsPrivacyDeviceKind = "desktop" | "mobile" | "web";
 
 export interface SettingsPrivacyNavSection {
@@ -405,7 +403,9 @@ const SettingsPrivacyNavGroupBlock = ({
 }) => (
   <div className="flex flex-col gap-1">
     {group.group && (
-      <p className="m-0 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">{group.group}</p>
+      <p className="m-0 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+        {group.group}
+      </p>
     )}
     <div className="flex flex-wrap gap-1 @[760px]:flex-col">
       {group.items.map((item) => {
@@ -420,7 +420,7 @@ const SettingsPrivacyNavGroupBlock = ({
           >
             <span className="truncate">{item.label}</span>
             {item.badge && (
-              <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+              <span className="shrink-0 rounded-[5px] bg-secondary px-1.5 py-0.5 font-mono text-[10px] leading-none text-muted-foreground">
                 {item.badge}
               </span>
             )}
@@ -445,9 +445,9 @@ const SettingsPrivacySidebar = ({
   return (
     <div
       data-slot="settings-privacy-sidebar"
-      className="box-border flex shrink-0 flex-col gap-3 border-b border-border bg-muted/40 p-3 @[760px]:border-r @[760px]:border-b-0 @[760px]:p-4"
+      className="box-border flex shrink-0 flex-col gap-3 border-b border-border/50 bg-secondary/25 p-3 @[760px]:border-r @[760px]:border-b-0 @[760px]:p-4"
     >
-      <p className="m-0 px-2 text-xs font-semibold text-foreground">
+      <p className="m-0 px-2.5 text-xs font-semibold text-foreground">
         {heading ?? labels.settingsNavHeading}
       </p>
       <nav aria-label={`${labels.settingsNavLabel} (${navId})`} className="flex flex-col gap-3">
@@ -473,9 +473,11 @@ interface SettingsPrivacyHeaderProps {
 const SettingsPrivacyHeader = ({ title, subtitle, labels }: SettingsPrivacyHeaderProps) => (
   <header
     data-slot="settings-privacy-header"
-    className="flex flex-col gap-1 border-b border-border pb-4"
+    className="flex flex-col gap-1 border-b border-border/50 pb-5"
   >
-    <h2 className="m-0 text-lg font-semibold text-foreground">{title ?? labels.defaultTitle}</h2>
+    <h2 className="m-0 text-base font-semibold tracking-tight text-foreground">
+      {title ?? labels.defaultTitle}
+    </h2>
     {subtitle && <p className="m-0 text-xs text-muted-foreground">{subtitle}</p>}
   </header>
 );
@@ -498,8 +500,12 @@ const PrivacyPreferenceMeta = ({
   if (!impactNote && !safeHref) return null;
 
   return (
-    <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
-      {impactNote && <span>{impactNote}</span>}
+    <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+      {impactNote && (
+        <span className="rounded-[10px] bg-secondary/45 px-2.5 py-1 text-muted-foreground">
+          {impactNote}
+        </span>
+      )}
       {safeHref && (
         <a
           href={safeHref}
@@ -527,11 +533,11 @@ const PrivacyPreferenceRow = ({
   <li
     data-slot="settings-privacy-preference-row"
     data-preference-id={item.id}
-    className="flex items-start justify-between gap-3 rounded-xl border border-border bg-background p-3.5"
+    className="flex items-start justify-between gap-4 px-4 py-3.5"
   >
-    <div className="flex min-w-0 flex-1 flex-col gap-1">
+    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-semibold text-foreground">{item.title}</span>
+        <span className="text-[13px] font-medium text-foreground">{item.title}</span>
         <span
           className={settingsPrivacyBadgeVariants({ tone: item.enabled ? "success" : "muted" })}
         >
@@ -574,30 +580,28 @@ const SettingsPrivacyPreferencesSection = ({
   if (preferences.length === 0) return null;
 
   return (
-    <section data-slot="settings-privacy-preferences-section" className={settingsPrivacyCardClass}>
-      <div className="flex items-start gap-2.5">
-        <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-info">
-          <ShieldCheck className="size-4" aria-hidden="true" />
-        </span>
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <h2 className="m-0 text-sm font-semibold text-foreground">
-            {labels.preferencesSectionTitle}
-          </h2>
-          <p className="m-0 text-xs text-muted-foreground">
-            {labels.preferencesSectionDescription}
-          </p>
-        </div>
+    <section
+      data-slot="settings-privacy-preferences-section"
+      className="flex min-w-0 flex-col gap-2.5"
+    >
+      <div className="flex flex-col gap-0.5">
+        <h2 className="m-0 text-sm font-semibold text-foreground">
+          {labels.preferencesSectionTitle}
+        </h2>
+        <p className="m-0 text-xs text-muted-foreground">{labels.preferencesSectionDescription}</p>
       </div>
-      <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
-        {preferences.map((item) => (
-          <PrivacyPreferenceRow
-            key={item.id}
-            item={item}
-            labels={labels}
-            onToggle={() => onTogglePreference(item.id, !item.enabled)}
-          />
-        ))}
-      </ul>
+      <div className={settingsPrivacyCardClass}>
+        <ul className="m-0 flex list-none flex-col divide-y divide-border/50 p-0">
+          {preferences.map((item) => (
+            <PrivacyPreferenceRow
+              key={item.id}
+              item={item}
+              labels={labels}
+              onToggle={() => onTogglePreference(item.id, !item.enabled)}
+            />
+          ))}
+        </ul>
+      </div>
     </section>
   );
 };
@@ -632,15 +636,15 @@ const PrivacySessionRow = ({
   <li
     data-slot="settings-privacy-session-row"
     data-session-id={session.id}
-    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-background p-3"
+    className="flex flex-wrap items-center justify-between gap-4 px-4 py-3.5"
   >
-    <div className="flex min-w-0 items-start gap-2.5">
-      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
+    <div className="flex min-w-0 items-start gap-3">
+      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary/70 text-foreground">
         {renderPrivacyDeviceIcon(session.deviceKind)}
       </span>
       <div className="flex min-w-0 flex-col gap-0.5">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-xs font-semibold text-foreground">{session.device}</span>
+          <span className="text-[13px] font-medium text-foreground">{session.device}</span>
           {session.current && (
             <span className={settingsPrivacyBadgeVariants({ tone: "success" })}>
               {labels.currentSessionBadge}
@@ -677,32 +681,36 @@ const SettingsPrivacySessionsSection = ({
   formatValue,
   onRevokeSession,
 }: SettingsPrivacySessionsSectionProps) => (
-  <section data-slot="settings-privacy-sessions-section" className={settingsPrivacyCardClass}>
+  <section data-slot="settings-privacy-sessions-section" className="flex min-w-0 flex-col gap-2.5">
     <div className="flex flex-wrap items-start justify-between gap-2">
       <div className="flex flex-col gap-0.5">
         <h2 className="m-0 text-sm font-semibold text-foreground">{labels.sessionsSectionTitle}</h2>
         <p className="m-0 text-xs text-muted-foreground">{labels.sessionsSectionDescription}</p>
       </div>
-      <span className="inline-flex shrink-0 items-center rounded-full bg-secondary px-2.5 py-0.5 font-mono text-[11px] font-medium text-secondary-foreground">
+      <span className="inline-flex shrink-0 items-center rounded-[5px] bg-secondary px-2 py-0.5 font-mono text-[11px] font-medium leading-none text-muted-foreground">
         {labels.sessionsCount(formatSettingsPrivacyNumber(sessions.length, formatValue))}
       </span>
     </div>
-    {sessions.length === 0 ? (
-      <p className="m-0 rounded-xl border border-dashed border-border bg-muted/40 p-4 text-center text-xs text-muted-foreground">
-        {labels.sessionsEmpty}
-      </p>
-    ) : (
-      <ul className="m-0 flex list-none flex-col gap-2 p-0">
-        {sessions.map((session) => (
-          <PrivacySessionRow
-            key={session.id}
-            session={session}
-            labels={labels}
-            onRevoke={() => onRevokeSession(session.id)}
-          />
-        ))}
-      </ul>
-    )}
+    <div className={settingsPrivacyCardClass}>
+      {sessions.length === 0 ? (
+        <div className="p-3">
+          <p className="m-0 rounded-[10px] bg-secondary/45 px-4 py-4 text-center text-xs text-muted-foreground">
+            {labels.sessionsEmpty}
+          </p>
+        </div>
+      ) : (
+        <ul className="m-0 flex list-none flex-col divide-y divide-border/50 p-0">
+          {sessions.map((session) => (
+            <PrivacySessionRow
+              key={session.id}
+              session={session}
+              labels={labels}
+              onRevoke={() => onRevokeSession(session.id)}
+            />
+          ))}
+        </ul>
+      )}
+    </div>
   </section>
 );
 const PrivacySharedChatMeta = ({
@@ -756,12 +764,12 @@ const PrivacySharedChatRow = ({
     <li
       data-slot="settings-privacy-share-row"
       data-share-id={item.id}
-      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-background p-3"
+      className="flex flex-wrap items-center justify-between gap-4 px-4 py-3.5"
     >
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
           <Link2 className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-          <span className="truncate text-xs font-semibold text-foreground">{item.title}</span>
+          <span className="truncate text-[13px] font-medium text-foreground">{item.title}</span>
           {!safeHref && (
             <span className={settingsPrivacyBadgeVariants({ tone: "warning" })}>
               {labels.invalidShareLinkBadge}
@@ -800,33 +808,37 @@ const SettingsPrivacySharesSection = ({
   formatValue,
   onRevokeShare,
 }: SettingsPrivacySharesSectionProps) => (
-  <section data-slot="settings-privacy-shares-section" className={settingsPrivacyCardClass}>
+  <section data-slot="settings-privacy-shares-section" className="flex min-w-0 flex-col gap-2.5">
     <div className="flex flex-wrap items-start justify-between gap-2">
       <div className="flex flex-col gap-0.5">
         <h2 className="m-0 text-sm font-semibold text-foreground">{labels.sharesSectionTitle}</h2>
         <p className="m-0 text-xs text-muted-foreground">{labels.sharesSectionDescription}</p>
       </div>
-      <span className="inline-flex shrink-0 items-center rounded-full bg-secondary px-2.5 py-0.5 font-mono text-[11px] font-medium text-secondary-foreground">
+      <span className="inline-flex shrink-0 items-center rounded-[5px] bg-secondary px-2 py-0.5 font-mono text-[11px] font-medium leading-none text-muted-foreground">
         {labels.sharesCount(formatSettingsPrivacyNumber(sharedChats.length, formatValue))}
       </span>
     </div>
-    {sharedChats.length === 0 ? (
-      <p className="m-0 rounded-xl border border-dashed border-border bg-muted/40 p-4 text-center text-xs text-muted-foreground">
-        {labels.sharesEmpty}
-      </p>
-    ) : (
-      <ul className="m-0 flex list-none flex-col gap-2 p-0">
-        {sharedChats.map((item) => (
-          <PrivacySharedChatRow
-            key={item.id}
-            item={item}
-            labels={labels}
-            formatValue={formatValue}
-            onRevoke={() => onRevokeShare(item.id)}
-          />
-        ))}
-      </ul>
-    )}
+    <div className={settingsPrivacyCardClass}>
+      {sharedChats.length === 0 ? (
+        <div className="p-3">
+          <p className="m-0 rounded-[10px] bg-secondary/45 px-4 py-4 text-center text-xs text-muted-foreground">
+            {labels.sharesEmpty}
+          </p>
+        </div>
+      ) : (
+        <ul className="m-0 flex list-none flex-col divide-y divide-border/50 p-0">
+          {sharedChats.map((item) => (
+            <PrivacySharedChatRow
+              key={item.id}
+              item={item}
+              labels={labels}
+              formatValue={formatValue}
+              onRevoke={() => onRevokeShare(item.id)}
+            />
+          ))}
+        </ul>
+      )}
+    </div>
   </section>
 );
 const PrivacyExportChatsRow = ({
@@ -840,14 +852,14 @@ const PrivacyExportChatsRow = ({
   labels: SettingsPrivacyScreenLabels;
   onExportChats: () => void;
 }) => (
-  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-background p-3.5">
+  <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-3.5">
     <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-      <span className="text-xs font-semibold text-foreground">{labels.exportTitle}</span>
+      <span className="text-[13px] font-medium text-foreground">{labels.exportTitle}</span>
       <p className="m-0 text-xs text-muted-foreground">
         {dangerZone?.exportDescription ?? labels.exportDescription}
       </p>
       {exported ? (
-        <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-success">
+        <span className="mt-1 inline-flex w-fit items-center gap-1 rounded-[5px] bg-success/12 px-1.5 py-0.5 text-[11px] font-medium leading-none text-success">
           <Check className="size-3" aria-hidden="true" />
           {labels.exportedHint}
         </span>
@@ -884,12 +896,12 @@ const PrivacyDeleteAllRow = ({
   formatValue?: (value: number) => string;
   onOpenDeleteDialog: () => void;
 }) => (
-  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive bg-destructive/12 p-3.5">
+  <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-3.5">
     <div className="flex min-w-0 flex-1 flex-col gap-0.5">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-semibold text-foreground">{labels.deleteAllTitle}</span>
+        <span className="text-[13px] font-medium text-foreground">{labels.deleteAllTitle}</span>
         {dangerZone?.totalChatsCount !== undefined && (
-          <span className="rounded-full bg-card px-2 py-0.5 font-mono text-[11px] text-destructive">
+          <span className="rounded-[5px] bg-destructive/12 px-1.5 py-0.5 font-mono text-[11px] font-medium leading-none text-destructive">
             {labels.deleteAllCountSuffix(
               formatSettingsPrivacyNumber(dangerZone.totalChatsCount, formatValue),
             )}
@@ -900,7 +912,7 @@ const PrivacyDeleteAllRow = ({
         {dangerZone?.deleteDescription ?? labels.deleteAllDescription}
       </p>
       {deletedAll && (
-        <span className="mt-0.5 text-[11px] font-medium text-destructive">
+        <span className="mt-1 inline-flex w-fit items-center rounded-[5px] bg-destructive/12 px-1.5 py-0.5 text-[11px] font-medium leading-none text-destructive">
           {labels.deletedAllHint}
         </span>
       )}
@@ -909,7 +921,7 @@ const PrivacyDeleteAllRow = ({
       type="button"
       data-slot="settings-privacy-delete-trigger"
       onClick={onOpenDeleteDialog}
-      className={settingsPrivacyDangerSolidBtnClass}
+      className={settingsPrivacyDangerGhostBtnClass}
     >
       <Trash2 className="size-3.5" aria-hidden="true" />
       {labels.deleteAllTriggerAction}
@@ -936,17 +948,12 @@ const SettingsPrivacyDangerSection = ({
   onExportChats,
   onOpenDeleteDialog,
 }: SettingsPrivacyDangerSectionProps) => (
-  <section data-slot="settings-privacy-danger-section" className={settingsPrivacyDangerCardClass}>
-    <div className="flex items-start gap-2.5">
-      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-destructive/12 text-destructive">
-        <ShieldAlert className="size-4" aria-hidden="true" />
-      </span>
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <h2 className="m-0 text-sm font-semibold text-destructive">{labels.dangerSectionTitle}</h2>
-        <p className="m-0 text-xs text-muted-foreground">{labels.dangerSectionDescription}</p>
-      </div>
+  <section data-slot="settings-privacy-danger-section" className="flex min-w-0 flex-col gap-2.5">
+    <div className="flex flex-col gap-0.5">
+      <h2 className="m-0 text-sm font-semibold text-destructive">{labels.dangerSectionTitle}</h2>
+      <p className="m-0 text-xs text-muted-foreground">{labels.dangerSectionDescription}</p>
     </div>
-    <div className="flex flex-col gap-2.5">
+    <div className={cn(settingsPrivacyDangerCardClass, "divide-y divide-border/50")}>
       <PrivacyExportChatsRow
         dangerZone={dangerZone}
         exported={exported}
@@ -986,7 +993,7 @@ const PrivacyDeleteDialogHeader = ({
       type="button"
       aria-label={labels.cancelAction}
       onClick={onClose}
-      className="box-border inline-flex size-7 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
+      className="box-border inline-flex size-7 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring motion-reduce:transition-none"
     >
       <X className="size-4" aria-hidden="true" />
     </button>
@@ -1045,15 +1052,15 @@ const SettingsPrivacyDeleteDialog = ({
   if (!open) return null;
 
   return (
-    <div className="absolute inset-0 z-(--ui-z-modal) flex items-center justify-center bg-foreground/20 p-4">
+    <div className="absolute inset-0 z-(--ui-z-modal) flex items-center justify-center bg-foreground/25 p-4">
       <dialog
         open
         aria-labelledby={titleId}
         data-slot="settings-privacy-delete-dialog"
-        className="static m-0 box-border flex w-full max-w-md flex-col gap-4 rounded-2xl border border-border bg-card p-5 text-foreground shadow-lg"
+        className="static m-0 box-border flex w-full max-w-md flex-col gap-4 rounded-2xl border-0 bg-card p-5 text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]"
       >
         <PrivacyDeleteDialogHeader titleId={titleId} labels={labels} onClose={onClose} />
-        <p className="m-0 text-xs leading-relaxed text-muted-foreground">
+        <p className="m-0 rounded-[10px] bg-secondary/45 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
           {labels.deleteDialogDescription(confirmPhrase)}
         </p>
         <div className="flex flex-col gap-1.5">
@@ -1066,7 +1073,7 @@ const SettingsPrivacyDeleteDialog = ({
             value={confirmInput}
             placeholder={labels.deleteConfirmPlaceholder(confirmPhrase)}
             onChange={(event) => onChangeInput(event.target.value)}
-            className="box-border h-9 w-full rounded-lg border border-border shadow-xs bg-background px-3 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="box-border h-8 w-full rounded-md border-0 bg-card px-2.5 font-mono text-xs text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
           />
         </div>
         <PrivacyDeleteDialogFooter
@@ -1263,12 +1270,14 @@ const SettingsPrivacyContent = ({
       tabIndex={0}
       className={settingsPrivacyScrollClass}
     >
-      <SettingsPrivacyHeader
-        title={state.model.title}
-        subtitle={state.model.subtitle}
-        labels={state.labels}
-      />
-      <PrivacyMainSections state={state} formatValue={formatValue} />
+      <div className="mx-auto flex w-full max-w-[760px] flex-col gap-7 px-6 py-8">
+        <SettingsPrivacyHeader
+          title={state.model.title}
+          subtitle={state.model.subtitle}
+          labels={state.labels}
+        />
+        <PrivacyMainSections state={state} formatValue={formatValue} />
+      </div>
     </div>
   </div>
 );
@@ -1298,7 +1307,7 @@ const PrivacyScreenRoot = <TSource,>({
       emptyState={props.emptyState}
       errorState={props.errorState}
       labels={state.labels}
-      className="flex min-h-full flex-1 flex-col"
+      className="flex min-h-0 flex-1 flex-col"
     >
       <SettingsPrivacyContent state={state} formatValue={props.formatValue} />
     </DataState>

@@ -30,7 +30,9 @@ import {
   ChevronLeft,
   ChevronRight,
   CornerDownLeft,
+  GitFork,
   Inbox,
+  Layers,
   RotateCcw,
   ShieldAlert,
   ShieldCheck,
@@ -56,8 +58,8 @@ export const agentInboxScreenRootVariants = cva(
   {
     variants: {
       embedded: {
-        false: "h-[740px] min-h-[600px] rounded-2xl border border-border shadow-xs",
-        true: "h-full min-h-[600px]",
+        false: "h-[740px] min-h-[600px] rounded-2xl shadow-[0_0_0_0.5px_var(--ui-border)]",
+        true: "h-full min-h-0 bg-card",
       },
     },
     defaultVariants: { embedded: false },
@@ -65,13 +67,13 @@ export const agentInboxScreenRootVariants = cva(
 );
 
 export const agentInboxKindBadgeVariants = cva(
-  "box-border inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium leading-none",
+  "box-border inline-flex shrink-0 items-center gap-1 rounded-[5px] px-1.5 py-0.5 text-[11px] font-medium leading-none",
   {
     variants: {
       kind: {
         choice: "bg-info/12 text-info",
-        variants: "bg-secondary text-foreground",
-        approval: "bg-warning/14 text-warning",
+        variants: "bg-secondary text-muted-foreground",
+        approval: "bg-warning/15 text-warning",
       },
     },
     defaultVariants: { kind: "choice" },
@@ -79,13 +81,13 @@ export const agentInboxKindBadgeVariants = cva(
 );
 
 export const agentInboxUrgencyBadgeVariants = cva(
-  "box-border inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium leading-none",
+  "box-border inline-flex shrink-0 items-center gap-1 rounded-[5px] px-1.5 py-0.5 text-[11px] font-medium leading-none",
   {
     variants: {
       urgency: {
-        low: "bg-muted text-muted-foreground",
-        normal: "bg-secondary text-foreground",
-        high: "bg-warning/14 text-warning",
+        low: "bg-secondary text-muted-foreground",
+        normal: "bg-info/12 text-info",
+        high: "bg-warning/15 text-warning",
         critical: "bg-destructive/12 text-destructive",
       },
     },
@@ -94,12 +96,13 @@ export const agentInboxUrgencyBadgeVariants = cva(
 );
 
 export const agentInboxOptionCardVariants = cva(
-  "box-border flex w-full cursor-pointer appearance-none items-start gap-3 rounded-xl border p-3.5 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+  "box-border flex w-full cursor-pointer appearance-none items-start gap-3 rounded-xl border-0 p-3.5 text-left transition-all duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       selected: {
-        false: "border-border bg-card hover:bg-accent/40",
-        true: "ring-2 ring-ring",
+        false:
+          "bg-card shadow-[0_0_0_0.5px_var(--ui-border)] hover:bg-secondary/35 hover:shadow-[0_0_0_0.5px_var(--ui-border-strong)]",
+        true: "bg-card",
       },
       tone: {
         default: "",
@@ -111,22 +114,31 @@ export const agentInboxOptionCardVariants = cva(
       {
         selected: true,
         tone: "default",
-        className: "border-border bg-secondary/75 ring-1 ring-ring/45",
+        className: "shadow-[0_0_0_1.5px_var(--ui-signal),0_1px_4px_rgba(0,0,0,0.04)]",
       },
-      { selected: true, tone: "approve", className: "border-success bg-success/12" },
-      { selected: true, tone: "reject", className: "border-destructive bg-destructive/12" },
+      {
+        selected: true,
+        tone: "approve",
+        className: "shadow-[0_0_0_1.5px_var(--ui-success),0_1px_4px_rgba(0,0,0,0.04)]",
+      },
+      {
+        selected: true,
+        tone: "reject",
+        className: "shadow-[0_0_0_1.5px_var(--ui-destructive),0_1px_4px_rgba(0,0,0,0.04)]",
+      },
     ],
     defaultVariants: { selected: false, tone: "default" },
   },
 );
 
 export const agentInboxVariantCardVariants = cva(
-  "box-border flex h-full w-full cursor-pointer appearance-none flex-col gap-2.5 rounded-xl border p-3.5 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+  "box-border flex h-full w-full cursor-pointer appearance-none flex-col gap-2.5 rounded-xl border-0 p-3.5 text-left transition-all duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       selected: {
-        false: "border-border bg-card hover:bg-accent/40",
-        true: "border-border bg-secondary/75 ring-1 ring-ring/45 ring-2 ring-ring",
+        false:
+          "bg-card shadow-[0_0_0_0.5px_var(--ui-border)] hover:bg-secondary/35 hover:shadow-[0_0_0_0.5px_var(--ui-border-strong)]",
+        true: "bg-card shadow-[0_0_0_1.5px_var(--ui-signal),0_1px_4px_rgba(0,0,0,0.04)]",
       },
     },
     defaultVariants: { selected: false },
@@ -134,28 +146,41 @@ export const agentInboxVariantCardVariants = cva(
 );
 
 export const agentInboxQueueDotVariants = cva(
-  "box-border h-2 cursor-pointer appearance-none rounded-full border-0 p-0 transition-all duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+  "box-border h-1.5 cursor-pointer appearance-none rounded-full border-0 p-0 transition-all duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       state: {
-        current: "w-6 bg-primary",
-        submitted: "w-2.5 bg-success",
-        skipped: "w-2.5 bg-warning",
-        pending: "w-2.5 bg-muted hover:bg-input",
+        current: "w-5 bg-signal",
+        submitted: "w-2 bg-success",
+        skipped: "w-2 bg-warning",
+        pending: "w-2 bg-muted hover:bg-input",
       },
     },
     defaultVariants: { state: "pending" },
   },
 );
 
+export const inboxSegmentTabVariants = cva(
+  "box-border inline-flex h-6 cursor-pointer appearance-none items-center justify-center gap-1 rounded-md border-0 px-1.5 text-[11px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none",
+  {
+    variants: {
+      active: {
+        true: "bg-card text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]",
+        false: "bg-transparent text-muted-foreground hover:text-foreground",
+      },
+    },
+    defaultVariants: { active: false },
+  },
+);
+
 export const inboxPrimaryButtonClass =
-  "box-border inline-flex h-9 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3.5 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-md border-0 bg-primary px-2.5 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
 
 export const inboxSecondaryButtonClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-md border-0 bg-card px-2.5 text-xs font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
 
 export const inboxKeycapClass =
-  "box-border inline-flex size-5 shrink-0 items-center justify-center rounded-md border border-border shadow-xs bg-background font-mono text-[11px] font-semibold text-foreground";
+  "box-border inline-flex size-5 shrink-0 items-center justify-center rounded-[5px] bg-secondary/70 font-mono text-[11px] font-semibold text-foreground tabular-nums shadow-[0_0_0_0.5px_var(--ui-border)]";
 
 export const inboxScrollAreaClass =
   "min-h-0 flex-1 overflow-auto outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
@@ -549,20 +574,18 @@ const InboxTitleSection = ({
   labels: AgentInboxScreenLabels;
   formatValue?: (value: number) => string;
 }) => (
-  <div className="flex min-w-0 items-center gap-2.5">
-    <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-secondary text-info">
-      <Inbox className="size-4" aria-hidden="true" />
+  <div className="flex min-w-0 items-center gap-2">
+    <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-info/12 text-info">
+      <Inbox className="size-3.5" aria-hidden="true" />
     </span>
-    <div className="min-w-0">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="m-0 truncate text-sm font-semibold text-foreground">{title}</h2>
-        {orchestratorName && (
-          <span className="rounded-md bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-            {orchestratorName}
-          </span>
-        )}
-      </div>
-      <p className="m-0 truncate text-xs text-muted-foreground">
+    <div className="flex min-w-0 flex-wrap items-baseline gap-2">
+      <h2 className="m-0 truncate text-[13px] font-semibold text-foreground">{title}</h2>
+      {orchestratorName && (
+        <span className="rounded-[5px] bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+          {orchestratorName}
+        </span>
+      )}
+      <p className="m-0 truncate font-mono text-[11px] text-muted-foreground tabular-nums">
         {subtitle ? `${subtitle} · ` : ""}
         {labels.remainingSummary(
           formatInboxCount(remaining, formatValue),
@@ -617,11 +640,11 @@ const InboxQueueControls = (
   const total = props.items.length;
   const currentNum = props.cleared ? total : Math.min(total, props.activeIndex + 1);
   return (
-    <nav aria-label={props.navLabel} className="flex flex-wrap items-center gap-2">
-      <div className="flex items-center gap-1.5 rounded-lg bg-secondary px-2.5 py-1.5">
+    <nav aria-label={props.navLabel} className="flex flex-wrap items-center gap-1.5">
+      <div className="flex items-center gap-1.5 rounded-md bg-secondary/60 px-2 py-1">
         <span
           data-slot="agent-inbox-progress"
-          className="font-mono text-xs font-semibold text-foreground tabular-nums"
+          className="font-mono text-[11px] font-semibold text-foreground tabular-nums"
         >
           {props.labels.progressSummary(
             formatInboxCount(currentNum, props.formatValue),
@@ -666,7 +689,7 @@ const InboxHeaderBar = (props: InboxHeaderBarProps) => {
   return (
     <header
       data-slot="agent-inbox-header"
-      className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-4 py-3"
+      className="flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5"
     >
       <InboxTitleSection
         title={props.title}
@@ -693,6 +716,200 @@ const InboxHeaderBar = (props: InboxHeaderBarProps) => {
     </header>
   );
 };
+type InboxSidebarFilter = "all" | "pending" | "done";
+
+interface InboxTodoSidebarProps {
+  items: readonly AgentInboxDecisionItem[];
+  activeIndex: number;
+  submissions: Readonly<Record<string, AgentInboxDecisionSubmission>>;
+  skippedIds: readonly string[];
+  cleared: boolean;
+  labels: AgentInboxScreenLabels;
+  formatValue?: (value: number) => string;
+  onSelectIndex: (index: number) => void;
+}
+
+const InboxKindIcon = ({ item }: { item: AgentInboxDecisionItem }) => {
+  if (item.kind === "variants") {
+    return (
+      <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-[5px] bg-palette-purple/12 text-palette-purple">
+        <Layers className="size-3" aria-hidden="true" />
+      </span>
+    );
+  }
+  if (item.kind === "approval") {
+    const toneClass =
+      item.urgency === "critical"
+        ? "bg-destructive/12 text-destructive"
+        : "bg-warning/15 text-warning";
+    return (
+      <span
+        className={cn(
+          "mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-[5px]",
+          toneClass,
+        )}
+      >
+        <ShieldAlert className="size-3" aria-hidden="true" />
+      </span>
+    );
+  }
+  return (
+    <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-[5px] bg-info/12 text-info">
+      <GitFork className="size-3" aria-hidden="true" />
+    </span>
+  );
+};
+
+const InboxSidebarSegments = ({
+  filter,
+  totalCount,
+  pendingCount,
+  doneCount,
+  formatValue,
+  onFilterChange,
+}: {
+  filter: InboxSidebarFilter;
+  totalCount: number;
+  pendingCount: number;
+  doneCount: number;
+  formatValue?: (value: number) => string;
+  onFilterChange: (next: InboxSidebarFilter) => void;
+}) => {
+  const tabs: readonly { id: InboxSidebarFilter; label: string; count: number }[] = [
+    { id: "all", label: "全部", count: totalCount },
+    { id: "pending", label: "待处理", count: pendingCount },
+    { id: "done", label: "已处理", count: doneCount },
+  ];
+  return (
+    <div className="shrink-0 border-b border-border/60 px-3 py-2">
+      <div className="grid grid-cols-3 gap-0.5 rounded-lg bg-secondary/60 p-0.5">
+        {tabs.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            aria-pressed={filter === tab.id}
+            onClick={() => onFilterChange(tab.id)}
+            className={inboxSegmentTabVariants({ active: filter === tab.id })}
+          >
+            <span>{tab.label}</span>
+            <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
+              {formatInboxCount(tab.count, formatValue)}
+            </span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+interface InboxTodoRowProps {
+  item: AgentInboxDecisionItem;
+  index: number;
+  active: boolean;
+  submitted: boolean;
+  skipped: boolean;
+  labels: AgentInboxScreenLabels;
+  formatValue?: (value: number) => string;
+  onSelect: () => void;
+}
+
+const InboxTodoRow = ({
+  item,
+  index,
+  active,
+  submitted,
+  skipped,
+  labels,
+  formatValue,
+  onSelect,
+}: InboxTodoRowProps) => (
+  <button
+    type="button"
+    data-slot="agent-inbox-row"
+    data-active={active ? "true" : "false"}
+    onClick={onSelect}
+    className={cn(
+      "box-border flex w-full cursor-pointer appearance-none items-start gap-2.5 border-0 border-b border-border/50 px-3 py-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+      active ? "bg-secondary/65" : "bg-card hover:bg-secondary/35",
+    )}
+  >
+    <InboxKindIcon item={item} />
+    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <span className="truncate text-xs font-medium text-foreground">
+        {`${formatInboxCount(index + 1, formatValue)}. ${item.title}`}
+      </span>
+      <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+        <span className="truncate">{item.agentName}</span>
+        {item.createdAt && (
+          <span className="shrink-0 font-mono text-[10px] tabular-nums">{item.createdAt}</span>
+        )}
+        {!submitted && skipped && (
+          <span className="shrink-0 rounded-[5px] bg-warning/15 px-1 py-0.5 text-[10px] leading-none font-medium text-warning">
+            {labels.skippedTag}
+          </span>
+        )}
+      </span>
+    </span>
+    {submitted ? (
+      <CheckCircle2 className="mt-1 size-3.5 shrink-0 text-success" aria-hidden="true" />
+    ) : (
+      <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-signal" aria-hidden="true" />
+    )}
+  </button>
+);
+
+const InboxTodoSidebar = (props: InboxTodoSidebarProps) => {
+  const [filter, setFilter] = useState<InboxSidebarFilter>("all");
+  const doneCount = props.items.filter((item) => Object.hasOwn(props.submissions, item.id)).length;
+  const pendingCount = props.items.length - doneCount;
+
+  const entries = props.items
+    .map((item, index) => ({ item, index, submitted: Object.hasOwn(props.submissions, item.id) }))
+    .filter((entry) => {
+      if (filter === "pending") return !entry.submitted;
+      if (filter === "done") return entry.submitted;
+      return true;
+    });
+
+  return (
+    <aside
+      data-slot="agent-inbox-sidebar"
+      className="hidden w-[276px] shrink-0 flex-col border-r border-border/60 bg-card @[720px]:flex"
+    >
+      <InboxSidebarSegments
+        filter={filter}
+        totalCount={props.items.length}
+        pendingCount={pendingCount}
+        doneCount={doneCount}
+        formatValue={props.formatValue}
+        onFilterChange={setFilter}
+      />
+      <div
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+        tabIndex={0}
+        className={inboxScrollAreaClass}
+      >
+        {entries.length === 0 ? (
+          <p className="m-0 px-3 py-6 text-center text-xs text-muted-foreground">暂无匹配事项</p>
+        ) : (
+          entries.map(({ item, index, submitted }) => (
+            <InboxTodoRow
+              key={item.id}
+              item={item}
+              index={index}
+              active={!props.cleared && index === props.activeIndex}
+              submitted={submitted}
+              skipped={props.skippedIds.includes(item.id)}
+              labels={props.labels}
+              formatValue={props.formatValue}
+              onSelect={() => props.onSelectIndex(index)}
+            />
+          ))
+        )}
+      </div>
+    </aside>
+  );
+};
 const VariantMetricsGrid = ({ variant }: { variant: AgentInboxDecisionVariant }) => {
   if (!variant.metrics || variant.metrics.length === 0) return null;
   return (
@@ -700,10 +917,10 @@ const VariantMetricsGrid = ({ variant }: { variant: AgentInboxDecisionVariant })
       {variant.metrics.map((metric) => (
         <div
           key={metric.label}
-          className="rounded-lg border border-border bg-background px-2 py-1.5"
+          className="rounded-lg bg-secondary/35 px-2.5 py-1.5 shadow-[0_0_0_0.5px_var(--ui-border)]"
         >
           <dt className="text-[10px] text-muted-foreground">{metric.label}</dt>
-          <dd className="m-0 mt-0.5 font-mono text-[11px] font-semibold text-foreground">
+          <dd className="m-0 mt-0.5 font-mono text-[11px] font-semibold text-foreground tabular-nums">
             {metric.value}
           </dd>
         </div>
@@ -739,7 +956,7 @@ const InboxVariantOptionCard = ({
         <span className="truncate text-xs font-semibold text-foreground">{variant.title}</span>
       </div>
       {(variant.recommended || variant.badge) && (
-        <span className="shrink-0 rounded-full bg-info/12 px-2 py-0.5 text-[10px] font-medium text-info">
+        <span className="shrink-0 rounded-[5px] bg-info/12 px-1.5 py-0.5 text-[10px] font-medium text-info">
           {variant.badge ?? labels.recommendedTag}
         </span>
       )}
@@ -747,7 +964,7 @@ const InboxVariantOptionCard = ({
     <p className="m-0 text-xs leading-relaxed text-muted-foreground">{variant.summary}</p>
     <VariantMetricsGrid variant={variant} />
     {variant.preview && (
-      <pre className="m-0 w-full overflow-x-auto rounded-lg border border-border bg-background p-2 font-mono text-[11px] whitespace-pre-wrap text-foreground">
+      <pre className="m-0 w-full overflow-x-auto rounded-lg bg-secondary/35 p-2 font-mono text-[11px] whitespace-pre-wrap text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]">
         {variant.preview}
       </pre>
     )}
@@ -766,7 +983,7 @@ const InboxApprovalPreviewCard = ({
   return (
     <div
       data-slot="agent-inbox-action-preview"
-      className="flex flex-col gap-2 rounded-xl border border-border bg-background p-3.5"
+      className="flex flex-col gap-2.5 rounded-xl bg-card p-3.5 shadow-[0_0_0_0.5px_var(--ui-border)]"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-foreground">
@@ -787,13 +1004,13 @@ const InboxApprovalPreviewCard = ({
           <div className="mb-1 text-[11px] font-medium text-muted-foreground">
             {labels.payloadHeading}
           </div>
-          <pre className="m-0 overflow-x-auto rounded-lg border border-border bg-card p-2.5 font-mono text-[11px] whitespace-pre-wrap text-foreground">
+          <pre className="m-0 overflow-x-auto rounded-lg bg-secondary/35 p-2.5 font-mono text-[11px] whitespace-pre-wrap text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]">
             {action.payloadPreview}
           </pre>
         </div>
       )}
       {action.rollbackNote && (
-        <div className="rounded-lg bg-secondary px-2.5 py-1.5 text-xs text-foreground">
+        <div className="rounded-lg bg-secondary/50 px-2.5 py-1.5 text-xs text-foreground">
           <span className="font-medium">{labels.rollbackNoteLabel}：</span>
           {action.rollbackNote}
         </div>
@@ -824,12 +1041,12 @@ const InboxMetaBadges = ({
       {getInboxUrgencyLabel(item.urgency ?? "normal", labels)}
     </span>
     {submittedLabel && (
-      <span className="rounded-full bg-success/12 px-2 py-0.5 text-[11px] font-medium text-success">
+      <span className="rounded-[5px] bg-success/12 px-1.5 py-0.5 text-[11px] leading-none font-medium text-success">
         {labels.submittedTag}
       </span>
     )}
     {!submittedLabel && isSkipped && (
-      <span className="rounded-full bg-warning/14 px-2 py-0.5 text-[11px] font-medium text-warning">
+      <span className="rounded-[5px] bg-warning/15 px-1.5 py-0.5 text-[11px] leading-none font-medium text-warning">
         {labels.skippedTag}
       </span>
     )}
@@ -852,7 +1069,7 @@ const InboxQuestionMeta = (
           )}
         </div>
         {props.item.workflowTitle && (
-          <span className="rounded-md bg-secondary px-1.5 py-0.5 text-[11px] text-muted-foreground">
+          <span className="rounded-[5px] bg-secondary px-1.5 py-0.5 text-[11px] text-muted-foreground">
             {props.item.workflowTitle}
           </span>
         )}
@@ -860,15 +1077,19 @@ const InboxQuestionMeta = (
       <InboxMetaBadges {...props} />
     </div>
     <div>
-      <h2 className="m-0 text-base font-semibold text-foreground">{props.item.title}</h2>
-      <p className="mt-1 mb-0 text-xs leading-relaxed text-muted-foreground">{props.item.prompt}</p>
+      <h2 className="m-0 text-base font-semibold tracking-[-0.01em] text-foreground">
+        {props.item.title}
+      </h2>
+      <p className="mt-1.5 mb-0 text-xs leading-relaxed text-muted-foreground">
+        {props.item.prompt}
+      </p>
     </div>
     {props.item.contextChips && props.item.contextChips.length > 0 && (
       <div className="flex flex-wrap gap-1.5">
         {props.item.contextChips.map((chip) => (
           <span
             key={chip}
-            className="rounded-md border border-border bg-background px-2 py-0.5 font-mono text-[11px] text-muted-foreground"
+            className="rounded-[5px] bg-secondary/60 px-2 py-0.5 font-mono text-[11px] text-muted-foreground tabular-nums"
           >
             {chip}
           </span>
@@ -894,7 +1115,7 @@ const InboxOptionTitleRow = ({
     )}
     <span className="text-xs font-semibold text-foreground">{option.label}</span>
     {option.recommended && (
-      <span className="inline-flex items-center gap-0.5 rounded-full bg-info/12 px-1.5 py-0.5 text-[10px] font-medium text-info">
+      <span className="inline-flex items-center gap-0.5 rounded-[5px] bg-info/12 px-1.5 py-0.5 text-[10px] leading-none font-medium text-info">
         <Sparkles className="size-2.5" aria-hidden="true" />
         {labels.recommendedTag}
       </span>
@@ -930,11 +1151,24 @@ const InboxChoiceOptionCard = ({
         <span className="text-xs leading-relaxed text-muted-foreground">{option.description}</span>
       )}
       {option.impactHint && (
-        <span className="font-mono text-[11px] text-muted-foreground">{option.impactHint}</span>
+        <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+          {option.impactHint}
+        </span>
       )}
     </span>
-    <span className="mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-full border border-border shadow-xs bg-card">
-      {selected && <Check className="size-3 text-info" aria-hidden="true" />}
+    <span
+      className={cn(
+        "mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-full transition-colors duration-(--ui-duration-fast)",
+        selected
+          ? option.tone === "approve"
+            ? "bg-success text-success-foreground"
+            : option.tone === "reject"
+              ? "bg-destructive text-destructive-foreground"
+              : "bg-signal text-signal-foreground"
+          : "bg-card shadow-[0_0_0_0.5px_var(--ui-border)]",
+      )}
+    >
+      {selected && <Check className="size-2.5" aria-hidden="true" />}
     </span>
   </button>
 );
@@ -1022,9 +1256,9 @@ const InboxFooterActions = ({
   onSkip,
   onSubmit,
 }: Pick<InboxDecisionFooterProps, "canSubmit" | "labels" | "onSkip" | "onSubmit">) => (
-  <div className="flex flex-wrap items-center justify-between gap-2">
-    <span className="font-mono text-[11px] text-muted-foreground">{labels.shortcutsHint}</span>
-    <div className="flex items-center gap-2">
+  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-border/50 pt-2">
+    <span className="font-mono text-[10.5px] text-muted-foreground">{labels.shortcutsHint}</span>
+    <div className="flex items-center gap-1.5">
       <button type="button" onClick={onSkip} className={inboxSecondaryButtonClass}>
         <SkipForward className="size-3.5" aria-hidden="true" />
         {labels.skipItem}
@@ -1047,33 +1281,40 @@ const InboxDecisionFooter = (props: InboxDecisionFooterProps) => {
   return (
     <footer
       data-slot="agent-inbox-footer"
-      className="flex shrink-0 flex-col gap-3 border-t border-border bg-background px-5 py-3.5"
+      className="shrink-0 border-t border-border/60 bg-card px-6 py-3"
     >
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor={noteId} className="text-xs font-medium text-foreground">
-          {props.labels.noteLabel}
-        </label>
-        <input
-          id={noteId}
-          type="text"
-          value={props.note}
-          placeholder={props.labels.notePlaceholder}
-          onChange={(event) => props.onNoteChange(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && props.canSubmit) {
-              event.preventDefault();
-              props.onSubmit();
-            }
-          }}
-          className="box-border h-9 w-full rounded-lg border border-border shadow-xs bg-card px-3 text-xs text-foreground placeholder:text-muted-foreground outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
-        />
+      <div className="mx-auto w-full max-w-[680px]">
+        <div className="box-border rounded-xl bg-secondary/35 p-2.5 shadow-[0_0_0_0.5px_var(--ui-border)] transition-shadow duration-(--ui-duration-fast) focus-within:shadow-[0_0_0_1px_var(--ui-ring)]">
+          <div className="flex flex-col gap-1">
+            <label
+              htmlFor={noteId}
+              className="px-0.5 text-[11px] font-medium text-muted-foreground"
+            >
+              {props.labels.noteLabel}
+            </label>
+            <input
+              id={noteId}
+              type="text"
+              value={props.note}
+              placeholder={props.labels.notePlaceholder}
+              onChange={(event) => props.onNoteChange(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && props.canSubmit) {
+                  event.preventDefault();
+                  props.onSubmit();
+                }
+              }}
+              className="box-border h-7 w-full border-0 bg-transparent px-0.5 text-xs text-foreground outline-none placeholder:text-muted-foreground"
+            />
+          </div>
+          <InboxFooterActions
+            canSubmit={props.canSubmit}
+            labels={props.labels}
+            onSkip={props.onSkip}
+            onSubmit={props.onSubmit}
+          />
+        </div>
       </div>
-      <InboxFooterActions
-        canSubmit={props.canSubmit}
-        labels={props.labels}
-        onSkip={props.onSkip}
-        onSubmit={props.onSubmit}
-      />
     </footer>
   );
 };
@@ -1094,10 +1335,10 @@ const ClearedDecisionRow = ({
   decision?: AgentInboxDecisionSubmission;
   labels: AgentInboxScreenLabels;
 }) => (
-  <li className="flex flex-col gap-1 rounded-lg border border-border bg-card px-3 py-2">
+  <li className="flex flex-col gap-1 border-b border-border/50 px-3.5 py-2.5 last:border-b-0">
     <div className="flex items-center justify-between gap-2">
       <span className="truncate text-xs font-medium text-foreground">{item.title}</span>
-      <span className="shrink-0 rounded-full bg-success/12 px-2 py-0.5 text-[11px] font-medium text-success">
+      <span className="shrink-0 rounded-[5px] bg-success/12 px-1.5 py-0.5 text-[11px] leading-none font-medium text-success">
         {decision?.selectionLabel ?? labels.submittedTag}
       </span>
     </div>
@@ -1113,20 +1354,20 @@ const ClearedDecisionRow = ({
 const InboxClearedPanel = ({ items, submissions, labels, onReset }: InboxClearedPanelProps) => (
   <section
     data-slot="agent-inbox-cleared"
-    className="mx-auto flex w-full max-w-2xl flex-col items-center gap-4 px-5 py-8 text-center"
+    className="mx-auto flex w-full max-w-[680px] flex-col items-center gap-4 px-6 py-10 text-center"
   >
-    <span className="inline-flex size-12 items-center justify-center rounded-2xl bg-success/12 text-success">
-      <CheckCircle2 className="size-6" aria-hidden="true" />
+    <span className="inline-flex size-11 items-center justify-center rounded-xl bg-success/12 text-success">
+      <CheckCircle2 className="size-5" aria-hidden="true" />
     </span>
     <div className="flex flex-col gap-1">
       <h2 className="m-0 text-base font-semibold text-foreground">{labels.clearedTitle}</h2>
       <p className="m-0 text-xs text-muted-foreground">{labels.clearedDescription}</p>
     </div>
-    <div className="w-full rounded-xl border border-border bg-background p-3.5 text-left">
-      <div className="mb-2 text-xs font-semibold text-foreground">
+    <div className="w-full overflow-hidden rounded-xl bg-card text-left shadow-[0_0_0_0.5px_var(--ui-border)]">
+      <div className="border-b border-border/60 px-3.5 py-2 text-xs font-semibold text-foreground">
         {labels.clearedSummaryHeading}
       </div>
-      <ul className="m-0 flex list-none flex-col gap-2 p-0">
+      <ul className="m-0 flex list-none flex-col p-0">
         {items.map((item) => (
           <ClearedDecisionRow
             key={item.id}
@@ -1394,7 +1635,7 @@ const InboxMainPane = ({
       />
     ) : (
       state.currentItem && (
-        <div className="mx-auto w-full max-w-3xl px-5 py-5">
+        <div className="mx-auto w-full max-w-[680px] px-6 py-6">
           <InboxQuestionBody
             item={state.currentItem}
             selectionId={state.selectionId}
@@ -1409,17 +1650,30 @@ const InboxMainPane = ({
   </section>
 );
 
-const InboxWorkspace = ({
-  uid,
-  state,
-  actions,
-  formatValue,
-}: {
+interface InboxWorkspaceProps {
   uid: string;
   state: InboxScreenState;
   actions: InboxScreenActions;
   formatValue?: (value: number) => string;
-}) => (
+}
+
+const InboxRightColumn = ({ uid, state, actions }: Omit<InboxWorkspaceProps, "formatValue">) => (
+  <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-card">
+    <InboxMainPane uid={uid} state={state} actions={actions} />
+    {!state.cleared && state.currentItem && (
+      <InboxDecisionFooter
+        note={state.note}
+        canSubmit={Boolean(state.selectionId)}
+        labels={state.labels}
+        onNoteChange={actions.changeNote}
+        onSkip={actions.skipCurrent}
+        onSubmit={actions.submitCurrent}
+      />
+    )}
+  </div>
+);
+
+const InboxWorkspace = ({ uid, state, actions, formatValue }: InboxWorkspaceProps) => (
   <>
     <InboxHeaderBar
       navLabel={`${state.labels.queueNavLabel} (${uid})`}
@@ -1437,17 +1691,19 @@ const InboxWorkspace = ({
       onPrevious={() => actions.selectIndex(state.activeIndex - 1)}
       onNext={() => actions.selectIndex(state.activeIndex + 1)}
     />
-    <InboxMainPane uid={uid} state={state} actions={actions} />
-    {!state.cleared && state.currentItem && (
-      <InboxDecisionFooter
-        note={state.note}
-        canSubmit={Boolean(state.selectionId)}
+    <div className="flex min-h-0 flex-1 overflow-hidden">
+      <InboxTodoSidebar
+        items={state.model.items}
+        activeIndex={state.activeIndex}
+        submissions={state.submissions}
+        skippedIds={state.skippedIds}
+        cleared={state.cleared}
         labels={state.labels}
-        onNoteChange={actions.changeNote}
-        onSkip={actions.skipCurrent}
-        onSubmit={actions.submitCurrent}
+        formatValue={formatValue}
+        onSelectIndex={actions.selectIndex}
       />
-    )}
+      <InboxRightColumn uid={uid} state={state} actions={actions} />
+    </div>
   </>
 );
 
@@ -1502,7 +1758,7 @@ export const AgentInboxScreen = <TSource = AgentInboxScreenData,>(
         emptyState={props.emptyState}
         errorState={props.errorState}
         labels={state.labels}
-        className="min-h-full flex-1"
+        className="flex min-h-0 flex-1 flex-col"
       >
         <InboxWorkspace uid={uid} state={state} actions={actions} formatValue={props.formatValue} />
       </DataState>

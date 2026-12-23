@@ -1,4 +1,4 @@
-import type { FolderDetailScreenData } from "@matt-ui/ui";
+import type { FolderDetailScreenData } from "@matt-ui/screens";
 import { APP_SHELL_SAMPLE_DATA } from "../app-shell-inset/data";
 
 export const FOLDER_DETAIL_SHELL_DATA = APP_SHELL_SAMPLE_DATA;

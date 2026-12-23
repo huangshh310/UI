@@ -1,6 +1,6 @@
 "use client";
 
-import { AgentSchedulesScreen, type AgentSchedulesScreenData } from "@matt-ui/ui";
+import { AgentSchedulesScreen, type AgentSchedulesScreenData } from "@matt-ui/screens";
 import { RAW_CRON_REGISTRY_PAYLOAD, type RawCronRegistryPayload } from "./data";
 
 const adaptCronRegistry = (raw: RawCronRegistryPayload): AgentSchedulesScreenData => ({

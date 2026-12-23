@@ -3,7 +3,7 @@
 
 /**
  * AiChatConnectionScreen：对话式连接故障诊断与修复页。
- * 左侧呈现诊断对话与自动修复说明，右侧呈现逐步检查清单，底部保存按钮受全项通过门禁约束。
+ * 左侧窄对话栏呈现根因说明与修复确认卡，右侧居中展示连接参数、统一检查清单与保存门禁。
  */
 
 import {
@@ -23,18 +23,26 @@ import {
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
 import {
-  AlertCircle,
+  AlertTriangle,
+  ArrowUp,
+  Check,
   CheckCircle2,
+  ChevronDown,
   Clock,
+  Globe,
+  KeyRound,
+  LayoutGrid,
+  Mic,
+  Minus,
   PlugZap,
+  Plus,
   RefreshCw,
   Save,
-  SendHorizontal,
   ShieldAlert,
   ShieldCheck,
-  Sparkles,
+  SquarePen,
+  Terminal,
   Wrench,
-  XCircle,
 } from "lucide-react";
 import {
   type ComponentProps,
@@ -51,8 +59,8 @@ export const aiChatConnectionRootVariants = cva(
   {
     variants: {
       embedded: {
-        false: "h-[680px] min-h-[540px] rounded-2xl border border-border shadow-xs",
-        true: "h-full min-h-[540px]",
+        false: "h-[740px] min-h-[580px] rounded-2xl border border-border shadow-xs",
+        true: "h-full min-h-0",
       },
     },
     defaultVariants: { embedded: false },
@@ -60,15 +68,15 @@ export const aiChatConnectionRootVariants = cva(
 );
 
 export const aiChatConnectionStatusVariants = cva(
-  "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium",
+  "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-medium leading-none",
   {
     variants: {
       tone: {
         passed: "bg-success/12 text-success",
-        failed: "bg-destructive/12 text-destructive",
-        warning: "bg-warning/14 text-warning",
-        pending: "bg-muted text-muted-foreground",
-        running: "bg-secondary text-foreground",
+        failed: "bg-warning/16 text-warning",
+        warning: "bg-warning/16 text-warning",
+        pending: "bg-secondary text-muted-foreground",
+        running: "bg-signal/12 text-signal",
       },
     },
     defaultVariants: { tone: "pending" },
@@ -76,15 +84,15 @@ export const aiChatConnectionStatusVariants = cva(
 );
 
 export const connectionStepIndexVariants = cva(
-  "inline-flex size-6 shrink-0 items-center justify-center rounded-full font-mono text-xs font-semibold",
+  "inline-flex size-6 shrink-0 items-center justify-center rounded-md",
   {
     variants: {
       tone: {
         passed: "bg-success/12 text-success",
-        failed: "bg-destructive/12 text-destructive",
-        warning: "bg-warning/14 text-warning",
-        pending: "bg-muted text-muted-foreground",
-        running: "bg-secondary text-foreground",
+        failed: "bg-warning/16 text-warning",
+        warning: "bg-warning/16 text-warning",
+        pending: "bg-secondary text-muted-foreground",
+        running: "bg-signal/12 text-signal",
       },
     },
     defaultVariants: { tone: "pending" },
@@ -92,16 +100,19 @@ export const connectionStepIndexVariants = cva(
 );
 
 export const connectionPrimaryButtonClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3.5 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-2.5 text-[11.5px] font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground";
 
 export const connectionSecondaryButtonClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-card px-2.5 text-[11.5px] font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/70 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground";
 
 export const connectionCompactButtonClass =
-  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-border bg-secondary px-2.5 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground";
+  "box-border inline-flex h-6 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-md border-0 bg-card px-2 text-[11px] font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/75 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground";
 
 export const connectionChipButtonClass =
-  "box-border inline-flex cursor-pointer appearance-none items-center rounded-full border border-border bg-card px-2.5 py-1 text-[11px] font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex cursor-pointer appearance-none items-center rounded-lg border-0 bg-card px-2 py-1 text-[11px] font-medium text-muted-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/70 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+
+export const connectionComposerCardClass =
+  "rounded-2xl bg-card px-3 pt-2.5 pb-2 shadow-[0_0_0_0.5px_var(--ui-border),0_1px_3px_rgba(0,0,0,0.03)] transition-shadow duration-(--ui-duration-fast) focus-within:shadow-[0_0_0_1px_var(--ui-ring),0_2px_8px_rgba(0,0,0,0.04)]";
 
 export const connectionScrollAreaClass =
   "min-h-0 flex-1 overflow-y-auto outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
@@ -365,17 +376,6 @@ const deriveConnectionState = (
   };
 };
 
-const getConnectionStatusLabel = (
-  status: AiConnectionCheckStatus,
-  labels: AiChatConnectionLabels,
-): string => {
-  if (status === "passed") return labels.statusPassed;
-  if (status === "failed") return labels.statusFailed;
-  if (status === "warning") return labels.statusWarning;
-  if (status === "running") return labels.statusRunning;
-  return labels.statusPending;
-};
-
 const collectChatReferencedRepairIds = (
   messages: AiChatConnectionData["messages"],
 ): ReadonlySet<string> => {
@@ -440,8 +440,6 @@ const stripConnectionScreenProps = (
 };
 interface ConnectionChatPaneProps {
   regionLabel: string;
-  diagnosisSummary?: string;
-  lastCheckedAt?: string;
   messages: readonly AiConnectionChatMessage[];
   derived: ConnectionDerivedState;
   quickPrompts: readonly string[];
@@ -451,344 +449,245 @@ interface ConnectionChatPaneProps {
   onSendMessage: (content: string) => void;
 }
 
-interface ConnectionRepairCardProps {
+const ConnectionRepairCard = (p: {
   repair: AiConnectionRepairAction;
   applied: boolean;
   labels: AiChatConnectionLabels;
   onApply: (repairId: string) => void;
-}
-
-const ConnectionRepairCard = ({ repair, applied, labels, onApply }: ConnectionRepairCardProps) => (
+}) => (
   <div
     data-slot="connection-repair-card"
-    data-repair-id={repair.id}
-    data-applied={applied ? "true" : "false"}
-    className="mt-2.5 flex flex-col gap-2 rounded-xl border border-border bg-background p-3"
+    data-repair-id={p.repair.id}
+    data-applied={p.applied ? "true" : "false"}
+    className="mt-2.5 flex flex-col gap-2 rounded-xl bg-card p-3 shadow-[0_0_0_0.5px_var(--ui-border),0_1px_3px_rgba(0,0,0,0.03)]"
   >
     <div className="flex items-start justify-between gap-2">
       <div className="min-w-0">
-        <p className="m-0 text-xs font-semibold text-foreground">{repair.title}</p>
-        <p className="m-0 mt-0.5 text-xs text-muted-foreground">{repair.description}</p>
+        <p className="m-0 text-[12px] font-semibold text-foreground">{p.repair.title}</p>
+        <p className="m-0 mt-0.5 text-[11.5px] leading-relaxed text-muted-foreground">
+          {p.repair.description}
+        </p>
       </div>
-      {applied && (
+      {p.applied && (
         <span className={aiChatConnectionStatusVariants({ tone: "passed" })}>
           <CheckCircle2 className="size-3" aria-hidden="true" />
-          {labels.repairApplied}
+          {p.labels.repairApplied}
         </span>
       )}
     </div>
-    {repair.commandHint && (
-      <pre className="m-0 overflow-x-auto rounded-lg border border-border bg-muted px-2.5 py-1.5 font-mono text-[11px] text-foreground">
-        {repair.commandHint}
+    {p.repair.commandHint && (
+      <pre className="m-0 overflow-x-auto rounded-lg bg-secondary/70 px-2.5 py-1.5 font-mono text-[10.5px] text-foreground">
+        {p.repair.commandHint}
       </pre>
     )}
-    <div className="flex items-center justify-end">
+    <div className="flex items-center gap-1.5 pt-0.5">
       <button
         type="button"
-        disabled={applied}
-        aria-label={`${labels.applyRepair}：${repair.title}`}
-        onClick={() => onApply(repair.id)}
-        className={connectionCompactButtonClass}
+        disabled={p.applied}
+        aria-label={`${p.labels.applyRepair}：${p.repair.title}`}
+        onClick={() => p.onApply(p.repair.id)}
+        className={connectionPrimaryButtonClass}
       >
-        {applied ? (
+        {p.applied ? (
           <CheckCircle2 className="size-3.5 text-success" aria-hidden="true" />
         ) : (
           <Wrench className="size-3.5" aria-hidden="true" />
         )}
-        {applied ? labels.repairApplied : labels.applyRepair}
+        {p.applied ? p.labels.repairApplied : p.labels.applyRepair}
       </button>
     </div>
   </div>
 );
 
-interface ConnectionChatBubbleProps {
+const ConnectionChatBubble = (p: {
   message: AiConnectionChatMessage;
   repair?: AiConnectionRepairAction;
   repairApplied: boolean;
   labels: AiChatConnectionLabels;
   onApplyRepair: (repairId: string) => void;
-}
-
-const ConnectionChatBubble = ({
-  message,
-  repair,
-  repairApplied,
-  labels,
-  onApplyRepair,
-}: ConnectionChatBubbleProps) => {
-  const isUser = message.role === "user";
-  const author = message.author ?? (isUser ? labels.userAuthor : labels.assistantAuthor);
-
+}) => {
+  if (p.message.role === "user") {
+    return (
+      <article data-slot="connection-chat-message" data-role="user" className="flex justify-end">
+        <div className="max-w-[88%] rounded-2xl bg-secondary px-3 py-2 text-[12.5px] leading-relaxed text-foreground">
+          <p className="m-0">{p.message.content}</p>
+        </div>
+      </article>
+    );
+  }
   return (
-    <article
-      data-slot="connection-chat-message"
-      data-role={message.role}
-      className={cn("rounded-xl border border-border p-3", isUser ? "bg-secondary" : "bg-card")}
-    >
-      <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
-        <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
-          {!isUser && <Sparkles className="size-3.5 text-info" aria-hidden="true" />}
-          {author}
-        </span>
-        {message.timestamp && <span>{message.timestamp}</span>}
-      </div>
-      <p className="m-0 text-[13px] leading-relaxed text-foreground">{message.content}</p>
-      {repair && (
+    <article data-slot="connection-chat-message" data-role="assistant" className="space-y-1">
+      <p className="m-0 text-[12.5px] leading-[1.6] text-foreground">{p.message.content}</p>
+      {p.repair && (
         <ConnectionRepairCard
-          repair={repair}
-          applied={repairApplied}
-          labels={labels}
-          onApply={onApplyRepair}
+          repair={p.repair}
+          applied={p.repairApplied}
+          labels={p.labels}
+          onApply={p.onApplyRepair}
         />
       )}
     </article>
   );
 };
 
-const ConnectionQuickPromptRow = ({
-  prompts,
-  onPick,
-}: {
-  prompts: readonly string[];
-  onPick: (prompt: string) => void;
-}) => {
-  if (prompts.length === 0) return null;
-  return (
-    <div className="mb-2 flex flex-wrap gap-1.5">
-      {prompts.map((prompt) => (
-        <button
-          key={prompt}
-          type="button"
-          onClick={() => onPick(prompt)}
-          className={connectionChipButtonClass}
-        >
-          {prompt}
-        </button>
-      ))}
+const ComposerToolbar = (p: { disabled: boolean; submitLabel: string }) => (
+  <div className="mt-1.5 flex items-center justify-between gap-1.5">
+    <div className="flex items-center gap-1 text-muted-foreground" aria-hidden="true">
+      <Plus className="mx-1 size-3.5" />
+      <ShieldCheck className="mx-1 size-3.5" />
     </div>
-  );
-};
+    <div className="flex items-center gap-1.5">
+      <span className="inline-flex items-center gap-0.5 text-[11px] text-muted-foreground">
+        <span>Auto</span>
+        <ChevronDown className="size-3" aria-hidden="true" />
+      </span>
+      <Mic className="mx-0.5 size-3.5 text-muted-foreground" aria-hidden="true" />
+      <button
+        type="submit"
+        disabled={p.disabled}
+        aria-label={p.submitLabel}
+        className={connectionPrimaryButtonClass}
+      >
+        <ArrowUp className="size-3.5" aria-hidden="true" />
+      </button>
+    </div>
+  </div>
+);
 
-interface ConnectionComposerProps {
+const ConnectionComposer = (p: {
   quickPrompts: readonly string[];
   placeholder: string;
   labels: AiChatConnectionLabels;
   onSendMessage: (content: string) => void;
-}
-
-const ConnectionComposer = ({
-  quickPrompts,
-  placeholder,
-  labels,
-  onSendMessage,
-}: ConnectionComposerProps) => {
+}) => {
   const [draft, setDraft] = useState("");
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const text = draft.trim();
     if (!text) return;
-    onSendMessage(text);
+    p.onSendMessage(text);
     setDraft("");
   };
 
   return (
-    <div className="shrink-0 border-t border-border bg-background p-3">
-      <ConnectionQuickPromptRow prompts={quickPrompts} onPick={onSendMessage} />
-      <form onSubmit={handleSubmit} className="flex items-center gap-2">
+    <div className="shrink-0 bg-card px-3 pb-3">
+      {p.quickPrompts.length > 0 && (
+        <div className="mb-2 flex flex-wrap gap-1.5">
+          {p.quickPrompts.map((prompt) => (
+            <button
+              key={prompt}
+              type="button"
+              onClick={() => p.onSendMessage(prompt)}
+              className={connectionChipButtonClass}
+            >
+              {prompt}
+            </button>
+          ))}
+        </div>
+      )}
+      <form onSubmit={handleSubmit} className={connectionComposerCardClass}>
         <input
           type="text"
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
-          placeholder={placeholder}
-          aria-label={labels.composerLabel}
-          className="box-border h-9 min-w-0 flex-1 rounded-lg border border-border shadow-xs bg-card px-3 text-xs text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
+          placeholder={p.placeholder}
+          aria-label={p.labels.composerLabel}
+          className="box-border w-full min-w-0 border-0 bg-transparent py-1 text-[12.5px] text-foreground outline-none placeholder:text-muted-foreground"
         />
-        <button
-          type="submit"
-          disabled={!draft.trim()}
-          aria-label={labels.sendAction}
-          className="box-border inline-flex size-9 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-primary p-0 text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
-        >
-          <SendHorizontal className="size-4" aria-hidden="true" />
-        </button>
+        <ComposerToolbar disabled={!draft.trim()} submitLabel={p.labels.sendAction} />
       </form>
     </div>
   );
 };
 
-const ConnectionDiagnosisBanner = ({
-  summary,
-  lastCheckedAt,
-  labels,
-}: {
-  summary?: string;
-  lastCheckedAt?: string;
-  labels: AiChatConnectionLabels;
-}) => {
-  if (!summary && !lastCheckedAt) return null;
-  return (
-    <div className="border-b border-border bg-card px-4 py-2.5">
-      {summary && <p className="m-0 text-xs font-medium text-foreground">{summary}</p>}
-      {lastCheckedAt && (
-        <p className="m-0 mt-0.5 text-[11px] text-muted-foreground">
-          {labels.lastCheckedPrefix(lastCheckedAt)}
-        </p>
-      )}
-    </div>
-  );
-};
-
-const ConnectionChatPane = ({
-  regionLabel,
-  diagnosisSummary,
-  lastCheckedAt,
-  messages,
-  derived,
-  quickPrompts,
-  composerPlaceholder,
-  labels,
-  onApplyRepair,
-  onSendMessage,
-}: ConnectionChatPaneProps) => (
+const ConnectionChatPane = (p: ConnectionChatPaneProps) => (
   <section
-    aria-label={regionLabel}
+    aria-label={p.regionLabel}
     data-slot="connection-chat-pane"
-    className="flex min-h-0 flex-col border-b border-border bg-background @[820px]:border-r @[820px]:border-b-0"
+    className="flex min-h-0 flex-col border-b border-border/70 bg-card @[820px]:border-r @[820px]:border-b-0"
   >
-    <ConnectionDiagnosisBanner
-      summary={diagnosisSummary}
-      lastCheckedAt={lastCheckedAt}
-      labels={labels}
-    />
+    <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border/60 px-3.5">
+      <div className="flex items-center gap-1.5 text-[12.5px] font-medium text-foreground">
+        <LayoutGrid className="size-3.5 text-signal" aria-hidden="true" />
+        <span>{p.labels.assistantAuthor}</span>
+      </div>
+      <div className="flex items-center gap-2 text-muted-foreground" aria-hidden="true">
+        <Clock className="size-3.5" />
+        <SquarePen className="size-3.5" />
+      </div>
+    </div>
     <div
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
-      className={cn(connectionScrollAreaClass, "space-y-2.5 p-3")}
+      className={cn(connectionScrollAreaClass, "space-y-3 p-3.5")}
     >
-      {messages.map((message) => {
+      {p.messages.map((message) => {
         const repairId = message.repairId ?? message.repair?.id;
-        const repair = repairId ? (derived.repairById.get(repairId) ?? message.repair) : undefined;
+        const repair = repairId
+          ? (p.derived.repairById.get(repairId) ?? message.repair)
+          : undefined;
         return (
           <ConnectionChatBubble
             key={message.id}
             message={message}
             repair={repair}
-            repairApplied={repair ? derived.appliedRepairSet.has(repair.id) : false}
-            labels={labels}
-            onApplyRepair={onApplyRepair}
+            repairApplied={repair ? p.derived.appliedRepairSet.has(repair.id) : false}
+            labels={p.labels}
+            onApplyRepair={p.onApplyRepair}
           />
         );
       })}
     </div>
     <ConnectionComposer
-      quickPrompts={quickPrompts}
-      placeholder={composerPlaceholder ?? labels.composerPlaceholder}
-      labels={labels}
-      onSendMessage={onSendMessage}
+      quickPrompts={p.quickPrompts}
+      placeholder={p.composerPlaceholder ?? p.labels.composerPlaceholder}
+      labels={p.labels}
+      onSendMessage={p.onSendMessage}
     />
   </section>
 );
-const CheckStatusIcon = ({ status }: { status: AiConnectionCheckStatus }) => {
-  if (status === "passed")
-    return <CheckCircle2 className="size-3.5 text-success" aria-hidden="true" />;
-  if (status === "failed")
-    return <XCircle className="size-3.5 text-destructive" aria-hidden="true" />;
-  if (status === "warning")
-    return <AlertCircle className="size-3.5 text-warning" aria-hidden="true" />;
-  return <Clock className="size-3.5 text-muted-foreground" aria-hidden="true" />;
+const CheckStatusGlyph = ({ status }: { status: AiConnectionCheckStatus }) => {
+  if (status === "passed") return <Check className="size-3.5" aria-hidden="true" />;
+  if (status === "failed" || status === "warning") {
+    return <AlertTriangle className="size-3.5" aria-hidden="true" />;
+  }
+  return <Minus className="size-3.5" aria-hidden="true" />;
 };
 
-interface CheckCardActionsProps {
+const CheckRowActions = (p: {
   check: ResolvedConnectionCheck;
   inlineRepairs: readonly AiConnectionRepairAction[];
   appliedRepairSet: ReadonlySet<string>;
   labels: AiChatConnectionLabels;
   onApplyRepair: (repairId: string) => void;
   onRetestCheck: (checkId: string) => void;
-}
-
-const CheckCardActions = ({
-  check,
-  inlineRepairs,
-  appliedRepairSet,
-  labels,
-  onApplyRepair,
-  onRetestCheck,
-}: CheckCardActionsProps) => (
-  <div className="mt-2.5 flex flex-wrap items-center justify-end gap-2">
-    {inlineRepairs.map((repair) => {
-      const applied = appliedRepairSet.has(repair.id);
+}) => (
+  <div className="flex shrink-0 items-center gap-1.5">
+    {p.inlineRepairs.map((repair) => {
+      const applied = p.appliedRepairSet.has(repair.id);
       return (
         <button
           key={repair.id}
           type="button"
           disabled={applied}
-          aria-label={`${labels.applyRepair}：${repair.title}`}
-          onClick={() => onApplyRepair(repair.id)}
+          aria-label={`${p.labels.applyRepair}：${repair.title}`}
+          onClick={() => p.onApplyRepair(repair.id)}
           className={connectionCompactButtonClass}
         >
-          <Wrench className="size-3.5" aria-hidden="true" />
-          {applied ? labels.repairApplied : labels.applyRepair}
+          <Wrench className="size-3" aria-hidden="true" />
+          {applied ? p.labels.repairApplied : p.labels.applyRepair}
         </button>
       );
     })}
     <button
       type="button"
-      aria-label={`${labels.retestCheck}：${check.title}`}
-      onClick={() => onRetestCheck(check.id)}
+      aria-label={`${p.labels.retestCheck}：${p.check.title}`}
+      onClick={() => p.onRetestCheck(p.check.id)}
       className={connectionCompactButtonClass}
     >
-      <RefreshCw className="size-3.5" aria-hidden="true" />
-      {labels.retestCheck}
+      <RefreshCw className="size-3" aria-hidden="true" />
+      {p.labels.retestCheck}
     </button>
-  </div>
-);
-
-interface ConnectionCheckHeaderProps {
-  check: ResolvedConnectionCheck;
-  selected: boolean;
-  labels: AiChatConnectionLabels;
-  formatValue?: (value: number) => string;
-  onSelectCheck: (checkId: string) => void;
-}
-
-const ConnectionCheckHeader = ({
-  check,
-  selected,
-  labels,
-  formatValue,
-  onSelectCheck,
-}: ConnectionCheckHeaderProps) => (
-  <div className="flex items-start justify-between gap-2">
-    <button
-      type="button"
-      aria-pressed={selected}
-      onClick={() => onSelectCheck(check.id)}
-      className="box-border flex min-w-0 flex-1 cursor-pointer appearance-none items-start gap-2.5 border-0 bg-transparent p-0 text-left outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
-    >
-      <span className={connectionStepIndexVariants({ tone: check.effectiveStatus })}>
-        {formatConnectionNumber(check.stepNumber, formatValue)}
-      </span>
-      <span className="min-w-0">
-        <span className="block truncate text-[13px] font-semibold text-foreground">
-          {check.title}
-        </span>
-        {check.description && (
-          <span className="mt-0.5 block text-xs text-muted-foreground">{check.description}</span>
-        )}
-      </span>
-    </button>
-    <div className="flex shrink-0 items-center gap-1.5">
-      {check.latencyMs !== undefined && (
-        <span className="font-mono text-[11px] text-muted-foreground">
-          {labels.latencyUnit(formatConnectionNumber(check.latencyMs, formatValue))}
-        </span>
-      )}
-      <span className={aiChatConnectionStatusVariants({ tone: check.effectiveStatus })}>
-        <CheckStatusIcon status={check.effectiveStatus} />
-        {getConnectionStatusLabel(check.effectiveStatus, labels)}
-      </span>
-    </div>
   </div>
 );
 
@@ -804,58 +703,85 @@ interface ConnectionCheckCardProps {
   onRetestCheck: (checkId: string) => void;
 }
 
-const ConnectionCheckCard = ({
-  check,
-  selected,
-  inlineRepairs,
-  appliedRepairSet,
-  labels,
-  formatValue,
-  onSelectCheck,
-  onApplyRepair,
-  onRetestCheck,
-}: ConnectionCheckCardProps) => (
-  <li
-    data-slot="connection-check-item"
-    data-check-id={check.id}
-    data-status={check.effectiveStatus}
-    className={cn(
-      "rounded-xl border bg-card p-3 transition-colors duration-(--ui-duration-fast)",
-      selected ? "border-ring/50 bg-secondary/45" : "border-border",
-    )}
-  >
-    <ConnectionCheckHeader
-      check={check}
-      selected={selected}
-      labels={labels}
-      formatValue={formatValue}
-      onSelectCheck={onSelectCheck}
-    />
-    {check.detail && (
-      <p
-        className={cn(
-          "m-0 mt-2 rounded-lg border border-border bg-background px-2.5 py-1.5 font-mono text-[11px]",
-          check.effectiveStatus === "failed" ? "text-destructive" : "text-muted-foreground",
+const CheckRowLead = (p: {
+  check: ResolvedConnectionCheck;
+  selected: boolean;
+  subtitle?: string;
+  onSelectCheck: (checkId: string) => void;
+}) => {
+  const isError = p.check.effectiveStatus === "failed";
+  return (
+    <button
+      type="button"
+      aria-pressed={p.selected}
+      onClick={() => p.onSelectCheck(p.check.id)}
+      className="box-border flex min-w-0 flex-1 cursor-pointer appearance-none items-start gap-2.5 border-0 bg-transparent p-0 text-left outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
+    >
+      <span className={connectionStepIndexVariants({ tone: p.check.effectiveStatus })}>
+        <CheckStatusGlyph status={p.check.effectiveStatus} />
+      </span>
+      <span className="min-w-0">
+        <span className="block truncate text-[12.5px] font-medium text-foreground">
+          {p.check.title}
+        </span>
+        {p.subtitle && (
+          <span
+            className={cn(
+              "mt-0.5 block truncate text-[11px]",
+              isError || p.check.needsRetest ? "text-warning" : "text-muted-foreground",
+              p.check.needsRetest && "font-medium",
+            )}
+          >
+            {p.subtitle}
+          </span>
         )}
-      >
-        {check.detail}
-      </p>
-    )}
-    {check.needsRetest && (
-      <p className="m-0 mt-2 text-xs font-medium text-warning">{labels.retestRequiredHint}</p>
-    )}
-    <CheckCardActions
-      check={check}
-      inlineRepairs={inlineRepairs}
-      appliedRepairSet={appliedRepairSet}
-      labels={labels}
-      onApplyRepair={onApplyRepair}
-      onRetestCheck={onRetestCheck}
-    />
-  </li>
-);
+      </span>
+    </button>
+  );
+};
+
+const ConnectionCheckCard = (p: ConnectionCheckCardProps) => {
+  const subtitle = p.check.needsRetest
+    ? p.labels.retestRequiredHint
+    : (p.check.detail ?? p.check.description);
+
+  return (
+    <li
+      data-slot="connection-check-item"
+      data-check-id={p.check.id}
+      data-status={p.check.effectiveStatus}
+      className={cn(
+        "flex items-center justify-between gap-3 px-3.5 py-2.5 transition-colors duration-(--ui-duration-fast)",
+        p.selected ? "bg-secondary/45" : "bg-transparent hover:bg-secondary/25",
+      )}
+    >
+      <CheckRowLead
+        check={p.check}
+        selected={p.selected}
+        subtitle={subtitle}
+        onSelectCheck={p.onSelectCheck}
+      />
+      <div className="flex shrink-0 items-center gap-2">
+        {p.check.latencyMs !== undefined && (
+          <span className="hidden font-mono text-[11px] text-muted-foreground tabular-nums @[520px]:inline">
+            {p.labels.latencyUnit(formatConnectionNumber(p.check.latencyMs, p.formatValue))}
+          </span>
+        )}
+        <CheckRowActions
+          check={p.check}
+          inlineRepairs={p.inlineRepairs}
+          appliedRepairSet={p.appliedRepairSet}
+          labels={p.labels}
+          onApplyRepair={p.onApplyRepair}
+          onRetestCheck={p.onRetestCheck}
+        />
+      </div>
+    </li>
+  );
+};
 interface ConnectionChecksPaneProps {
   regionLabel: string;
+  model: AiChatConnectionData;
   derived: ConnectionDerivedState;
   chatReferencedRepairIds: ReadonlySet<string>;
   selectedCheckId: string;
@@ -863,6 +789,7 @@ interface ConnectionChecksPaneProps {
   formatValue?: (value: number) => string;
   onSelectCheck: (checkId: string) => void;
   onRetestCheck: (checkId: string) => void;
+  onRetestAll: () => void;
   onApplyRepair: (repairId: string) => void;
   onSaveConnection: () => void;
 }
@@ -880,183 +807,203 @@ const resolveGateNotice = (
   return labels.gateBlockedNotice(formatConnectionNumber(derived.remainingCount, formatValue));
 };
 
-interface ConnectionSaveGateFooterProps {
+const ConnectorIdentityHeader = (p: {
+  model: AiChatConnectionData;
   derived: ConnectionDerivedState;
   labels: AiChatConnectionLabels;
   formatValue?: (value: number) => string;
-  onSaveConnection: () => void;
-}
-
-const ConnectionSaveGateFooter = ({
-  derived,
-  labels,
-  formatValue,
-  onSaveConnection,
-}: ConnectionSaveGateFooterProps) => (
-  <footer
-    data-slot="connection-save-footer"
-    data-pending-count={derived.remainingCount}
-    className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border bg-background px-4 py-3"
-  >
-    <div className="flex min-w-0 items-center gap-2 text-xs">
-      {derived.canSave ? (
-        <ShieldCheck className="size-4 shrink-0 text-success" aria-hidden="true" />
-      ) : (
-        <ShieldAlert className="size-4 shrink-0 text-warning" aria-hidden="true" />
-      )}
-      <p className={cn("m-0 font-medium", derived.canSave ? "text-success" : "text-foreground")}>
-        {resolveGateNotice(derived, labels, formatValue)}
-      </p>
-    </div>
-    <button
-      type="button"
-      disabled={!derived.canSave || derived.isSaved}
-      onClick={onSaveConnection}
-      className={connectionPrimaryButtonClass}
-    >
-      <Save className="size-3.5" aria-hidden="true" />
-      {derived.isSaved ? labels.connectionSaved : labels.saveConnection}
-    </button>
-  </footer>
-);
-
-const ConnectionChecklistHeader = ({
-  derived,
-  labels,
-  formatValue,
-}: Pick<ConnectionChecksPaneProps, "derived" | "labels" | "formatValue">) => {
-  const passedText = formatConnectionNumber(derived.passedCount, formatValue);
-  const totalText = formatConnectionNumber(derived.checks.length, formatValue);
+}) => {
+  const remainingText = formatConnectionNumber(p.derived.remainingCount, p.formatValue);
+  const subtitleParts = [
+    p.model.connectorType,
+    p.model.lastCheckedAt ? p.labels.lastCheckedPrefix(p.model.lastCheckedAt) : undefined,
+  ].filter(Boolean);
 
   return (
-    <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-4 py-2.5">
-      <h2 className="m-0 text-xs font-semibold text-foreground">{labels.checklistTitle}</h2>
+    <header data-slot="connection-header" className="flex items-center justify-between gap-3">
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-card text-foreground shadow-[0_0_0_0.5px_var(--ui-border),0_1px_2px_rgba(0,0,0,0.03)]">
+          <PlugZap className="size-4" aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+          <h2 className="m-0 truncate text-[14px] font-semibold text-foreground">
+            {p.model.connectionName}
+          </h2>
+          {subtitleParts.length > 0 && (
+            <p className="m-0 mt-0.5 truncate text-[11.5px] text-muted-foreground">
+              {subtitleParts.join(" · ")}
+            </p>
+          )}
+        </div>
+      </div>
       <span
         className={aiChatConnectionStatusVariants({
-          tone: derived.canSave ? "passed" : "warning",
+          tone: p.derived.canSave ? "passed" : "failed",
         })}
       >
-        {labels.checklistSummary(passedText, totalText)}
+        {!p.derived.canSave && <AlertTriangle className="size-3" aria-hidden="true" />}
+        {p.derived.canSave ? p.labels.readyBadge : p.labels.pendingCountBadge(remainingText)}
       </span>
+    </header>
+  );
+};
+
+const buildSettingRows = (model: AiChatConnectionData) => [
+  ...(model.connectorType
+    ? [{ icon: KeyRound, label: "认证方式", value: model.connectorType, mono: false }]
+    : []),
+  ...(model.endpoint
+    ? [{ icon: Globe, label: "接入端点", value: model.endpoint, mono: true }]
+    : []),
+  ...(model.diagnosisSummary
+    ? [{ icon: Terminal, label: "诊断说明", value: model.diagnosisSummary, mono: false }]
+    : []),
+];
+
+const ConnectorSettingsCard = ({ model }: { model: AiChatConnectionData }) => {
+  const rows = buildSettingRows(model);
+  if (rows.length === 0) return null;
+  return (
+    <div className="space-y-2">
+      <p className="m-0 text-[11.5px] font-medium text-muted-foreground">连接参数</p>
+      <dl className="m-0 divide-y divide-border/60 rounded-xl bg-secondary/55">
+        {rows.map(({ icon: Icon, label, value, mono }) => (
+          <div
+            key={label}
+            className="grid grid-cols-[110px_minmax(0,1fr)] items-center gap-3 px-3.5 py-2.5"
+          >
+            <dt className="flex items-center gap-2 text-[11.5px] text-muted-foreground">
+              <Icon className="size-3.5 text-muted-foreground" aria-hidden="true" />
+              <span>{label}</span>
+            </dt>
+            <dd
+              className={cn(
+                "m-0 truncate text-[12px] text-foreground",
+                mono && "font-mono text-[11.5px]",
+              )}
+            >
+              {value}
+            </dd>
+          </div>
+        ))}
+      </dl>
     </div>
   );
 };
 
-const ConnectionChecksPane = ({
-  regionLabel,
-  derived,
-  chatReferencedRepairIds,
-  selectedCheckId,
-  labels,
-  formatValue,
-  onSelectCheck,
-  onRetestCheck,
-  onApplyRepair,
-  onSaveConnection,
-}: ConnectionChecksPaneProps) => (
-  <section
-    aria-label={regionLabel}
-    data-slot="connection-checks-pane"
-    className="flex min-h-0 flex-col bg-card"
+const ConnectionGateActionRow = (p: {
+  derived: ConnectionDerivedState;
+  labels: AiChatConnectionLabels;
+  formatValue?: (value: number) => string;
+  onRetestAll: () => void;
+  onSaveConnection: () => void;
+}) => (
+  <footer
+    data-slot="connection-save-footer"
+    data-pending-count={p.derived.remainingCount}
+    className="flex flex-wrap items-center justify-between gap-3 pt-1"
   >
-    <ConnectionChecklistHeader derived={derived} labels={labels} formatValue={formatValue} />
-    <div
-      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-      tabIndex={0}
-      className={cn(connectionScrollAreaClass, "p-4")}
-    >
-      <ol className="m-0 flex list-none flex-col gap-3 p-0">
-        {derived.checks.map((check) => (
+    <div className="flex min-w-0 items-center gap-1.5 text-[11.5px]">
+      {p.derived.canSave ? (
+        <ShieldCheck className="size-3.5 shrink-0 text-success" aria-hidden="true" />
+      ) : (
+        <ShieldAlert className="size-3.5 shrink-0 text-warning" aria-hidden="true" />
+      )}
+      <p
+        className={cn(
+          "m-0",
+          p.derived.canSave ? "font-medium text-success" : "text-muted-foreground",
+        )}
+      >
+        {resolveGateNotice(p.derived, p.labels, p.formatValue)}
+      </p>
+    </div>
+    <div className="flex shrink-0 items-center gap-2">
+      <button type="button" onClick={p.onRetestAll} className={connectionSecondaryButtonClass}>
+        <RefreshCw className="size-3.5" aria-hidden="true" />
+        {p.labels.retestAll}
+      </button>
+      <button
+        type="button"
+        disabled={!p.derived.canSave || p.derived.isSaved}
+        onClick={p.onSaveConnection}
+        className={connectionPrimaryButtonClass}
+      >
+        <Save className="size-3.5" aria-hidden="true" />
+        {p.derived.isSaved ? p.labels.connectionSaved : p.labels.saveConnection}
+      </button>
+    </div>
+  </footer>
+);
+
+const ConnectionChecksList = (p: ConnectionChecksPaneProps) => {
+  const passedText = formatConnectionNumber(p.derived.passedCount, p.formatValue);
+  const totalText = formatConnectionNumber(p.derived.checks.length, p.formatValue);
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="m-0 text-[11.5px] font-medium text-muted-foreground">
+          {p.labels.checklistTitle}
+        </h3>
+        <span className="text-[11.5px] text-muted-foreground tabular-nums">
+          {p.labels.checklistSummary(passedText, totalText)}
+        </span>
+      </div>
+      <ol className="m-0 list-none divide-y divide-border/60 overflow-hidden rounded-xl bg-card p-0 shadow-[0_0_0_0.5px_var(--ui-border),0_1px_3px_rgba(0,0,0,0.03)]">
+        {p.derived.checks.map((check) => (
           <ConnectionCheckCard
             key={check.id}
             check={check}
-            selected={selectedCheckId === check.id}
-            inlineRepairs={check.linkedRepairs.filter((r) => !chatReferencedRepairIds.has(r.id))}
-            appliedRepairSet={derived.appliedRepairSet}
-            labels={labels}
-            formatValue={formatValue}
-            onSelectCheck={onSelectCheck}
-            onApplyRepair={onApplyRepair}
-            onRetestCheck={onRetestCheck}
+            selected={p.selectedCheckId === check.id}
+            inlineRepairs={check.linkedRepairs.filter((r) => !p.chatReferencedRepairIds.has(r.id))}
+            appliedRepairSet={p.derived.appliedRepairSet}
+            labels={p.labels}
+            formatValue={p.formatValue}
+            onSelectCheck={p.onSelectCheck}
+            onApplyRepair={p.onApplyRepair}
+            onRetestCheck={p.onRetestCheck}
           />
         ))}
       </ol>
     </div>
-    <ConnectionSaveGateFooter
-      derived={derived}
-      labels={labels}
-      formatValue={formatValue}
-      onSaveConnection={onSaveConnection}
-    />
+  );
+};
+
+const ConnectionChecksPane = (p: ConnectionChecksPaneProps) => (
+  <section
+    aria-label={p.regionLabel}
+    data-slot="connection-checks-pane"
+    className="flex min-h-0 flex-col bg-card"
+  >
+    <div
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+      tabIndex={0}
+      className={cn(connectionScrollAreaClass, "px-6 py-7")}
+    >
+      <div className="mx-auto flex w-full max-w-[560px] flex-col gap-5">
+        <ConnectorIdentityHeader
+          model={p.model}
+          derived={p.derived}
+          labels={p.labels}
+          formatValue={p.formatValue}
+        />
+        <ConnectorSettingsCard model={p.model} />
+        <ConnectionChecksList {...p} />
+        <ConnectionGateActionRow
+          derived={p.derived}
+          labels={p.labels}
+          formatValue={p.formatValue}
+          onRetestAll={p.onRetestAll}
+          onSaveConnection={p.onSaveConnection}
+        />
+      </div>
+    </div>
   </section>
 );
 const EMPTY_CONNECTION_DATA: AiChatConnectionData = {
   connectionName: "",
   messages: [],
   checks: [],
-};
-
-interface ConnectionTopBarProps {
-  model: AiChatConnectionData;
-  derived: ConnectionDerivedState;
-  labels: AiChatConnectionLabels;
-  formatValue?: (value: number) => string;
-  onRetestAll: () => void;
-}
-
-const ConnectionTitleGroup = ({ model }: { model: AiChatConnectionData }) => (
-  <div className="flex min-w-0 items-center gap-2.5">
-    <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-secondary text-info">
-      <PlugZap className="size-4" aria-hidden="true" />
-    </span>
-    <div className="min-w-0">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="m-0 truncate text-sm font-semibold text-foreground">
-          {model.connectionName}
-        </h2>
-        {model.connectorType && (
-          <span className="rounded-md bg-secondary px-1.5 py-0.5 text-[11px] font-medium text-foreground">
-            {model.connectorType}
-          </span>
-        )}
-      </div>
-      {model.endpoint && (
-        <p className="m-0 truncate font-mono text-[11px] text-muted-foreground">{model.endpoint}</p>
-      )}
-    </div>
-  </div>
-);
-
-const ConnectionTopBar = ({
-  model,
-  derived,
-  labels,
-  formatValue,
-  onRetestAll,
-}: ConnectionTopBarProps) => {
-  const remainingText = formatConnectionNumber(derived.remainingCount, formatValue);
-
-  return (
-    <header
-      data-slot="connection-header"
-      className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-card px-4 py-3"
-    >
-      <ConnectionTitleGroup model={model} />
-      <div className="flex items-center gap-2">
-        <span
-          className={aiChatConnectionStatusVariants({
-            tone: derived.canSave ? "passed" : "failed",
-          })}
-        >
-          {derived.canSave ? labels.readyBadge : labels.pendingCountBadge(remainingText)}
-        </span>
-        <button type="button" onClick={onRetestAll} className={connectionSecondaryButtonClass}>
-          <RefreshCw className="size-3.5" aria-hidden="true" />
-          {labels.retestAll}
-        </button>
-      </div>
-    </header>
-  );
 };
 
 const useConnectionScreenState = <TSource,>(props: AiChatConnectionScreenProps<TSource>) => {
@@ -1153,54 +1100,38 @@ const useConnectionScreenActions = <TSource,>(
   },
 });
 
-interface ConnectionScreenLayoutProps {
+const ConnectionWorkbenchBody = <TSource,>(p: {
   uid: string;
+  props: AiChatConnectionScreenProps<TSource>;
   state: ReturnType<typeof useConnectionScreenState>;
   actions: ReturnType<typeof useConnectionScreenActions>;
-  formatValue?: (value: number) => string;
-}
-
-const ConnectionScreenLayout = ({
-  uid,
-  state,
-  actions,
-  formatValue,
-}: ConnectionScreenLayoutProps) => (
-  <>
-    <ConnectionTopBar
-      model={state.model}
-      derived={state.derived}
-      labels={state.labels}
-      formatValue={formatValue}
-      onRetestAll={actions.onRetestAll}
+}) => (
+  <div className="grid min-h-0 flex-1 grid-cols-1 @[820px]:grid-cols-[316px_minmax(0,1fr)]">
+    <ConnectionChatPane
+      regionLabel={`${p.state.labels.chatRegionLabel} (${p.uid})`}
+      messages={p.state.messages}
+      derived={p.state.derived}
+      quickPrompts={p.state.model.quickPrompts ?? []}
+      composerPlaceholder={p.state.model.composerPlaceholder}
+      labels={p.state.labels}
+      onApplyRepair={p.actions.onApplyRepair}
+      onSendMessage={p.actions.onSendMessage}
     />
-    <div className="grid min-h-0 flex-1 grid-cols-1 @[820px]:grid-cols-[minmax(300px,380px)_minmax(0,1fr)]">
-      <ConnectionChatPane
-        regionLabel={`${state.labels.chatRegionLabel} (${uid})`}
-        diagnosisSummary={state.model.diagnosisSummary}
-        lastCheckedAt={state.model.lastCheckedAt}
-        messages={state.messages}
-        derived={state.derived}
-        quickPrompts={state.model.quickPrompts ?? []}
-        composerPlaceholder={state.model.composerPlaceholder}
-        labels={state.labels}
-        onApplyRepair={actions.onApplyRepair}
-        onSendMessage={actions.onSendMessage}
-      />
-      <ConnectionChecksPane
-        regionLabel={`${state.labels.checksRegionLabel} (${uid})`}
-        derived={state.derived}
-        chatReferencedRepairIds={state.chatReferencedRepairIds}
-        selectedCheckId={state.selectedCheckId}
-        labels={state.labels}
-        formatValue={formatValue}
-        onSelectCheck={state.setSelectedCheckId}
-        onRetestCheck={actions.onRetestCheck}
-        onApplyRepair={actions.onApplyRepair}
-        onSaveConnection={actions.onSaveConnection}
-      />
-    </div>
-  </>
+    <ConnectionChecksPane
+      regionLabel={`${p.state.labels.checksRegionLabel} (${p.uid})`}
+      model={p.state.model}
+      derived={p.state.derived}
+      chatReferencedRepairIds={p.state.chatReferencedRepairIds}
+      selectedCheckId={p.state.selectedCheckId}
+      labels={p.state.labels}
+      formatValue={p.props.formatValue}
+      onSelectCheck={p.state.setSelectedCheckId}
+      onRetestCheck={p.actions.onRetestCheck}
+      onRetestAll={p.actions.onRetestAll}
+      onApplyRepair={p.actions.onApplyRepair}
+      onSaveConnection={p.actions.onSaveConnection}
+    />
+  </div>
 );
 
 const wrapConnectionShell = <TSource,>(
@@ -1211,6 +1142,7 @@ const wrapConnectionShell = <TSource,>(
     <AppShell
       frame={props.shell}
       data={props.shellData}
+      defaultSidebarCollapsed
       showWorkspace={false}
       header={false}
       className={props.className}
@@ -1250,12 +1182,7 @@ export const AiChatConnectionScreen = <TSource = AiChatConnectionData,>(
         labels={state.labels}
         className="min-h-full flex-1"
       >
-        <ConnectionScreenLayout
-          uid={uid}
-          state={state}
-          actions={actions}
-          formatValue={props.formatValue}
-        />
+        <ConnectionWorkbenchBody uid={uid} props={props} state={state} actions={actions} />
       </DataState>
     </div>
   );

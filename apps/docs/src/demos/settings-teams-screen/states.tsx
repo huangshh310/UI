@@ -1,7 +1,8 @@
 "use client";
 
 import { SegmentedControl } from "@matt-ui/motion";
-import { SettingsTeamsScreen, type DataStatus } from "@matt-ui/ui";
+import { SettingsTeamsScreen } from "@matt-ui/screens";
+import { type DataStatus } from "@matt-ui/ui";
 import { useState } from "react";
 import { SETTINGS_TEAMS_SAMPLE_DATA } from "./data";
 

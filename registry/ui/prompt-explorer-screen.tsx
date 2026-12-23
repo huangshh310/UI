@@ -32,12 +32,12 @@ import {
 import { type ComponentProps, type FormEvent, useCallback, useId, useMemo, useState } from "react";
 
 export const promptExplorerRootVariants = cva(
-  "@container relative box-border flex w-full min-w-0 flex-col bg-background text-sm text-foreground antialiased",
+  "@container relative box-border flex w-full min-w-0 flex-col overflow-hidden bg-card text-sm text-foreground antialiased",
   {
     variants: {
       inShell: {
-        true: "min-h-full bg-card",
-        false: "min-h-[680px] overflow-hidden rounded-2xl border border-border",
+        true: "h-full min-h-0 bg-card",
+        false: "min-h-[680px] rounded-2xl bg-card shadow-[0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { inShell: false },
@@ -45,13 +45,13 @@ export const promptExplorerRootVariants = cva(
 );
 
 export const promptExplorerTrendBadgeVariants = cva(
-  "inline-flex shrink-0 items-center gap-0.5 rounded-full px-2 py-0.5 font-mono text-[11px] font-medium",
+  "inline-flex shrink-0 items-center gap-0.5 rounded-[5px] px-1.5 py-0.5 font-mono text-[10.5px] font-medium leading-none tabular-nums",
   {
     variants: {
       direction: {
         up: "bg-success/12 text-success",
         down: "bg-destructive/12 text-destructive",
-        flat: "bg-muted text-muted-foreground",
+        flat: "bg-secondary text-muted-foreground",
       },
     },
     defaultVariants: { direction: "flat" },
@@ -59,13 +59,12 @@ export const promptExplorerTrendBadgeVariants = cva(
 );
 
 export const promptExplorerTabVariants = cva(
-  "box-border inline-flex cursor-pointer appearance-none items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border inline-flex h-7 cursor-pointer appearance-none items-center gap-1.5 rounded-md border-0 px-2.5 text-[11.5px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       active: {
-        true: "border-border bg-secondary shadow-xs text-foreground",
-        false:
-          "border-transparent bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
+        true: "bg-card text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]",
+        false: "bg-transparent text-muted-foreground hover:text-foreground",
       },
     },
     defaultVariants: { active: false },
@@ -73,12 +72,12 @@ export const promptExplorerTabVariants = cva(
 );
 
 export const promptExplorerRowVariants = cva(
-  "box-border flex flex-col gap-2.5 rounded-xl border p-3.5 transition-colors duration-(--ui-duration-fast)",
+  "box-border flex flex-col gap-2.5 border-0 border-b border-border/50 px-4 py-3.5 transition-colors duration-(--ui-duration-fast) last:border-b-0 motion-reduce:transition-none",
   {
     variants: {
       selected: {
-        true: "border-border bg-secondary shadow-xs text-foreground",
-        false: "border-border bg-background text-foreground hover:shadow-xs",
+        true: "bg-signal/[0.04] ring-1 ring-inset ring-signal/35 text-foreground",
+        false: "bg-card text-foreground hover:bg-secondary/35",
       },
     },
     defaultVariants: { selected: false },
@@ -86,12 +85,13 @@ export const promptExplorerRowVariants = cva(
 );
 
 export const promptExplorerBookmarkBtnVariants = cva(
-  "box-border inline-flex size-8 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border inline-flex size-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-md border-0 transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       bookmarked: {
-        true: "border-border bg-secondary shadow-xs text-info",
-        false: "border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground",
+        true: "bg-info/12 text-info shadow-[0_0_0_0.5px_color-mix(in_srgb,var(--ui-info)_35%,transparent)]",
+        false:
+          "bg-card text-muted-foreground shadow-[0_0_0_0.5px_var(--ui-border)] hover:bg-secondary/60 hover:text-foreground",
       },
     },
     defaultVariants: { bookmarked: false },
@@ -99,25 +99,25 @@ export const promptExplorerBookmarkBtnVariants = cva(
 );
 
 export const promptExplorerHeroClass =
-  "box-border flex flex-col gap-4 border-b border-border bg-linear-to-b from-primary/8 via-background to-card px-4 py-5 @[640px]:px-6 @[640px]:py-7";
+  "box-border flex shrink-0 flex-col items-center border-b border-border/60 bg-[linear-gradient(180deg,color-mix(in_srgb,var(--ui-signal)_7%,var(--ui-card))_0%,color-mix(in_srgb,var(--ui-secondary)_65%,var(--ui-card))_58%,var(--ui-card)_100%)] px-4 py-8 @[640px]:px-6 @[640px]:py-10";
 
 export const promptExplorerScrollClass =
-  "flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:p-6";
+  "flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto bg-card px-4 py-5 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:px-6 @[640px]:py-6";
 
 export const promptExplorerCardClass =
-  "box-border flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-4 @[640px]:p-5";
+  "box-border flex min-w-0 flex-col overflow-hidden rounded-[10px] bg-card shadow-[0_0_0_0.5px_var(--ui-border)]";
 
 export const promptExplorerInputClass =
-  "box-border h-10 w-full min-w-0 rounded-xl border border-border shadow-xs bg-card pr-3 pl-9 text-sm text-foreground transition-colors duration-(--ui-duration-fast) outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border h-11 w-full min-w-0 border-0 bg-transparent pr-3.5 pl-9 text-[13px] text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const promptExplorerSelectClass =
-  "box-border h-9 min-w-[132px] cursor-pointer rounded-lg border border-border shadow-xs bg-card px-2.5 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border h-7 min-w-[108px] cursor-pointer rounded-md border-0 bg-card px-2 text-[11.5px] font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 
 export const promptExplorerPrimaryBtnClass =
-  "box-border inline-flex h-10 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-xl border-0 bg-primary px-4 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-md border-0 bg-primary px-3 text-[11.5px] font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none";
 
 export const promptExplorerActionBtnClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-lg border border-border bg-card px-2.5 text-[11px] font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-md border-0 bg-card px-2.5 text-[11px] font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 export type PromptExplorerBrowseView = "split" | "popular" | "rising";
 
 export interface PromptExplorerRegionOption {
@@ -599,11 +599,11 @@ const PromptExplorerFilterSelect = ({
         className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground"
       >
         {icon === "region" ? (
-          <Globe className="size-3.5 shrink-0" aria-hidden="true" />
+          <Globe className="size-3 shrink-0" aria-hidden="true" />
         ) : (
-          <Cpu className="size-3.5 shrink-0" aria-hidden="true" />
+          <Cpu className="size-3 shrink-0" aria-hidden="true" />
         )}
-        <span>{label}</span>
+        <span className="sr-only @[520px]:not-sr-only">{label}</span>
       </label>
       <select
         id={id}
@@ -634,32 +634,22 @@ const PromptExplorerSearchRow = ({
 }: PromptExplorerSearchRowProps) => {
   const inputId = useId();
   return (
-    <div className="flex flex-col gap-2 @[560px]:flex-row">
-      <div className="relative min-w-0 flex-1">
-        <label htmlFor={inputId} className="sr-only">
-          {labels.searchInputLabel}
-        </label>
-        <Search
-          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-          aria-hidden="true"
-        />
-        <input
-          id={inputId}
-          type="search"
-          value={query}
-          placeholder={labels.searchInputPlaceholder}
-          onChange={(event) => onQueryChange(event.target.value)}
-          className={promptExplorerInputClass}
-        />
-      </div>
-      <button
-        type="submit"
-        data-slot="prompt-explorer-analyze"
-        className={promptExplorerPrimaryBtnClass}
-      >
-        <Sparkles className="size-3.5" aria-hidden="true" />
-        {labels.analyzeAction}
-      </button>
+    <div className="relative min-w-0 flex-1 px-1 pt-0.5">
+      <label htmlFor={inputId} className="sr-only">
+        {labels.searchInputLabel}
+      </label>
+      <Search
+        className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground"
+        aria-hidden="true"
+      />
+      <input
+        id={inputId}
+        type="search"
+        value={query}
+        placeholder={labels.searchInputPlaceholder}
+        onChange={(event) => onQueryChange(event.target.value)}
+        className={promptExplorerInputClass}
+      />
     </div>
   );
 };
@@ -686,29 +676,42 @@ const PromptExplorerSearchForm = (props: PromptExplorerSearchFormProps) => {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+    <form
+      onSubmit={handleSubmit}
+      className="flex w-full max-w-[600px] flex-col overflow-hidden rounded-[10px] bg-card shadow-[0_0_0_0.5px_var(--ui-border),0_12px_32px_-12px_rgba(0,0,0,0.08)]"
+    >
       <PromptExplorerSearchRow
         query={props.query}
         labels={props.labels}
         onQueryChange={props.onQueryChange}
       />
-      <div className="flex flex-wrap items-center gap-3">
-        <PromptExplorerFilterSelect
-          id={regionId}
-          label={props.labels.regionFilterLabel}
-          value={props.selectedRegion}
-          options={props.regions}
-          icon="region"
-          onChange={props.onRegionChange}
-        />
-        <PromptExplorerFilterSelect
-          id={modelId}
-          label={props.labels.modelFilterLabel}
-          value={props.selectedModel}
-          options={props.models}
-          icon="model"
-          onChange={props.onModelChange}
-        />
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/50 bg-secondary/35 px-3 py-2">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <PromptExplorerFilterSelect
+            id={regionId}
+            label={props.labels.regionFilterLabel}
+            value={props.selectedRegion}
+            options={props.regions}
+            icon="region"
+            onChange={props.onRegionChange}
+          />
+          <PromptExplorerFilterSelect
+            id={modelId}
+            label={props.labels.modelFilterLabel}
+            value={props.selectedModel}
+            options={props.models}
+            icon="model"
+            onChange={props.onModelChange}
+          />
+        </div>
+        <button
+          type="submit"
+          data-slot="prompt-explorer-analyze"
+          className={promptExplorerPrimaryBtnClass}
+        >
+          <Sparkles className="size-3" aria-hidden="true" />
+          {props.labels.analyzeAction}
+        </button>
       </div>
     </form>
   );
@@ -722,16 +725,16 @@ interface PromptExplorerHeroProps extends PromptExplorerSearchFormProps {
 
 const PromptExplorerHero = ({ title, subtitle, badge, ...formProps }: PromptExplorerHeroProps) => (
   <header data-slot="prompt-explorer-hero" className={promptExplorerHeroClass}>
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-3">
-      <div className="flex flex-col gap-1.5">
-        <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] font-medium text-info">
+    <div className="mx-auto flex w-full max-w-[640px] flex-col items-center gap-5">
+      <div className="flex w-full max-w-[520px] flex-col items-center gap-2 text-center">
+        <span className="inline-flex w-fit items-center gap-1.5 rounded-[5px] bg-card px-2 py-0.5 text-[11px] font-medium text-info shadow-[0_0_0_0.5px_var(--ui-border)]">
           <Sparkles className="size-3" aria-hidden="true" />
           {badge ?? formProps.labels.defaultBadge}
         </span>
-        <h2 className="m-0 text-xl font-semibold text-foreground">
+        <h2 className="m-0 text-xl font-semibold tracking-tight text-foreground @[640px]:text-2xl">
           {title ?? formProps.labels.defaultTitle}
         </h2>
-        <p className="m-0 text-xs text-muted-foreground">
+        <p className="m-0 text-xs leading-relaxed text-muted-foreground">
           {subtitle ?? formProps.labels.defaultSubtitle}
         </p>
       </div>
@@ -751,7 +754,7 @@ const PromptExplorerMiniBars = ({ points }: { points: readonly PromptExplorerTre
             key={point.month}
             title={`${point.month}: ${point.volume}`}
             style={{ height: `${heightPct}%` }}
-            className={isLatest ? "w-1.5 rounded-t bg-primary" : "w-1.5 rounded-t bg-primary/30"}
+            className={isLatest ? "w-1.5 rounded-t bg-signal" : "w-1.5 rounded-t bg-signal/25"}
           />
         );
       })}
@@ -777,8 +780,10 @@ const PromptExplorerRelatedRowMetrics = ({
   const direction = resolvePromptTrendDirection(item.growthPercent);
   return (
     <div className="flex shrink-0 items-center gap-2">
-      <div className="flex flex-col items-end">
-        <span className="font-mono text-xs font-semibold text-foreground">{formattedVolume}</span>
+      <div className="flex flex-col items-end tabular-nums">
+        <span className="font-mono text-xs font-semibold text-foreground tabular-nums">
+          {formattedVolume}
+        </span>
         <span className="text-[10px] text-muted-foreground">{labels.monthlyVolumeLabel}</span>
       </div>
       <span className={promptExplorerTrendBadgeVariants({ direction })}>
@@ -828,7 +833,10 @@ const PromptExplorerRelatedRowBar = ({
         aria-label={labels.trendBarLabel(item.prompt, formattedVolume)}
         className="sr-only"
       />
-      <div aria-hidden="true" className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
+      <div
+        aria-hidden="true"
+        className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-secondary"
+      >
         <div style={{ width: `${widthPct}%` }} className="h-full rounded-full bg-primary" />
       </div>
       {item.monthlyTrend && item.monthlyTrend.length > 0 && (
@@ -873,15 +881,15 @@ const PromptExplorerRelatedRow = (props: PromptExplorerRelatedRowProps) => {
           onClick={() => props.onInspect(item)}
           className="box-border flex min-w-0 flex-1 cursor-pointer appearance-none flex-col items-start gap-1 border-0 bg-transparent p-0 text-left outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
-          <span className="text-xs font-semibold text-foreground">{item.prompt}</span>
+          <span className="text-[13px] font-medium text-foreground">{item.prompt}</span>
           <span className="flex flex-wrap items-center gap-1.5">
             {item.intent && (
-              <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-foreground">
+              <span className="rounded-[5px] bg-secondary px-1.5 py-0.5 text-[10.5px] font-medium text-foreground">
                 {item.intent}
               </span>
             )}
             {item.category && (
-              <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+              <span className="rounded-[5px] bg-secondary/70 px-1.5 py-0.5 text-[10.5px] text-muted-foreground">
                 {item.category}
               </span>
             )}
@@ -929,16 +937,16 @@ const PromptExplorerRelatedHeader = ({
   labels: PromptExplorerScreenLabels;
   formatValue?: (value: number) => string;
 }) => (
-  <div className="flex flex-wrap items-center justify-between gap-2">
+  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 px-4 py-3">
     <div className="flex flex-wrap items-center gap-2">
-      <h2 className="m-0 text-sm font-semibold text-foreground">{labels.relatedHeading}</h2>
+      <h2 className="m-0 text-[13px] font-semibold text-foreground">{labels.relatedHeading}</h2>
       {activeTopic && (
-        <span className="rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-medium text-foreground">
+        <span className="rounded-[5px] bg-secondary px-2 py-0.5 text-[11px] font-medium text-foreground">
           {labels.relatedActiveTopic(activeTopic)}
         </span>
       )}
     </div>
-    <span className="font-mono text-xs text-muted-foreground">
+    <span className="rounded-[5px] bg-secondary/70 px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground tabular-nums">
       {labels.relatedCountSummary(formatPromptExplorerNumber(count, formatValue))}
     </span>
   </div>
@@ -957,7 +965,7 @@ const PromptExplorerRelatedSection = (props: PromptExplorerRelatedSectionProps) 
         formatValue={props.formatValue}
       />
       {props.items.length === 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-background p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-card px-4 py-5">
           <p className="m-0 text-xs text-muted-foreground">{labels.relatedEmptyHint}</p>
           <button
             type="button"
@@ -968,7 +976,7 @@ const PromptExplorerRelatedSection = (props: PromptExplorerRelatedSectionProps) 
           </button>
         </div>
       ) : (
-        <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
+        <ul className="m-0 flex list-none flex-col p-0">
           {props.items.map((item) => (
             <PromptExplorerRelatedRow
               key={item.id}
@@ -1041,17 +1049,21 @@ const PromptExplorerBoardRow = (props: PromptExplorerBoardRowProps) => {
   return (
     <li
       data-slot="prompt-explorer-board-item"
-      className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-border bg-background px-3 py-2.5"
+      className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border/50 bg-card px-4 py-3 transition-colors duration-(--ui-duration-fast) last:border-b-0 hover:bg-secondary/35 motion-reduce:transition-none"
     >
       <div className="flex min-w-0 flex-1 items-start gap-2.5">
-        <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-md bg-muted font-mono text-[11px] font-semibold text-muted-foreground">
+        <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-[5px] bg-secondary font-mono text-[11px] font-semibold text-muted-foreground tabular-nums">
           {props.rank}
         </span>
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <span className="truncate text-xs font-medium text-foreground">{item.prompt}</span>
-          <span className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
-            {item.category && <span>{item.category}</span>}
-            <span className="font-mono">
+        <div className="flex min-w-0 flex-col gap-1">
+          <span className="truncate text-[13px] font-medium text-foreground">{item.prompt}</span>
+          <span className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+            {item.category && (
+              <span className="rounded-[5px] bg-secondary/75 px-1.5 py-0.5 text-[10.5px] text-muted-foreground">
+                {item.category}
+              </span>
+            )}
+            <span className="font-mono tabular-nums">
               {formatPromptExplorerNumber(item.monthlyVolume, props.formatValue)}
             </span>
             <span className={promptExplorerTrendBadgeVariants({ direction })}>
@@ -1087,23 +1099,23 @@ interface PromptExplorerBoardColumnProps {
 
 const PromptExplorerBoardColumn = (props: PromptExplorerBoardColumnProps) => (
   <section data-slot={`prompt-explorer-${props.kind}-column`} className={promptExplorerCardClass}>
-    <div className="flex items-start gap-2.5">
-      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-info">
+    <div className="flex items-center gap-2.5 border-b border-border/60 px-4 py-3">
+      <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-md bg-secondary text-foreground">
         {props.kind === "popular" ? (
-          <Flame className="size-4" aria-hidden="true" />
+          <Flame className="size-3.5" aria-hidden="true" />
         ) : (
-          <TrendingUp className="size-4" aria-hidden="true" />
+          <TrendingUp className="size-3.5" aria-hidden="true" />
         )}
       </span>
       <div className="flex min-w-0 flex-col gap-0.5">
-        <h2 className="m-0 text-sm font-semibold text-foreground">{props.title}</h2>
+        <h2 className="m-0 text-[13px] font-semibold text-foreground">{props.title}</h2>
         <p className="m-0 text-[11px] text-muted-foreground">{props.subtitle}</p>
       </div>
     </div>
     {props.items.length === 0 ? (
-      <p className="m-0 text-xs text-muted-foreground">{props.labels.listEmptyHint}</p>
+      <p className="m-0 px-4 py-5 text-xs text-muted-foreground">{props.labels.listEmptyHint}</p>
     ) : (
-      <ol className="m-0 flex list-none flex-col gap-2 p-0">
+      <ol className="m-0 flex list-none flex-col p-0">
         {props.items.map((item, index) => (
           <PromptExplorerBoardRow
             key={item.id}
@@ -1146,7 +1158,7 @@ const PromptExplorerViewBar = ({
       <div
         role="tablist"
         aria-label={labels.browseTabsLabel}
-        className="inline-flex items-center gap-1 rounded-xl border border-border bg-card p-1"
+        className="inline-flex items-center gap-0.5 rounded-lg bg-secondary/75 p-0.5 shadow-[inset_0_0_0_0.5px_var(--ui-border)]"
       >
         {tabs.map((tab) => (
           <button
@@ -1162,7 +1174,7 @@ const PromptExplorerViewBar = ({
           </button>
         ))}
       </div>
-      <span className="font-mono text-xs text-muted-foreground">
+      <span className="rounded-[5px] bg-secondary/70 px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground tabular-nums">
         {labels.bookmarkedCountSummary(formatPromptExplorerNumber(bookmarkedCount, formatValue))}
       </span>
     </div>
@@ -1241,28 +1253,30 @@ const PromptExplorerMainScroll = <TSource,>({
     tabIndex={0}
     className={promptExplorerScrollClass}
   >
-    <PromptExplorerRelatedSection
-      activeTopic={state.activeTopic}
-      items={state.relatedItems}
-      selectedPromptId={state.selectedPromptId}
-      bookmarkedSet={state.bookmarkedSet}
-      labels={state.labels}
-      formatValue={formatValue}
-      onInspectPrompt={state.handleInspect}
-      onToggleBookmark={state.handleToggleBookmark}
-      onResetFilters={state.handleResetFilters}
-    />
-    <PromptExplorerBoards
-      browseView={state.browseView}
-      popularPrompts={state.popularItems}
-      risingPrompts={state.risingItems}
-      bookmarkedSet={state.bookmarkedSet}
-      labels={state.labels}
-      formatValue={formatValue}
-      onChangeBrowseView={state.setBrowseView}
-      onFillSearch={state.handleFillSearch}
-      onToggleBookmark={state.handleToggleBookmark}
-    />
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
+      <PromptExplorerRelatedSection
+        activeTopic={state.activeTopic}
+        items={state.relatedItems}
+        selectedPromptId={state.selectedPromptId}
+        bookmarkedSet={state.bookmarkedSet}
+        labels={state.labels}
+        formatValue={formatValue}
+        onInspectPrompt={state.handleInspect}
+        onToggleBookmark={state.handleToggleBookmark}
+        onResetFilters={state.handleResetFilters}
+      />
+      <PromptExplorerBoards
+        browseView={state.browseView}
+        popularPrompts={state.popularItems}
+        risingPrompts={state.risingItems}
+        bookmarkedSet={state.bookmarkedSet}
+        labels={state.labels}
+        formatValue={formatValue}
+        onChangeBrowseView={state.setBrowseView}
+        onFillSearch={state.handleFillSearch}
+        onToggleBookmark={state.handleToggleBookmark}
+      />
+    </div>
   </div>
 );
 
@@ -1315,7 +1329,7 @@ export const PromptExplorerScreen = <TSource = PromptExplorerScreenData,>(
         emptyState={props.emptyState}
         errorState={props.errorState}
         labels={state.labels}
-        className="flex min-h-full flex-1 flex-col"
+        className="flex min-h-0 flex-1 flex-col"
       >
         <PromptExplorerBody state={state} formatValue={props.formatValue} />
       </DataState>

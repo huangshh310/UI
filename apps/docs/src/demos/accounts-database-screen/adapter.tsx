@@ -1,6 +1,6 @@
 "use client";
 
-import { AccountsDatabaseScreen, type AccountsDatabaseScreenData } from "@matt-ui/ui";
+import { AccountsDatabaseScreen, type AccountsDatabaseScreenData } from "@matt-ui/screens";
 import { RAW_PROSPECT_FEED, type RawProspectFeed } from "./data";
 
 const adaptProspectFeed = (raw: RawProspectFeed): AccountsDatabaseScreenData => ({

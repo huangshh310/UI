@@ -1,6 +1,6 @@
 "use client";
 
-import { AgentStepInspectorScreen, type AgentStepInspectorData } from "@matt-ui/ui";
+import { AgentStepInspectorScreen, type AgentStepInspectorData } from "@matt-ui/screens";
 import { RAW_PIPELINE_STEP_SNAPSHOT, type RawPipelineStepSnapshot } from "./data";
 
 const adaptPipelineStepSnapshot = (raw: RawPipelineStepSnapshot): AgentStepInspectorData => ({

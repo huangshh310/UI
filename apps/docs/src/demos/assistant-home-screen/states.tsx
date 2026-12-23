@@ -1,7 +1,8 @@
 "use client";
 
 import { SegmentedControl } from "@matt-ui/motion";
-import { AssistantHomeScreen, type DataStatus } from "@matt-ui/ui";
+import { AssistantHomeScreen } from "@matt-ui/screens";
+import { type DataStatus } from "@matt-ui/ui";
 import { useState } from "react";
 import { ASSISTANT_HOME_SAMPLE_DATA } from "./data";
 

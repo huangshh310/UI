@@ -1,6 +1,6 @@
 "use client";
 
-import { OnboardingWebsiteScreen, type OnboardingWebsiteScreenData } from "@matt-ui/ui";
+import { OnboardingWebsiteScreen, type OnboardingWebsiteScreenData } from "@matt-ui/screens";
 import { RAW_CRAWL_FEED_PAYLOAD, type RawCrawlFeedPayload } from "./data";
 
 const adaptCrawlFeed = (raw: RawCrawlFeedPayload): OnboardingWebsiteScreenData => ({

@@ -1,6 +1,6 @@
 "use client";
 
-import { AgentSkillsScreen, type AgentSkillsScreenData } from "@matt-ui/ui";
+import { AgentSkillsScreen, type AgentSkillsScreenData } from "@matt-ui/screens";
 import { RAW_SKILL_CATALOG_PAYLOAD, type RawSkillCatalogPayload } from "./data";
 
 const adaptSkillCatalog = (raw: RawSkillCatalogPayload): AgentSkillsScreenData => ({

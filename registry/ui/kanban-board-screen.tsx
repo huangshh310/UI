@@ -23,7 +23,6 @@ import {
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
 import {
-  ArrowDown,
   ArrowLeft,
   ArrowRight,
   ArrowUp,
@@ -50,12 +49,12 @@ import {
 } from "react";
 
 export const kanbanBoardRootVariants = cva(
-  "@container relative box-border flex w-full min-w-0 flex-col overflow-hidden bg-background text-sm text-foreground antialiased",
+  "@container relative box-border flex w-full min-w-0 flex-col overflow-hidden bg-card text-sm text-foreground antialiased",
   {
     variants: {
       embedded: {
-        false: "h-[700px] min-h-[560px] rounded-2xl shadow-sm",
-        true: "h-full min-h-[560px]",
+        false: "h-[700px] min-h-[560px] rounded-2xl shadow-[0_0_0_0.5px_var(--ui-border)]",
+        true: "h-full min-h-0",
       },
     },
     defaultVariants: { embedded: false },
@@ -63,7 +62,7 @@ export const kanbanBoardRootVariants = cva(
 );
 
 export const kanbanPriorityBadgeVariants = cva(
-  "box-border inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium leading-none",
+  "box-border inline-flex shrink-0 items-center gap-1 rounded-[5px] px-1.5 py-0.5 text-[10.5px] font-medium leading-none",
   {
     variants: {
       priority: {
@@ -77,7 +76,7 @@ export const kanbanPriorityBadgeVariants = cva(
   },
 );
 
-export const kanbanColumnDotVariants = cva("inline-block size-2 shrink-0 rounded-full", {
+export const kanbanColumnDotVariants = cva("inline-block size-1.5 shrink-0 rounded-full", {
   variants: {
     tone: {
       neutral: "bg-muted-foreground",
@@ -91,12 +90,12 @@ export const kanbanColumnDotVariants = cva("inline-block size-2 shrink-0 rounded
 });
 
 export const kanbanColumnShellVariants = cva(
-  "box-border flex w-[276px] shrink-0 flex-col rounded-[14px] border-0 p-1.5 transition-colors duration-(--ui-duration-fast) motion-reduce:transition-none",
+  "box-border flex w-[276px] shrink-0 flex-col rounded-xl border-0 p-2 transition-colors duration-(--ui-duration-fast) motion-reduce:transition-none",
   {
     variants: {
       dropTarget: {
-        false: "bg-secondary/70",
-        true: "bg-info/10 ring-1 ring-ring",
+        false: "bg-secondary/45",
+        true: "bg-signal/8 ring-1 ring-signal",
       },
     },
     defaultVariants: { dropTarget: false },
@@ -104,12 +103,12 @@ export const kanbanColumnShellVariants = cva(
 );
 
 export const kanbanIssueCardVariants = cva(
-  "group/card box-border flex flex-col gap-2.5 rounded-[10px] border-0 bg-card p-3 transition-shadow duration-(--ui-duration-fast) motion-reduce:transition-none",
+  "group/card box-border flex flex-col gap-2 rounded-lg border-0 bg-card p-3 transition-shadow duration-(--ui-duration-fast) motion-reduce:transition-none",
   {
     variants: {
       selected: {
-        false: "shadow-xs hover:shadow-sm",
-        true: "shadow-sm ring-1 ring-ring",
+        false: "shadow-[0_0_0_0.5px_var(--ui-border)] hover:shadow-xs",
+        true: "shadow-[0_0_0_0.5px_var(--ui-border)] ring-1 ring-signal",
       },
     },
     defaultVariants: { selected: false },
@@ -117,12 +116,12 @@ export const kanbanIssueCardVariants = cva(
 );
 
 export const kanbanFilterChipVariants = cva(
-  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-full border-0 px-2.5 text-xs font-medium transition-all duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none",
+  "box-border inline-flex h-6 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-full border-0 px-2.5 text-[11.5px] font-medium transition-all duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       active: {
-        false: "bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
-        true: "bg-card text-foreground shadow-xs",
+        false: "bg-transparent text-muted-foreground hover:bg-secondary/70 hover:text-foreground",
+        true: "bg-secondary text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { active: false },
@@ -130,12 +129,12 @@ export const kanbanFilterChipVariants = cva(
 );
 
 export const kanbanViewSegmentVariants = cva(
-  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-[7px] border-0 px-2.5 text-xs font-medium transition-all duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none",
+  "box-border inline-flex h-6 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-md border-0 px-2 text-[11.5px] font-medium transition-all duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       active: {
         false: "bg-transparent text-muted-foreground hover:text-foreground",
-        true: "bg-card text-foreground shadow-xs",
+        true: "bg-card text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { active: false },
@@ -143,19 +142,19 @@ export const kanbanViewSegmentVariants = cva(
 );
 
 export const kanbanPrimaryButtonClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3 text-xs font-medium text-primary-foreground shadow-xs transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none motion-reduce:transition-none";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-md border-0 bg-primary px-2.5 text-[11.5px] font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
 
 export const kanbanSecondaryButtonClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-card px-2.5 text-xs font-medium text-foreground shadow-xs transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-md border-0 bg-card px-2.5 text-[11.5px] font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
 
 export const kanbanIconButtonClass =
-  "box-border inline-flex size-6 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none";
+  "box-border inline-flex size-6 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/80 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none";
 
 export const kanbanInputClass =
-  "box-border h-8 rounded-lg border-0 bg-card px-2.5 text-xs text-foreground shadow-xs outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
+  "box-border h-7 rounded-md border-0 bg-secondary/45 px-2.5 text-xs text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] outline-none transition-colors duration-(--ui-duration-fast) placeholder:text-muted-foreground focus-visible:bg-card focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
 
 export const kanbanSelectClass =
-  "box-border h-8 cursor-pointer rounded-lg border-0 bg-card px-2.5 text-xs text-foreground shadow-xs outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
+  "box-border h-7 cursor-pointer rounded-md border-0 bg-secondary/45 px-2.5 text-xs text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] outline-none transition-colors duration-(--ui-duration-fast) focus-visible:bg-card focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
 
 export const kanbanScrollAreaClass =
   "min-h-0 flex-1 overflow-auto outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
@@ -604,7 +603,7 @@ const KanbanCreateFormFooter = ({
   labels: KanbanBoardLabels;
   onClose: () => void;
 }) => (
-  <div className="flex items-center justify-end gap-2 border-t border-border pt-3">
+  <div className="flex items-center justify-end gap-2 border-t border-border/60 pt-3">
     <button type="button" onClick={onClose} className={kanbanSecondaryButtonClass}>
       {labels.cancelAction}
     </button>
@@ -680,7 +679,7 @@ const KanbanCreateDialog = ({
         open
         aria-labelledby={titleId}
         data-slot="kanban-create-dialog"
-        className="static m-0 box-border w-full max-w-md rounded-2xl border border-border bg-card p-4 text-foreground shadow-lg"
+        className="static m-0 box-border w-full max-w-md rounded-2xl border border-border/60 bg-card p-4 text-foreground shadow-lg"
       >
         <div className="mb-3 flex items-center justify-between gap-2">
           <h2 id={titleId} className="m-0 text-sm font-semibold text-foreground">
@@ -717,7 +716,7 @@ const KanbanViewSwitcher = ({
 }) => (
   <fieldset
     data-slot="kanban-view-switcher"
-    className="m-0 inline-flex items-center gap-0.5 rounded-[10px] border-0 bg-secondary p-[3px]"
+    className="m-0 inline-flex items-center gap-0.5 rounded-lg border-0 bg-secondary/65 p-0.5"
   >
     <legend className="sr-only">{labels.viewSwitcherLegend}</legend>
     <button
@@ -755,20 +754,26 @@ interface KanbanHeaderBarProps {
 const KanbanHeaderBar = (props: KanbanHeaderBarProps) => (
   <header
     data-slot="kanban-header"
-    className="flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-card px-4 py-2"
+    className="flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5"
   >
-    <div className="min-w-0">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="m-0 truncate text-sm font-semibold tracking-[-0.01em] text-foreground">
-          {props.title}
-        </h2>
-        <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-medium text-muted-foreground tabular-nums">
-          {props.labels.issuesCount(formatKanbanNumber(props.totalCount, props.formatValue))}
-        </span>
-      </div>
+    <div className="flex min-w-0 items-center gap-2">
+      <KanbanSquare className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <h2 className="m-0 truncate text-[13px] font-semibold tracking-[-0.01em] text-foreground">
+        {props.title}
+      </h2>
       {props.subtitle && (
-        <p className="m-0 truncate text-xs text-muted-foreground">{props.subtitle}</p>
+        <>
+          <span aria-hidden="true" className="hidden text-xs text-muted-foreground @[640px]:inline">
+            /
+          </span>
+          <span className="hidden truncate text-xs text-muted-foreground @[640px]:inline">
+            {props.subtitle}
+          </span>
+        </>
       )}
+      <span className="shrink-0 rounded-full bg-secondary/70 px-2 py-0.5 text-[10.5px] font-medium text-muted-foreground tabular-nums">
+        {props.labels.issuesCount(formatKanbanNumber(props.totalCount, props.formatValue))}
+      </span>
     </div>
     <div className="flex flex-wrap items-center gap-2">
       <KanbanViewSwitcher
@@ -795,7 +800,7 @@ const KanbanSearchField = ({
 }) => (
   <div className="relative flex items-center">
     <Search
-      className="pointer-events-none absolute left-2.5 size-3.5 text-muted-foreground"
+      className="pointer-events-none absolute left-2 size-3.5 text-muted-foreground"
       aria-hidden="true"
     />
     <input
@@ -804,14 +809,14 @@ const KanbanSearchField = ({
       placeholder={labels.searchPlaceholder}
       value={query}
       onChange={(event) => onQueryChange(event.target.value)}
-      className={`${kanbanInputClass} w-52 pl-8 pr-7`}
+      className={`${kanbanInputClass} w-52 pl-7 pr-7`}
     />
     {query && (
       <button
         type="button"
         aria-label={labels.clearSearchLabel}
         onClick={() => onQueryChange("")}
-        className={`${kanbanIconButtonClass} absolute right-1`}
+        className={`${kanbanIconButtonClass} absolute right-0.5`}
       >
         <X className="size-3" aria-hidden="true" />
       </button>
@@ -870,7 +875,7 @@ interface KanbanFilterBarProps {
 const KanbanFilterBar = (props: KanbanFilterBarProps) => (
   <div
     data-slot="kanban-filter-bar"
-    className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-background px-4 py-2"
+    className="flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5"
   >
     <div className="flex flex-wrap items-center gap-2">
       <KanbanSearchField
@@ -896,7 +901,7 @@ const KanbanFilterBar = (props: KanbanFilterBarProps) => (
         <option value="dueDate">{props.labels.sortDueDate}</option>
         <option value="key">{props.labels.sortKey}</option>
       </select>
-      <span className="text-xs text-muted-foreground">
+      <span className="text-[11.5px] text-muted-foreground tabular-nums">
         {props.labels.filteredSummary(
           formatKanbanNumber(props.matchedCount, props.formatValue),
           formatKanbanNumber(props.totalCount, props.formatValue),
@@ -940,14 +945,14 @@ const KanbanIssueCardFooter = ({
   labels,
   onMove,
 }: Pick<KanbanIssueCardProps, "issue" | "prevColumn" | "nextColumn" | "labels" | "onMove">) => (
-  <div className="flex items-center justify-between gap-2 pt-0.5">
-    <div className="flex min-w-0 items-center gap-2 text-[11px] text-muted-foreground">
-      <span className="inline-flex items-center gap-1 truncate">
+  <div className="flex items-center justify-between gap-2 border-t border-border/50 pt-2">
+    <div className="flex min-w-0 items-center gap-2.5 text-[11px] text-muted-foreground">
+      <span className="inline-flex min-w-0 items-center gap-1 truncate">
         <User className="size-3 shrink-0" aria-hidden="true" />
-        {issue.assignee ?? labels.unassignedLabel}
+        <span className="truncate">{issue.assignee ?? labels.unassignedLabel}</span>
       </span>
       {issue.dueDate && (
-        <span className="inline-flex shrink-0 items-center gap-1 font-mono tabular-nums">
+        <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[10.5px] tabular-nums">
           <Calendar className="size-3 shrink-0" aria-hidden="true" />
           {issue.dueDate}
         </span>
@@ -997,18 +1002,18 @@ const KanbanIssueCardBody = ({
     className="box-border flex w-full cursor-pointer appearance-none flex-col gap-1.5 rounded-md border-0 bg-transparent p-0 text-left outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
   >
     <div className="flex w-full items-center justify-between gap-2">
-      <span className="font-mono text-[11px] text-muted-foreground">{issue.key}</span>
+      <span className="font-mono text-[10.5px] text-muted-foreground">{issue.key}</span>
       <span className={kanbanPriorityBadgeVariants({ priority: issue.priority })}>
         {getKanbanPriorityLabel(issue.priority, labels)}
       </span>
     </div>
-    <span className="text-[13px] font-semibold leading-snug text-foreground">{issue.title}</span>
+    <span className="text-[12.5px] font-medium leading-snug text-foreground">{issue.title}</span>
     {issue.tags && issue.tags.length > 0 && (
       <div className="flex flex-wrap gap-1">
         {issue.tags.map((tag) => (
           <span
             key={tag}
-            className="rounded-md bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground"
+            className="rounded-[5px] bg-secondary/70 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground"
           >
             {tag}
           </span>
@@ -1092,11 +1097,13 @@ const KanbanColumnHeader = ({
   formatValue?: (value: number) => string;
   onQuickAdd: () => void;
 }) => (
-  <div className="flex items-center justify-between gap-2 px-2 pt-1.5 pb-2">
+  <div className="flex items-center justify-between gap-2 px-1.5 pt-0.5 pb-2">
     <div className="flex min-w-0 items-center gap-2">
       <span className={kanbanColumnDotVariants({ tone: column.tone })} aria-hidden="true" />
-      <h2 className="m-0 truncate text-xs font-semibold text-foreground">{column.title}</h2>
-      <span className="rounded-full bg-card px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground tabular-nums shadow-2xs">
+      <h2 className="m-0 truncate text-[11px] font-semibold tracking-[0.04em] text-foreground uppercase">
+        {column.title}
+      </h2>
+      <span className="rounded-md bg-secondary/80 px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-muted-foreground tabular-nums">
         {formatKanbanNumber(count, formatValue)}
       </span>
     </div>
@@ -1130,7 +1137,7 @@ const KanbanColumnLane = (props: KanbanColumnLaneProps) => (
     />
     <div className="flex flex-1 flex-col gap-2 p-0.5">
       {props.issues.length === 0 ? (
-        <p className="m-0 rounded-lg border border-dashed border-border px-3 py-6 text-center text-xs text-muted-foreground">
+        <p className="m-0 rounded-lg border border-dashed border-border/70 px-3 py-6 text-center text-xs text-muted-foreground">
           {props.labels.emptyColumnHint}
         </p>
       ) : (
@@ -1171,7 +1178,7 @@ const KanbanBoardView = (props: KanbanBoardViewProps) => {
   };
 
   return (
-    <section data-slot="kanban-board-view" className="flex min-h-0 flex-1 flex-col bg-background">
+    <section data-slot="kanban-board-view" className="flex min-h-0 flex-1 flex-col bg-card">
       <div
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
         tabIndex={0}
@@ -1212,6 +1219,9 @@ interface KanbanListViewProps {
   onMoveIssue: (issueId: string, targetColumnId: string) => void;
 }
 
+const HEAD_CELL_CLASS =
+  "border-b border-border/60 bg-card px-3.5 py-2 text-left text-[10.5px] font-semibold tracking-[0.04em] text-muted-foreground uppercase";
+
 const KanbanListSortHeader = ({
   field,
   label,
@@ -1226,15 +1236,11 @@ const KanbanListSortHeader = ({
   const active = activeSort === field;
   const Icon = active ? ArrowUp : ArrowUpDown;
   return (
-    <th
-      scope="col"
-      aria-sort={active ? "ascending" : "none"}
-      className="border-b border-border bg-background px-3 py-2 text-left text-[11px] font-semibold text-muted-foreground"
-    >
+    <th scope="col" aria-sort={active ? "ascending" : "none"} className={HEAD_CELL_CLASS}>
       <button
         type="button"
         onClick={() => onSort(active ? "default" : field)}
-        className="box-border inline-flex cursor-pointer appearance-none items-center gap-1 border-0 bg-transparent p-0 text-[11px] font-semibold text-muted-foreground outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="box-border inline-flex cursor-pointer appearance-none items-center gap-1 border-0 bg-transparent p-0 text-[10.5px] font-semibold tracking-[0.04em] text-muted-foreground uppercase outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         {label}
         <Icon className="size-3 shrink-0" aria-hidden="true" />
@@ -1260,16 +1266,10 @@ const KanbanListTableHead = ({
         activeSort={sortBy}
         onSort={onSortByChange}
       />
-      <th
-        scope="col"
-        className="border-b border-border bg-background px-3 py-2 text-left text-[11px] font-semibold text-muted-foreground"
-      >
+      <th scope="col" className={HEAD_CELL_CLASS}>
         {labels.fieldTitle}
       </th>
-      <th
-        scope="col"
-        className="border-b border-border bg-background px-3 py-2 text-left text-[11px] font-semibold text-muted-foreground"
-      >
+      <th scope="col" className={HEAD_CELL_CLASS}>
         {labels.fieldColumn}
       </th>
       <KanbanListSortHeader
@@ -1278,10 +1278,7 @@ const KanbanListTableHead = ({
         activeSort={sortBy}
         onSort={onSortByChange}
       />
-      <th
-        scope="col"
-        className="border-b border-border bg-background px-3 py-2 text-left text-[11px] font-semibold text-muted-foreground"
-      >
+      <th scope="col" className={HEAD_CELL_CLASS}>
         {labels.fieldAssignee}
       </th>
       <KanbanListSortHeader
@@ -1304,20 +1301,62 @@ const KanbanListColumnCell = ({
   columns: readonly KanbanColumn[];
   labels: KanbanBoardLabels;
   onMoveIssue: (issueId: string, targetColumnId: string) => void;
+}) => {
+  const activeColumn = columns.find((column) => column.id === issue.columnId);
+  return (
+    <td className="border-b border-border/60 px-3.5 py-2">
+      <div className="inline-flex items-center gap-1.5">
+        <span
+          className={kanbanColumnDotVariants({ tone: activeColumn?.tone ?? "neutral" })}
+          aria-hidden="true"
+        />
+        <select
+          aria-label={labels.changeColumnLabel(issue.title)}
+          value={issue.columnId}
+          onChange={(event) => onMoveIssue(issue.id, event.target.value)}
+          className={kanbanSelectClass}
+        >
+          {columns.map((column) => (
+            <option key={column.id} value={column.id}>
+              {column.title}
+            </option>
+          ))}
+        </select>
+      </div>
+    </td>
+  );
+};
+
+const CELL_CLASS = "border-b border-border/60 px-3.5 py-2";
+
+const KanbanListTitleCell = ({
+  issue,
+  selected,
+  onSelectIssue,
+}: {
+  issue: KanbanIssue;
+  selected: boolean;
+  onSelectIssue: (issueId: string) => void;
 }) => (
-  <td className="border-b border-border px-3 py-2">
-    <select
-      aria-label={labels.changeColumnLabel(issue.title)}
-      value={issue.columnId}
-      onChange={(event) => onMoveIssue(issue.id, event.target.value)}
-      className={`${kanbanSelectClass} h-7`}
-    >
-      {columns.map((column) => (
-        <option key={column.id} value={column.id}>
-          {column.title}
-        </option>
+  <td className={CELL_CLASS}>
+    <div className="flex flex-wrap items-center gap-1.5">
+      <button
+        type="button"
+        aria-pressed={selected}
+        onClick={() => onSelectIssue(issue.id)}
+        className="box-border cursor-pointer appearance-none border-0 bg-transparent p-0 text-left text-[12.5px] font-medium text-foreground outline-none hover:text-signal focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        {issue.title}
+      </button>
+      {issue.tags?.map((tag) => (
+        <span
+          key={tag}
+          className="rounded-[5px] bg-secondary/70 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground"
+        >
+          {tag}
+        </span>
       ))}
-    </select>
+    </div>
   </td>
 );
 
@@ -1333,36 +1372,38 @@ const KanbanListRow = (props: {
     data-slot="kanban-list-row"
     data-issue-id={props.issue.id}
     data-selected={props.selected ? "true" : undefined}
-    className={props.selected ? "bg-secondary/75" : "bg-card hover:bg-accent/40"}
+    className={
+      props.selected
+        ? "bg-signal/6 shadow-[inset_2px_0_0_var(--ui-signal)] transition-colors duration-(--ui-duration-fast)"
+        : "bg-card transition-colors duration-(--ui-duration-fast) hover:bg-secondary/35"
+    }
   >
-    <td className="border-b border-border px-3 py-2 font-mono text-xs text-muted-foreground">
+    <td className={`${CELL_CLASS} font-mono text-[11px] text-muted-foreground`}>
       {props.issue.key}
     </td>
-    <td className="border-b border-border px-3 py-2">
-      <button
-        type="button"
-        aria-pressed={props.selected}
-        onClick={() => props.onSelectIssue(props.issue.id)}
-        className="box-border cursor-pointer appearance-none border-0 bg-transparent p-0 text-left text-xs font-semibold text-foreground outline-none hover:text-info focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
-      >
-        {props.issue.title}
-      </button>
-    </td>
+    <KanbanListTitleCell
+      issue={props.issue}
+      selected={props.selected}
+      onSelectIssue={props.onSelectIssue}
+    />
     <KanbanListColumnCell
       issue={props.issue}
       columns={props.columns}
       labels={props.labels}
       onMoveIssue={props.onMoveIssue}
     />
-    <td className="border-b border-border px-3 py-2">
+    <td className={CELL_CLASS}>
       <span className={kanbanPriorityBadgeVariants({ priority: props.issue.priority })}>
         {getKanbanPriorityLabel(props.issue.priority, props.labels)}
       </span>
     </td>
-    <td className="border-b border-border px-3 py-2 text-xs text-muted-foreground">
-      {props.issue.assignee ?? props.labels.unassignedLabel}
+    <td className={`${CELL_CLASS} text-xs text-muted-foreground`}>
+      <span className="inline-flex items-center gap-1.5">
+        <User className="size-3 shrink-0" aria-hidden="true" />
+        {props.issue.assignee ?? props.labels.unassignedLabel}
+      </span>
     </td>
-    <td className="border-b border-border px-3 py-2 font-mono text-xs text-muted-foreground">
+    <td className={`${CELL_CLASS} font-mono text-[11px] text-muted-foreground tabular-nums`}>
       {props.issue.dueDate ?? "—"}
     </td>
   </tr>
@@ -1421,29 +1462,29 @@ const KanbanDetailStrip = ({
   return (
     <footer
       data-slot="kanban-detail-strip"
-      className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border bg-background px-4 py-2.5 text-xs"
+      className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border/60 bg-card px-4 py-2 text-xs"
     >
       <div className="flex min-w-0 flex-wrap items-center gap-2.5">
-        <span className="font-mono text-muted-foreground">{issue.key}</span>
-        <span className="font-semibold text-foreground">
+        <span className="font-mono text-[11px] text-muted-foreground">{issue.key}</span>
+        <span className="font-medium text-foreground">
           {labels.detailHeading}：{issue.title}
         </span>
         {column && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-[11px] font-medium text-foreground">
-            <ArrowDown className="size-3" aria-hidden="true" />
+          <span className="inline-flex items-center gap-1.5 rounded-[5px] bg-secondary/70 px-1.5 py-0.5 text-[10.5px] font-medium text-foreground">
+            <span className={kanbanColumnDotVariants({ tone: column.tone })} aria-hidden="true" />
             {column.title}
           </span>
         )}
         <span className={kanbanPriorityBadgeVariants({ priority: issue.priority })}>
           {getKanbanPriorityLabel(issue.priority, labels)}
         </span>
-        <span className="inline-flex items-center gap-1 text-muted-foreground">
-          <User className="size-3" aria-hidden="true" />
+        <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+          <User className="size-3 shrink-0" aria-hidden="true" />
           {issue.assignee ?? labels.unassignedLabel}
         </span>
         {issue.dueDate && (
-          <span className="inline-flex items-center gap-1 font-mono text-muted-foreground">
-            <Calendar className="size-3" aria-hidden="true" />
+          <span className="inline-flex items-center gap-1 font-mono text-[11px] text-muted-foreground tabular-nums">
+            <Calendar className="size-3 shrink-0" aria-hidden="true" />
             {issue.dueDate}
           </span>
         )}
@@ -1725,7 +1766,7 @@ export const KanbanBoardScreen = <TSource = KanbanBoardData,>(
         emptyState={props.emptyState}
         errorState={props.errorState}
         labels={state.labels}
-        className="min-h-full flex-1"
+        className="min-h-0 flex-1"
       >
         <KanbanScreenWorkspace state={state} actions={actions} formatValue={props.formatValue} />
       </DataState>

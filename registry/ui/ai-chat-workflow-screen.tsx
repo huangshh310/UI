@@ -3,7 +3,7 @@
 
 /**
  * AiChatWorkflowScreen：对话驱动的自动化工作流画布构建台。
- * 左侧呈现对话流、建议修复卡片与生产确认门禁，右侧呈现分步工作流画布与样例数据行测试结果。
+ * 左侧窄对话栏呈现需求流与建议修复卡片，右侧上方为点阵水平工作流画布，下方停靠执行日志与样例数据面板。
  */
 
 import {
@@ -24,16 +24,25 @@ import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
 import {
   AlertTriangle,
-  ArrowDown,
+  ArrowUp,
   CheckCircle2,
+  ChevronDown,
+  Circle,
   CircleDashed,
+  Clock,
   GitBranch,
+  LayoutGrid,
+  Maximize2,
+  Mic,
+  Minus,
   Play,
-  SendHorizontal,
+  Plus,
+  RotateCcw,
   ShieldAlert,
   ShieldCheck,
   SlidersHorizontal,
-  Sparkles,
+  SquarePen,
+  Table2,
   Workflow,
   Wrench,
   XCircle,
@@ -54,8 +63,8 @@ export const aiChatWorkflowRootVariants = cva(
   {
     variants: {
       embedded: {
-        false: "h-[680px] min-h-[540px] rounded-2xl border border-border shadow-xs",
-        true: "h-full min-h-[540px]",
+        false: "h-[740px] min-h-[580px] rounded-2xl border border-border shadow-xs",
+        true: "h-full min-h-0",
       },
     },
     defaultVariants: { embedded: false },
@@ -63,17 +72,17 @@ export const aiChatWorkflowRootVariants = cva(
 );
 
 export const aiChatWorkflowStatusVariants = cva(
-  "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium",
+  "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-medium leading-none",
   {
     variants: {
       tone: {
-        idle: "bg-muted text-muted-foreground",
-        pending: "bg-muted text-muted-foreground",
+        idle: "bg-secondary text-muted-foreground",
+        pending: "bg-secondary text-muted-foreground",
         passed: "bg-success/12 text-success",
-        warning: "bg-warning/14 text-warning",
+        warning: "bg-warning/16 text-warning",
         failed: "bg-destructive/12 text-destructive",
         draft: "bg-secondary text-foreground",
-        sandbox: "bg-warning/14 text-warning",
+        sandbox: "bg-warning/16 text-warning",
         production: "bg-success/12 text-success",
       },
     },
@@ -81,26 +90,65 @@ export const aiChatWorkflowStatusVariants = cva(
   },
 );
 
-export const workflowPrimaryButtonClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground";
+export const workflowNodeGroupTagVariants = cva(
+  "inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-medium leading-none",
+  {
+    variants: {
+      kind: {
+        trigger: "bg-palette-blue/14 text-palette-blue",
+        transform: "bg-palette-purple/14 text-palette-purple",
+        condition: "bg-palette-amber/16 text-palette-amber",
+        action: "bg-palette-green/14 text-palette-green",
+      },
+    },
+    defaultVariants: { kind: "action" },
+  },
+);
 
-export const workflowSecondaryButtonClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground";
+export const workflowNodeIconTileVariants = cva(
+  "inline-flex size-6 shrink-0 items-center justify-center rounded-lg",
+  {
+    variants: {
+      kind: {
+        trigger: "bg-palette-blue/14 text-palette-blue",
+        transform: "bg-palette-purple/14 text-palette-purple",
+        condition: "bg-palette-amber/16 text-palette-amber",
+        action: "bg-palette-green/14 text-palette-green",
+      },
+    },
+    defaultVariants: { kind: "action" },
+  },
+);
+
+export const workflowCanvasDotBgClass =
+  "bg-[radial-gradient(color-mix(in_oklab,var(--ui-border)_85%,transparent)_1px,transparent_1px)] [background-size:16px_16px]";
+
+export const workflowPrimaryButtonClass =
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-2.5 text-[11.5px] font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground";
+
+export const workflowCanvasRunPillClass =
+  "pointer-events-auto box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-xl border-0 bg-card px-3 text-[11.5px] font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border),0_2px_8px_rgba(0,0,0,0.06)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/70 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const workflowFixButtonClass =
-  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-border bg-secondary px-2.5 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-2.5 text-[11.5px] font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground";
 
 export const workflowChipButtonClass =
-  "box-border inline-flex cursor-pointer appearance-none items-center rounded-full border border-border bg-card px-2.5 py-1 text-[11px] font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex cursor-pointer appearance-none items-center rounded-lg border-0 bg-card px-2 py-1 text-[11px] font-medium text-muted-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/70 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const workflowScrollAreaClass =
   "min-h-0 flex-1 overflow-y-auto outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
+export const workflowComposerCardClass =
+  "rounded-2xl bg-card px-3 pt-2.5 pb-2 shadow-[0_0_0_0.5px_var(--ui-border),0_1px_3px_rgba(0,0,0,0.03)] transition-shadow duration-(--ui-duration-fast) focus-within:shadow-[0_0_0_1px_var(--ui-ring),0_2px_8px_rgba(0,0,0,0.04)]";
+
+export const workflowCanvasControlButtonClass =
+  "box-border inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-transparent text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
+
 export const workflowNodeCardClass =
-  "box-border flex w-full cursor-pointer appearance-none flex-col gap-2 rounded-xl border border-border bg-card p-3 text-left transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent/35 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:border-ring/50 aria-pressed:bg-secondary/60";
+  "box-border flex w-[204px] shrink-0 cursor-pointer appearance-none flex-col gap-1.5 rounded-xl border-0 bg-card p-2.5 text-left transition-shadow duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const workflowSampleRowClass =
-  "box-border flex w-full cursor-pointer appearance-none flex-col gap-1.5 rounded-xl border border-border bg-card px-3 py-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent/35 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:border-ring/50 aria-pressed:bg-secondary/60";
+  "box-border grid w-full cursor-pointer appearance-none grid-cols-[minmax(112px,1.15fr)_minmax(120px,1.4fr)_auto] items-center gap-2 border-0 border-b border-border/50 bg-transparent px-3 py-2 text-left transition-colors duration-(--ui-duration-fast) outline-none last:border-b-0 hover:bg-secondary/50 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring aria-pressed:bg-secondary/75";
 /** 工作流当前发布环境 */
 export type AiWorkflowEnvironment = "draft" | "sandbox" | "production";
 
@@ -562,233 +610,212 @@ interface WorkflowChatPaneProps {
   onSendMessage: (content: string) => void;
 }
 
-interface WorkflowGateBannerProps {
+const WorkflowGateNotice = (p: {
   derived: WorkflowDerivedState;
   labels: AiChatWorkflowLabels;
   formatValue?: (value: number) => string;
-}
-
-const WorkflowGateBanner = ({ derived, labels, formatValue }: WorkflowGateBannerProps) => {
-  const totalText = formatWorkflowNumber(derived.sampleRows.length, formatValue);
-  const remainingText = formatWorkflowNumber(derived.remainingCount, formatValue);
-
-  if (derived.isProductionApproved || derived.canApproveProduction) {
-    const text = derived.isProductionApproved
-      ? labels.gateApprovedHint
-      : labels.gateReadyHint(totalText);
-    return (
-      <div
-        data-slot="workflow-gate-banner"
-        data-gate-state={derived.isProductionApproved ? "approved" : "ready"}
-        className="flex items-start gap-2 border-b border-border bg-success/12 px-4 py-2.5 text-xs text-success"
-      >
-        <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-        <p className="m-0 font-medium">{text}</p>
-      </div>
-    );
-  }
-
-  const hint =
-    derived.sampleRows.length === 0
-      ? labels.gateNoSamplesHint
-      : labels.gateLockedHint(remainingText);
+}) => {
+  const ready = p.derived.isProductionApproved || p.derived.canApproveProduction;
+  const totalText = formatWorkflowNumber(p.derived.sampleRows.length, p.formatValue);
+  const remainingText = formatWorkflowNumber(p.derived.remainingCount, p.formatValue);
+  const text = p.derived.isProductionApproved
+    ? p.labels.gateApprovedHint
+    : ready
+      ? p.labels.gateReadyHint(totalText)
+      : p.derived.sampleRows.length === 0
+        ? p.labels.gateNoSamplesHint
+        : p.labels.gateLockedHint(remainingText);
 
   return (
     <div
       data-slot="workflow-gate-banner"
-      data-gate-state="locked"
-      className="flex items-start gap-2 border-b border-border bg-warning/14 px-4 py-2.5 text-xs text-warning"
+      data-gate-state={p.derived.isProductionApproved ? "approved" : ready ? "ready" : "locked"}
+      className={cn(
+        "mx-3 mb-2 flex items-start gap-1.5 rounded-xl px-2.5 py-2 text-[11px] leading-snug",
+        ready ? "bg-success/10 text-success" : "bg-warning/14 text-warning",
+      )}
     >
-      <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-      <p className="m-0 font-medium">{hint}</p>
+      {ready ? (
+        <ShieldCheck className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+      ) : (
+        <ShieldAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+      )}
+      <p className="m-0 font-medium">{text}</p>
     </div>
   );
 };
 
-interface WorkflowFixCardProps {
+const WorkflowFixCard = (p: {
   fix: AiWorkflowFixSuggestion;
   applied: boolean;
   labels: AiChatWorkflowLabels;
   onApply: (fixId: string) => void;
-}
-
-const WorkflowFixCard = ({ fix, applied, labels, onApply }: WorkflowFixCardProps) => (
+}) => (
   <div
     data-slot="workflow-fix-card"
-    data-fix-id={fix.id}
-    data-applied={applied ? "true" : "false"}
-    className="mt-2.5 flex flex-col gap-2 rounded-xl border border-border bg-background p-3"
+    data-fix-id={p.fix.id}
+    data-applied={p.applied ? "true" : "false"}
+    className="mt-2.5 flex flex-col gap-2 rounded-xl bg-card p-3 shadow-[0_0_0_0.5px_var(--ui-border),0_1px_3px_rgba(0,0,0,0.03)]"
   >
     <div className="flex items-start justify-between gap-2">
       <div className="min-w-0">
-        <p className="m-0 text-xs font-semibold text-foreground">{fix.title}</p>
-        <p className="m-0 mt-0.5 text-xs text-muted-foreground">{fix.description}</p>
+        <p className="m-0 text-[12px] font-semibold text-foreground">{p.fix.title}</p>
+        <p className="m-0 mt-0.5 text-[11.5px] leading-relaxed text-muted-foreground">
+          {p.fix.description}
+        </p>
       </div>
-      {applied && (
+      {p.applied && (
         <span className={aiChatWorkflowStatusVariants({ tone: "passed" })}>
           <CheckCircle2 className="size-3" aria-hidden="true" />
-          {labels.fixApplied}
+          {p.labels.fixApplied}
         </span>
       )}
     </div>
-    {fix.patchPreview && (
-      <pre className="m-0 overflow-x-auto rounded-lg border border-border bg-muted px-2.5 py-1.5 font-mono text-[11px] text-foreground">
-        {fix.patchPreview}
+    {p.fix.patchPreview && (
+      <pre className="m-0 overflow-x-auto rounded-lg bg-secondary/70 px-2.5 py-1.5 font-mono text-[10.5px] text-foreground">
+        {p.fix.patchPreview}
       </pre>
     )}
-    <div className="flex items-center justify-end">
+    <div className="flex items-center gap-1.5 pt-0.5">
       <button
         type="button"
-        disabled={applied}
-        onClick={() => onApply(fix.id)}
+        disabled={p.applied}
+        onClick={() => p.onApply(p.fix.id)}
         className={workflowFixButtonClass}
       >
-        {applied ? (
+        {p.applied ? (
           <CheckCircle2 className="size-3.5 text-success" aria-hidden="true" />
         ) : (
           <Wrench className="size-3.5" aria-hidden="true" />
         )}
-        {applied ? labels.fixApplied : labels.applyFix}
+        {p.applied ? p.labels.fixApplied : p.labels.applyFix}
       </button>
     </div>
   </div>
 );
 
-interface WorkflowChatBubbleProps {
+const WorkflowChatBubble = (p: {
   message: AiWorkflowChatMessage;
   fix?: AiWorkflowFixSuggestion;
   fixApplied: boolean;
   labels: AiChatWorkflowLabels;
   onApplyFix: (fixId: string) => void;
-}
-
-const WorkflowChatBubble = ({
-  message,
-  fix,
-  fixApplied,
-  labels,
-  onApplyFix,
-}: WorkflowChatBubbleProps) => {
-  const isUser = message.role === "user";
-  const author = message.author ?? (isUser ? labels.userAuthor : labels.assistantAuthor);
-
+}) => {
+  if (p.message.role === "user") {
+    return (
+      <article data-slot="workflow-chat-message" data-role="user" className="flex justify-end">
+        <div className="max-w-[88%] rounded-2xl bg-secondary px-3 py-2 text-[12.5px] leading-relaxed text-foreground">
+          <p className="m-0">{p.message.content}</p>
+        </div>
+      </article>
+    );
+  }
   return (
-    <article
-      data-slot="workflow-chat-message"
-      data-role={message.role}
-      className={cn("rounded-xl border border-border p-3", isUser ? "bg-secondary" : "bg-card")}
-    >
-      <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
-        <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
-          {!isUser && <Sparkles className="size-3.5 text-info" aria-hidden="true" />}
-          {author}
-        </span>
-        {message.timestamp && <span>{message.timestamp}</span>}
-      </div>
-      <p className="m-0 text-[13px] leading-relaxed text-foreground">{message.content}</p>
-      {fix && (
-        <WorkflowFixCard fix={fix} applied={fixApplied} labels={labels} onApply={onApplyFix} />
+    <article data-slot="workflow-chat-message" data-role="assistant" className="space-y-1">
+      <p className="m-0 text-[12.5px] leading-[1.6] text-foreground">{p.message.content}</p>
+      {p.fix && (
+        <WorkflowFixCard
+          fix={p.fix}
+          applied={p.fixApplied}
+          labels={p.labels}
+          onApply={p.onApplyFix}
+        />
       )}
     </article>
   );
 };
 
-const WorkflowQuickPromptRow = ({
-  prompts,
-  onPick,
-}: {
-  prompts: readonly string[];
-  onPick: (prompt: string) => void;
-}) => {
-  if (prompts.length === 0) return null;
-  return (
-    <div className="mb-2 flex flex-wrap gap-1.5">
-      {prompts.map((prompt) => (
-        <button
-          key={prompt}
-          type="button"
-          onClick={() => onPick(prompt)}
-          className={workflowChipButtonClass}
-        >
-          {prompt}
-        </button>
-      ))}
+const ComposerActionRow = (p: { disabled: boolean; submitLabel: string }) => (
+  <div className="mt-1.5 flex items-center justify-between gap-1.5">
+    <div className="flex items-center gap-1 text-muted-foreground" aria-hidden="true">
+      <Plus className="mx-1 size-3.5" />
+      <ShieldCheck className="mx-1 size-3.5" />
     </div>
-  );
-};
+    <div className="flex items-center gap-1.5">
+      <span className="inline-flex items-center gap-0.5 text-[11px] text-muted-foreground">
+        <span>Auto</span>
+        <ChevronDown className="size-3" aria-hidden="true" />
+      </span>
+      <Mic className="mx-0.5 size-3.5 text-muted-foreground" aria-hidden="true" />
+      <button
+        type="submit"
+        disabled={p.disabled}
+        aria-label={p.submitLabel}
+        className={workflowPrimaryButtonClass}
+      >
+        <ArrowUp className="size-3.5" aria-hidden="true" />
+      </button>
+    </div>
+  </div>
+);
 
-interface WorkflowComposerProps {
+const WorkflowComposer = (p: {
   quickPrompts: readonly string[];
   placeholder: string;
   labels: AiChatWorkflowLabels;
   onSendMessage: (content: string) => void;
-}
-
-const WorkflowComposer = ({
-  quickPrompts,
-  placeholder,
-  labels,
-  onSendMessage,
-}: WorkflowComposerProps) => {
+}) => {
   const [draft, setDraft] = useState("");
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const text = draft.trim();
     if (!text) return;
-    onSendMessage(text);
+    p.onSendMessage(text);
     setDraft("");
   };
 
   return (
-    <div className="shrink-0 border-t border-border bg-background p-3">
-      <WorkflowQuickPromptRow prompts={quickPrompts} onPick={onSendMessage} />
-      <form onSubmit={handleSubmit} className="flex items-center gap-2">
+    <div className="shrink-0 bg-card px-3 pb-3">
+      {p.quickPrompts.length > 0 && (
+        <div className="mb-2 flex flex-wrap gap-1.5">
+          {p.quickPrompts.map((prompt) => (
+            <button
+              key={prompt}
+              type="button"
+              onClick={() => p.onSendMessage(prompt)}
+              className={workflowChipButtonClass}
+            >
+              {prompt}
+            </button>
+          ))}
+        </div>
+      )}
+      <form onSubmit={handleSubmit} className={workflowComposerCardClass}>
         <input
           type="text"
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
-          placeholder={placeholder}
-          aria-label={labels.composerLabel}
-          className="box-border h-9 min-w-0 flex-1 rounded-lg border border-border shadow-xs bg-card px-3 text-xs text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
+          placeholder={p.placeholder}
+          aria-label={p.labels.composerLabel}
+          className="box-border w-full min-w-0 border-0 bg-transparent py-1 text-[12.5px] text-foreground outline-none placeholder:text-muted-foreground"
         />
-        <button
-          type="submit"
-          disabled={!draft.trim()}
-          aria-label={labels.sendAction}
-          className="box-border inline-flex size-9 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-primary p-0 text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
-        >
-          <SendHorizontal className="size-4" aria-hidden="true" />
-        </button>
+        <ComposerActionRow disabled={!draft.trim()} submitLabel={p.labels.sendAction} />
       </form>
     </div>
   );
 };
 
-const WorkflowMessageList = ({
-  messages,
-  derived,
-  labels,
-  onApplyFix,
-}: Pick<WorkflowChatPaneProps, "messages" | "derived" | "labels" | "onApplyFix">) => {
-  const unreferencedFixes = collectUnreferencedWorkflowFixes(messages, derived.fixes);
-
+const WorkflowChatThread = (
+  p: Pick<WorkflowChatPaneProps, "messages" | "derived" | "labels" | "onApplyFix">,
+) => {
+  const unreferencedFixes = collectUnreferencedWorkflowFixes(p.messages, p.derived.fixes);
   return (
     <div
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
-      className={cn(workflowScrollAreaClass, "space-y-2.5 p-3")}
+      className={cn(workflowScrollAreaClass, "space-y-3 p-3.5")}
     >
-      {messages.map((message) => {
+      {p.messages.map((message) => {
         const fixId = message.fixId ?? message.fix?.id;
-        const fix = fixId ? (derived.fixById.get(fixId) ?? message.fix) : undefined;
+        const fix = fixId ? (p.derived.fixById.get(fixId) ?? message.fix) : undefined;
         return (
           <WorkflowChatBubble
             key={message.id}
             message={message}
             fix={fix}
-            fixApplied={fix ? derived.appliedFixSet.has(fix.id) : false}
-            labels={labels}
-            onApplyFix={onApplyFix}
+            fixApplied={fix ? p.derived.appliedFixSet.has(fix.id) : false}
+            labels={p.labels}
+            onApplyFix={p.onApplyFix}
           />
         );
       })}
@@ -796,143 +823,290 @@ const WorkflowMessageList = ({
         <WorkflowFixCard
           key={fix.id}
           fix={fix}
-          applied={derived.appliedFixSet.has(fix.id)}
-          labels={labels}
-          onApply={onApplyFix}
+          applied={p.derived.appliedFixSet.has(fix.id)}
+          labels={p.labels}
+          onApply={p.onApplyFix}
         />
       ))}
     </div>
   );
 };
 
-const WorkflowChatPane = ({
-  regionLabel,
-  messages,
-  derived,
-  quickPrompts,
-  composerPlaceholder,
-  labels,
-  formatValue,
-  onApplyFix,
-  onSendMessage,
-}: WorkflowChatPaneProps) => (
+const WorkflowChatPane = (p: WorkflowChatPaneProps) => (
   <section
-    aria-label={regionLabel}
+    aria-label={p.regionLabel}
     data-slot="workflow-chat-pane"
-    className="flex min-h-0 flex-col border-b border-border bg-background @[820px]:border-r @[820px]:border-b-0"
+    className="flex min-h-0 flex-col border-b border-border/70 bg-card @[820px]:border-r @[820px]:border-b-0"
   >
-    <WorkflowGateBanner derived={derived} labels={labels} formatValue={formatValue} />
-    <WorkflowMessageList
-      messages={messages}
-      derived={derived}
-      labels={labels}
-      onApplyFix={onApplyFix}
+    <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border/60 px-3.5">
+      <div className="flex items-center gap-1.5 text-[12.5px] font-medium text-foreground">
+        <LayoutGrid className="size-3.5 text-signal" aria-hidden="true" />
+        <span>{p.labels.assistantAuthor}</span>
+      </div>
+      <div className="flex items-center gap-2 text-muted-foreground" aria-hidden="true">
+        <Clock className="size-3.5" />
+        <SquarePen className="size-3.5" />
+      </div>
+    </div>
+    <WorkflowChatThread
+      messages={p.messages}
+      derived={p.derived}
+      labels={p.labels}
+      onApplyFix={p.onApplyFix}
     />
+    <WorkflowGateNotice derived={p.derived} labels={p.labels} formatValue={p.formatValue} />
     <WorkflowComposer
-      quickPrompts={quickPrompts}
-      placeholder={composerPlaceholder ?? labels.composerPlaceholder}
-      labels={labels}
-      onSendMessage={onSendMessage}
+      quickPrompts={p.quickPrompts}
+      placeholder={p.composerPlaceholder ?? p.labels.composerPlaceholder}
+      labels={p.labels}
+      onSendMessage={p.onSendMessage}
     />
   </section>
 );
 const SampleStatusIcon = ({ status }: { status: AiWorkflowSampleStatus }) => {
   if (status === "passed") {
-    return <CheckCircle2 className="size-4 shrink-0 text-success" aria-hidden="true" />;
+    return <CheckCircle2 className="size-3.5 shrink-0 text-success" aria-hidden="true" />;
   }
   if (status === "failed") {
-    return <XCircle className="size-4 shrink-0 text-destructive" aria-hidden="true" />;
+    return <XCircle className="size-3.5 shrink-0 text-destructive" aria-hidden="true" />;
   }
-  return <CircleDashed className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />;
+  return <CircleDashed className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />;
 };
 
-interface SampleRowItemProps {
-  row: ResolvedWorkflowSampleRow;
-  selected: boolean;
+const LogStepItem = (p: {
+  node: ResolvedWorkflowNode;
+  active: boolean;
   labels: AiChatWorkflowLabels;
-  onSelect: (id: string) => void;
-}
-
-const SampleRowItem = ({ row, selected, labels, onSelect }: SampleRowItemProps) => (
+  formatValue?: (value: number) => string;
+  onSelect: () => void;
+}) => (
   <button
     type="button"
-    aria-pressed={selected}
-    data-slot="workflow-sample-row"
-    data-row-id={row.id}
-    data-status={row.effectiveStatus}
-    onClick={() => onSelect(row.id)}
-    className={workflowSampleRowClass}
+    role="tab"
+    aria-selected={p.active}
+    onClick={p.onSelect}
+    className={cn(
+      "box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border-0 px-2 py-1.5 text-left text-[11.5px] transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
+      p.active
+        ? "bg-secondary font-medium text-foreground"
+        : "bg-transparent text-muted-foreground hover:bg-secondary/50 hover:text-foreground",
+    )}
   >
-    <div className="flex w-full items-center justify-between gap-2">
-      <span className="flex min-w-0 items-center gap-2">
-        <SampleStatusIcon status={row.effectiveStatus} />
-        <span className="truncate text-xs font-semibold text-foreground">{row.label}</span>
+    <span className="flex min-w-0 items-center gap-1.5">
+      <span className={workflowNodeGroupTagVariants({ kind: p.node.kind })}>
+        {getWorkflowNodeKindLabel(p.node.kind, p.labels).slice(0, 2)}
       </span>
-      <span
-        className={aiChatWorkflowStatusVariants({
-          tone: row.needsRetest ? "warning" : row.effectiveStatus,
-        })}
-      >
-        {row.needsRetest
-          ? labels.retestNeeded
-          : getWorkflowStatusLabel(row.effectiveStatus, labels)}
+      <span className="truncate">{p.node.title}</span>
+    </span>
+    {p.node.latencyMs !== undefined && (
+      <span className="shrink-0 font-mono text-[10px] text-muted-foreground tabular-nums">
+        {p.labels.latencyUnit(formatWorkflowNumber(p.node.latencyMs, p.formatValue))}
       </span>
-    </div>
-    <p className="m-0 font-mono text-[11px] text-muted-foreground">{row.inputSummary}</p>
-    {row.effectiveStatus === "failed" && row.errorMessage ? (
-      <p className="m-0 text-xs text-destructive">{row.errorMessage}</p>
-    ) : (
-      row.outputSummary && <p className="m-0 text-xs text-muted-foreground">{row.outputSummary}</p>
     )}
   </button>
 );
 
-interface WorkflowSamplesSectionProps {
+const LogsSidebarList = (p: {
   derived: WorkflowDerivedState;
-  selectedSampleRowId: string;
+  selectedNodeId?: string;
   labels: AiChatWorkflowLabels;
   formatValue?: (value: number) => string;
-  onSelectSampleRow: (rowId: string) => void;
-}
-
-const WorkflowSamplesSection = ({
-  derived,
-  selectedSampleRowId,
-  labels,
-  formatValue,
-  onSelectSampleRow,
-}: WorkflowSamplesSectionProps) => {
-  const passedText = formatWorkflowNumber(derived.passedCount, formatValue);
-  const totalText = formatWorkflowNumber(derived.sampleRows.length, formatValue);
-
+  onSelectNode: (nodeId: string) => void;
+}) => {
+  const passedText = formatWorkflowNumber(p.derived.passedCount, p.formatValue);
+  const totalText = formatWorkflowNumber(p.derived.sampleRows.length, p.formatValue);
   return (
-    <div className="space-y-2.5 border-t border-border pt-4">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="m-0 text-xs font-semibold text-foreground">{labels.sampleSectionTitle}</h2>
-        <span
-          className={aiChatWorkflowStatusVariants({
-            tone: derived.canApproveProduction ? "passed" : "warning",
-          })}
-        >
-          {labels.sampleSummary(passedText, totalText)}
+    <div className="flex w-[220px] shrink-0 flex-col border-r border-border/70 bg-card">
+      <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-border/60 px-3">
+        <span className="text-[11.5px] font-semibold text-foreground">执行日志</span>
+        <span className="rounded-md bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground tabular-nums">
+          {p.labels.sampleSummary(passedText, totalText)}
         </span>
       </div>
-      <div className="space-y-2">
-        {derived.sampleRows.map((row) => (
-          <SampleRowItem
-            key={row.id}
-            row={row}
-            selected={selectedSampleRowId === row.id}
-            labels={labels}
-            onSelect={onSelectSampleRow}
+      <div
+        role="tablist"
+        aria-orientation="vertical"
+        aria-label={p.labels.workflowSectionTitle}
+        className="min-h-0 flex-1 space-y-1 overflow-y-auto p-2"
+      >
+        {p.derived.nodes.map((node) => (
+          <LogStepItem
+            key={node.id}
+            node={node}
+            active={node.id === p.selectedNodeId}
+            labels={p.labels}
+            formatValue={p.formatValue}
+            onSelect={() => p.onSelectNode(node.id)}
           />
         ))}
       </div>
     </div>
   );
 };
+
+const SampleDataRow = (p: {
+  row: ResolvedWorkflowSampleRow;
+  selected: boolean;
+  labels: AiChatWorkflowLabels;
+  onSelect: (id: string) => void;
+}) => (
+  <button
+    type="button"
+    aria-pressed={p.selected}
+    data-slot="workflow-sample-row"
+    data-row-id={p.row.id}
+    data-status={p.row.effectiveStatus}
+    onClick={() => p.onSelect(p.row.id)}
+    className={workflowSampleRowClass}
+  >
+    <div className="min-w-0">
+      <div className="flex items-center gap-1.5">
+        <SampleStatusIcon status={p.row.effectiveStatus} />
+        <span className="truncate text-[11.5px] font-medium text-foreground">{p.row.label}</span>
+      </div>
+      <p className="m-0 mt-0.5 truncate font-mono text-[10.5px] text-muted-foreground">
+        {p.row.inputSummary}
+      </p>
+    </div>
+    <p
+      className={cn(
+        "m-0 truncate text-[11px]",
+        p.row.effectiveStatus === "failed" ? "text-destructive" : "text-muted-foreground",
+      )}
+    >
+      {p.row.effectiveStatus === "failed" && p.row.errorMessage
+        ? p.row.errorMessage
+        : (p.row.outputSummary ?? "—")}
+    </p>
+    <span
+      className={aiChatWorkflowStatusVariants({
+        tone: p.row.needsRetest ? "warning" : p.row.effectiveStatus,
+      })}
+    >
+      {p.row.needsRetest
+        ? p.labels.retestNeeded
+        : getWorkflowStatusLabel(p.row.effectiveStatus, p.labels)}
+    </span>
+  </button>
+);
+
+const NodeConfigInspector = (p: { node?: ResolvedWorkflowNode }) => {
+  if (!p.node?.configPairs?.length) {
+    return <p className="m-0 p-3 text-[11.5px] text-muted-foreground">当前节点暂无额外参数配置</p>;
+  }
+  return (
+    <dl data-slot="workflow-node-inspector" className="m-0 grid grid-cols-2 gap-2 p-3">
+      {p.node.configPairs.map((pair) => (
+        <div
+          key={pair.key}
+          className="rounded-lg bg-secondary/50 px-2.5 py-1.5 shadow-[0_0_0_0.5px_var(--ui-border)]"
+        >
+          <dt className="text-[10.5px] text-muted-foreground">{pair.key}</dt>
+          <dd className="m-0 mt-0.5 truncate font-mono text-[11.5px] text-foreground">
+            {pair.value}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+};
+
+const DrawerDetailHeader = (p: {
+  selectedNode?: ResolvedWorkflowNode;
+  fallbackTitle: string;
+  tab: "samples" | "config";
+  onTabChange: (next: "samples" | "config") => void;
+}) => (
+  <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-border/60 px-3">
+    <div className="flex min-w-0 items-center gap-2">
+      <span className="truncate text-[11.5px] font-semibold text-foreground">
+        {p.selectedNode?.title ?? p.fallbackTitle}
+      </span>
+      {p.selectedNode?.connector && (
+        <span className="hidden items-center gap-1 rounded-md bg-secondary/80 px-1.5 py-0.5 text-[10.5px] text-muted-foreground @[540px]:inline-flex">
+          <Table2 className="size-3" aria-hidden="true" />
+          {p.selectedNode.connector}
+        </span>
+      )}
+    </div>
+    <div className="inline-flex shrink-0 items-center gap-0.5 rounded-lg bg-secondary/80 p-0.5">
+      {(
+        [
+          ["samples", "样例数据"],
+          ["config", "节点配置"],
+        ] as const
+      ).map(([key, label]) => (
+        <button
+          key={key}
+          type="button"
+          aria-pressed={p.tab === key}
+          onClick={() => p.onTabChange(key)}
+          className="box-border cursor-pointer appearance-none rounded-md border-0 bg-transparent px-2 py-0.5 text-[10.5px] font-medium text-muted-foreground outline-none hover:text-foreground aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-[0_0_0_0.5px_var(--ui-border)]"
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  </div>
+);
+
+interface WorkflowDockedLogsDrawerProps {
+  derived: WorkflowDerivedState;
+  selectedNode?: ResolvedWorkflowNode;
+  selectedSampleRowId: string;
+  labels: AiChatWorkflowLabels;
+  formatValue?: (value: number) => string;
+  onSelectNode: (nodeId: string) => void;
+  onSelectSampleRow: (rowId: string) => void;
+}
+
+const WorkflowDockedLogsDrawer = (p: WorkflowDockedLogsDrawerProps) => {
+  const [tab, setTab] = useState<"samples" | "config">("samples");
+  return (
+    <div
+      data-slot="workflow-logs-drawer"
+      className="flex h-[216px] shrink-0 border-t border-border/70 bg-card"
+    >
+      <LogsSidebarList
+        derived={p.derived}
+        selectedNodeId={p.selectedNode?.id}
+        labels={p.labels}
+        formatValue={p.formatValue}
+        onSelectNode={p.onSelectNode}
+      />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <DrawerDetailHeader
+          selectedNode={p.selectedNode}
+          fallbackTitle={p.labels.sampleSectionTitle}
+          tab={tab}
+          onTabChange={setTab}
+        />
+        <div
+          // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+          tabIndex={0}
+          className="min-h-0 flex-1 overflow-y-auto outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
+        >
+          {tab === "samples" ? (
+            p.derived.sampleRows.map((row) => (
+              <SampleDataRow
+                key={row.id}
+                row={row}
+                selected={p.selectedSampleRowId === row.id}
+                labels={p.labels}
+                onSelect={p.onSelectSampleRow}
+              />
+            ))
+          ) : (
+            <NodeConfigInspector node={p.selectedNode} />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
 interface WorkflowCanvasPaneProps {
   regionLabel: string;
+  model: AiChatWorkflowData;
   derived: WorkflowDerivedState;
   selectedNodeId: string;
   selectedSampleRowId: string;
@@ -940,281 +1114,279 @@ interface WorkflowCanvasPaneProps {
   formatValue?: (value: number) => string;
   onSelectNode: (nodeId: string) => void;
   onSelectSampleRow: (rowId: string) => void;
+  onRunSampleTest: () => void;
+  onApproveProduction: () => void;
 }
 
-const NodeKindIcon = ({ kind }: { kind: AiWorkflowNodeKind }) => {
-  if (kind === "trigger") return <Zap className="size-3.5 text-info" aria-hidden="true" />;
-  if (kind === "condition") return <GitBranch className="size-3.5 text-info" aria-hidden="true" />;
-  if (kind === "transform") {
-    return <SlidersHorizontal className="size-3.5 text-info" aria-hidden="true" />;
-  }
-  return <Play className="size-3.5 text-info" aria-hidden="true" />;
-};
-
-interface WorkflowNodeCardProps {
-  node: ResolvedWorkflowNode;
-  index: number;
-  selected: boolean;
+const WorkflowCanvasHeader = (p: {
+  model: AiChatWorkflowData;
+  derived: WorkflowDerivedState;
   labels: AiChatWorkflowLabels;
-  formatValue?: (value: number) => string;
-  onSelect: (id: string) => void;
-}
-
-const WorkflowNodeMeta = ({
-  node,
-  labels,
-  formatValue,
-}: Pick<WorkflowNodeCardProps, "node" | "labels" | "formatValue">) => (
-  <div className="flex shrink-0 items-center gap-1.5">
-    {node.latencyMs !== undefined && (
-      <span className="font-mono text-[11px] text-muted-foreground">
-        {labels.latencyUnit(formatWorkflowNumber(node.latencyMs, formatValue))}
+  onApproveProduction: () => void;
+}) => (
+  <header
+    data-slot="workflow-header"
+    className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border/60 bg-card/85 px-4 backdrop-blur-xs"
+  >
+    <div className="flex min-w-0 items-center gap-1.5 rounded-lg bg-card px-2 py-1 shadow-[0_0_0_0.5px_var(--ui-border)]">
+      <Workflow className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <span className="hidden text-[11.5px] text-muted-foreground @[600px]:inline">自动化 /</span>
+      <h2 className="m-0 truncate text-[12px] font-medium text-foreground">{p.model.title}</h2>
+    </div>
+    <div className="flex shrink-0 items-center gap-2">
+      <span className={aiChatWorkflowStatusVariants({ tone: p.derived.environment })}>
+        {getWorkflowEnvLabel(p.derived.environment, p.labels)}
       </span>
-    )}
-    <span className={aiChatWorkflowStatusVariants({ tone: node.effectiveStatus })}>
-      {getWorkflowStatusLabel(node.effectiveStatus, labels)}
-    </span>
-  </div>
+      <button
+        type="button"
+        disabled={!p.derived.canApproveProduction || p.derived.isProductionApproved}
+        onClick={p.onApproveProduction}
+        className={workflowPrimaryButtonClass}
+      >
+        <ShieldCheck className="size-3.5" aria-hidden="true" />
+        {p.derived.isProductionApproved ? p.labels.productionEnabled : p.labels.approveProduction}
+      </button>
+    </div>
+  </header>
 );
 
-const WorkflowNodeCard = ({
-  node,
-  index,
-  selected,
-  labels,
-  formatValue,
-  onSelect,
-}: WorkflowNodeCardProps) => (
+const clampZoom = (next: number) => Math.min(1.15, Math.max(0.75, Number(next.toFixed(2))));
+
+const ZoomBtn = (p: { label: string; onClick: () => void; children: ReactNode }) => (
   <button
     type="button"
-    aria-pressed={selected}
-    data-slot="workflow-node-card"
-    data-node-id={node.id}
-    data-status={node.effectiveStatus}
-    onClick={() => onSelect(node.id)}
-    className={workflowNodeCardClass}
+    aria-label={p.label}
+    onClick={p.onClick}
+    className={workflowCanvasControlButtonClass}
   >
-    <div className="flex w-full items-start justify-between gap-2">
-      <div className="flex min-w-0 items-center gap-2">
-        <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-lg bg-secondary">
-          <NodeKindIcon kind={node.kind} />
-        </span>
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="font-mono text-[11px] text-muted-foreground">
-              {formatWorkflowNumber(index + 1, formatValue)}
-            </span>
-            <span className="truncate text-[13px] font-semibold text-foreground">{node.title}</span>
-          </div>
-          <p className="m-0 text-[11px] text-muted-foreground">
-            {getWorkflowNodeKindLabel(node.kind, labels)}
-            {node.connector ? ` · ${node.connector}` : ""}
-          </p>
-        </div>
-      </div>
-      <WorkflowNodeMeta node={node} labels={labels} formatValue={formatValue} />
-    </div>
-    {node.summary && <p className="m-0 text-xs text-muted-foreground">{node.summary}</p>}
-    {node.fixId && !node.fixApplied && node.effectiveStatus !== "passed" && (
-      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-warning">
-        <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />
-        {labels.nodeHasFixHint}
-      </span>
-    )}
+    {p.children}
   </button>
 );
 
-const SelectedNodeInspector = ({
-  node,
-  labels,
-}: {
-  node?: ResolvedWorkflowNode;
-  labels: AiChatWorkflowLabels;
-}) => {
-  if (!node?.configPairs?.length) return null;
-  return (
+const WorkflowCanvasControls = (p: {
+  zoom: number;
+  runLabel: string;
+  onZoomChange: (next: number) => void;
+  onRunSampleTest: () => void;
+}) => (
+  <div className="pointer-events-none absolute inset-x-3 bottom-3 flex items-center justify-between gap-2">
     <div
-      data-slot="workflow-node-inspector"
-      className="rounded-xl border border-border bg-background p-3"
+      role="toolbar"
+      aria-label="画布缩放控制"
+      className="pointer-events-auto inline-flex items-center gap-0.5 rounded-xl bg-card p-1 shadow-[0_0_0_0.5px_var(--ui-border),0_2px_8px_rgba(0,0,0,0.06)]"
     >
-      <p className="m-0 mb-2 text-[11px] font-semibold text-muted-foreground">
-        {labels.selectedNodeLabel} · {node.title}
-      </p>
-      <dl className="m-0 grid grid-cols-2 gap-2">
-        {node.configPairs.map((pair) => (
-          <div key={pair.key} className="rounded-lg border border-border bg-card px-2.5 py-1.5">
-            <dt className="text-[11px] text-muted-foreground">{pair.key}</dt>
-            <dd className="m-0 mt-0.5 truncate font-mono text-xs text-foreground">{pair.value}</dd>
-          </div>
-        ))}
-      </dl>
+      <ZoomBtn label="缩小画布" onClick={() => p.onZoomChange(clampZoom(p.zoom - 0.1))}>
+        <Minus className="size-3.5" aria-hidden="true" />
+      </ZoomBtn>
+      <ZoomBtn label="放大画布" onClick={() => p.onZoomChange(clampZoom(p.zoom + 0.1))}>
+        <Plus className="size-3.5" aria-hidden="true" />
+      </ZoomBtn>
+      <ZoomBtn label="适应视图" onClick={() => p.onZoomChange(0.95)}>
+        <Maximize2 className="size-3" aria-hidden="true" />
+      </ZoomBtn>
+      <ZoomBtn label="重置视图" onClick={() => p.onZoomChange(1)}>
+        <RotateCcw className="size-3" aria-hidden="true" />
+      </ZoomBtn>
     </div>
-  );
-};
+    <button type="button" onClick={p.onRunSampleTest} className={workflowCanvasRunPillClass}>
+      <Play className="size-3 text-signal" aria-hidden="true" />
+      {p.runLabel}
+    </button>
+    <div className="hidden w-[96px] @[520px]:block" aria-hidden="true" />
+  </div>
+);
 
-interface WorkflowStepsSectionProps {
+const WorkflowNodeTrack = (p: {
   nodes: readonly ResolvedWorkflowNode[];
-  selectedNode?: ResolvedWorkflowNode;
+  selectedNodeId?: string;
+  zoom: number;
   labels: AiChatWorkflowLabels;
   formatValue?: (value: number) => string;
   onSelectNode: (nodeId: string) => void;
-}
-
-const WorkflowStepsSection = ({
-  nodes,
-  selectedNode,
-  labels,
-  formatValue,
-  onSelectNode,
-}: WorkflowStepsSectionProps) => (
-  <div className="space-y-3">
-    <div className="flex items-center justify-between gap-2">
-      <h2 className="m-0 text-xs font-semibold text-foreground">{labels.workflowSectionTitle}</h2>
-      <span className="text-[11px] text-muted-foreground">
-        {labels.stepsCount(formatWorkflowNumber(nodes.length, formatValue))}
-      </span>
-    </div>
-    <ol className="m-0 flex list-none flex-col p-0">
-      {nodes.map((node, index) => (
-        <li key={node.id} className="flex flex-col items-center">
-          <WorkflowNodeCard
+}) => (
+  <div
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+    tabIndex={0}
+    className="flex min-h-0 flex-1 items-center overflow-auto px-6 py-8 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
+  >
+    <ol
+      className="m-0 mx-auto flex w-fit list-none items-center p-0 transition-transform duration-(--ui-duration-fast)"
+      style={{ transform: `scale(${p.zoom})` }}
+    >
+      {p.nodes.map((node, index) => (
+        <li key={node.id} className="flex items-center">
+          <WorkflowFlowNodeCard
             node={node}
-            index={index}
-            selected={selectedNode?.id === node.id}
-            labels={labels}
-            formatValue={formatValue}
-            onSelect={onSelectNode}
+            selected={p.selectedNodeId === node.id}
+            labels={p.labels}
+            formatValue={p.formatValue}
+            onSelect={p.onSelectNode}
           />
-          {index < nodes.length - 1 && (
-            <div className="flex items-center gap-1.5 py-1.5 text-[11px] text-muted-foreground">
-              <ArrowDown className="size-3.5" aria-hidden="true" />
-              {node.edgeLabel && <span>{node.edgeLabel}</span>}
-            </div>
+          {index < p.nodes.length - 1 && (
+            <WorkflowHorizontalEdge
+              label={node.edgeLabel}
+              dashed={node.effectiveStatus === "failed" || node.effectiveStatus === "idle"}
+            />
           )}
         </li>
       ))}
     </ol>
-    <SelectedNodeInspector node={selectedNode} labels={labels} />
   </div>
 );
 
-const WorkflowCanvasPane = ({
-  regionLabel,
-  derived,
-  selectedNodeId,
-  selectedSampleRowId,
-  labels,
-  formatValue,
-  onSelectNode,
-  onSelectSampleRow,
-}: WorkflowCanvasPaneProps) => {
-  const selectedNode = derived.nodes.find((item) => item.id === selectedNodeId) ?? derived.nodes[0];
+const WorkflowCanvasPane = (p: WorkflowCanvasPaneProps) => {
+  const [zoom, setZoom] = useState(0.92);
+  const selectedNode =
+    p.derived.nodes.find((item) => item.id === p.selectedNodeId) ?? p.derived.nodes[0];
 
   return (
     <section
-      aria-label={regionLabel}
+      aria-label={p.regionLabel}
       data-slot="workflow-canvas-pane"
-      className="flex min-h-0 flex-col bg-card"
+      className="flex min-h-0 flex-col bg-background/55"
     >
-      <div
-        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-        tabIndex={0}
-        className={cn(workflowScrollAreaClass, "space-y-5 p-4")}
-      >
-        <WorkflowStepsSection
-          nodes={derived.nodes}
-          selectedNode={selectedNode}
-          labels={labels}
-          formatValue={formatValue}
-          onSelectNode={onSelectNode}
+      <div className={cn("relative flex min-h-0 flex-1 flex-col", workflowCanvasDotBgClass)}>
+        <WorkflowCanvasHeader
+          model={p.model}
+          derived={p.derived}
+          labels={p.labels}
+          onApproveProduction={p.onApproveProduction}
         />
-        <WorkflowSamplesSection
-          derived={derived}
-          selectedSampleRowId={selectedSampleRowId}
-          labels={labels}
-          formatValue={formatValue}
-          onSelectSampleRow={onSelectSampleRow}
+        <WorkflowNodeTrack
+          nodes={p.derived.nodes}
+          selectedNodeId={selectedNode?.id}
+          zoom={zoom}
+          labels={p.labels}
+          formatValue={p.formatValue}
+          onSelectNode={p.onSelectNode}
+        />
+        <WorkflowCanvasControls
+          zoom={zoom}
+          runLabel={p.labels.runSampleTest}
+          onZoomChange={setZoom}
+          onRunSampleTest={p.onRunSampleTest}
         />
       </div>
+      <WorkflowDockedLogsDrawer
+        derived={p.derived}
+        selectedNode={selectedNode}
+        selectedSampleRowId={p.selectedSampleRowId}
+        labels={p.labels}
+        formatValue={p.formatValue}
+        onSelectNode={p.onSelectNode}
+        onSelectSampleRow={p.onSelectSampleRow}
+      />
     </section>
   );
 };
+const NodeKindIcon = ({ kind }: { kind: AiWorkflowNodeKind }) => {
+  if (kind === "trigger") return <Zap className="size-3.5" aria-hidden="true" />;
+  if (kind === "condition") return <GitBranch className="size-3.5" aria-hidden="true" />;
+  if (kind === "transform") return <SlidersHorizontal className="size-3.5" aria-hidden="true" />;
+  return <Play className="size-3.5" aria-hidden="true" />;
+};
+
+const NodeStatusGlyph = ({ status }: { status: AiWorkflowNodeStatus }) => {
+  if (status === "passed") {
+    return <CheckCircle2 className="size-3.5 shrink-0 text-success" aria-hidden="true" />;
+  }
+  if (status === "failed") {
+    return <XCircle className="size-3.5 shrink-0 text-destructive" aria-hidden="true" />;
+  }
+  if (status === "warning") {
+    return <AlertTriangle className="size-3.5 shrink-0 text-warning" aria-hidden="true" />;
+  }
+  return <Circle className="size-3.5 shrink-0 text-muted-foreground/50" aria-hidden="true" />;
+};
+
+const resolveNodeRing = (selected: boolean, status: AiWorkflowNodeStatus): string => {
+  if (selected) return "shadow-[0_0_0_1.5px_var(--ui-signal),0_4px_12px_rgba(0,112,214,0.1)]";
+  if (status === "failed") {
+    return "shadow-[0_0_0_1px_var(--ui-destructive),0_2px_10px_rgba(179,38,5,0.08)]";
+  }
+  if (status === "warning") {
+    return "shadow-[0_0_0_1px_var(--ui-warning),0_2px_10px_rgba(245,158,11,0.08)]";
+  }
+  return "shadow-[0_0_0_0.5px_var(--ui-border),0_1px_3px_rgba(0,0,0,0.04)]";
+};
+
+const NodeCardHeader = ({ node }: { node: ResolvedWorkflowNode }) => (
+  <div className="flex w-full items-start justify-between gap-2">
+    <div className="flex min-w-0 items-center gap-2">
+      <span className={workflowNodeIconTileVariants({ kind: node.kind })}>
+        <NodeKindIcon kind={node.kind} />
+      </span>
+      <div className="min-w-0">
+        <div className="truncate text-[12px] font-semibold text-foreground">{node.title}</div>
+        {node.connector && (
+          <div className="truncate text-[10.5px] text-muted-foreground">{node.connector}</div>
+        )}
+      </div>
+    </div>
+    <NodeStatusGlyph status={node.effectiveStatus} />
+  </div>
+);
+
+const WorkflowFlowNodeCard = (p: {
+  node: ResolvedWorkflowNode;
+  selected: boolean;
+  labels: AiChatWorkflowLabels;
+  formatValue?: (value: number) => string;
+  onSelect: (id: string) => void;
+}) => (
+  <div className="flex flex-col items-start gap-1.5">
+    <span className={workflowNodeGroupTagVariants({ kind: p.node.kind })}>
+      {getWorkflowNodeKindLabel(p.node.kind, p.labels)}
+    </span>
+    <button
+      type="button"
+      aria-pressed={p.selected}
+      data-slot="workflow-node-card"
+      data-node-id={p.node.id}
+      data-status={p.node.effectiveStatus}
+      onClick={() => p.onSelect(p.node.id)}
+      className={cn(workflowNodeCardClass, resolveNodeRing(p.selected, p.node.effectiveStatus))}
+    >
+      <NodeCardHeader node={p.node} />
+      {p.node.summary && (
+        <p className="m-0 line-clamp-2 text-[11px] leading-snug text-muted-foreground">
+          {p.node.summary}
+        </p>
+      )}
+      <div className="flex w-full items-center justify-between gap-1.5 pt-1 text-[10.5px] text-muted-foreground tabular-nums">
+        <span>{getWorkflowStatusLabel(p.node.effectiveStatus, p.labels)}</span>
+        {p.node.latencyMs !== undefined && (
+          <span className="font-mono">
+            {p.labels.latencyUnit(formatWorkflowNumber(p.node.latencyMs, p.formatValue))}
+          </span>
+        )}
+      </div>
+    </button>
+  </div>
+);
+
+const WorkflowHorizontalEdge = (p: { label?: string; dashed: boolean }) => (
+  <div className="mt-6 flex w-16 shrink-0 flex-col items-center justify-center" aria-hidden="true">
+    <div className="relative flex w-full items-center justify-center">
+      <div
+        className={cn(
+          "w-full border-t",
+          p.dashed ? "border-dashed border-warning" : "border-border",
+        )}
+      />
+      {p.label && (
+        <span className="absolute max-w-[74px] truncate rounded-md bg-card px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground shadow-[0_0_0_0.5px_var(--ui-border)]">
+          {p.label}
+        </span>
+      )}
+    </div>
+  </div>
+);
 const EMPTY_WORKFLOW_DATA: AiChatWorkflowData = {
   title: "",
   messages: [],
   nodes: [],
   sampleRows: [],
-};
-
-interface WorkflowTopBarProps {
-  model: AiChatWorkflowData;
-  derived: WorkflowDerivedState;
-  labels: AiChatWorkflowLabels;
-  formatValue?: (value: number) => string;
-  onRunSampleTest: () => void;
-  onApproveProduction: () => void;
-}
-
-const WorkflowTitleGroup = ({
-  model,
-  derived,
-  labels,
-}: Pick<WorkflowTopBarProps, "model" | "derived" | "labels">) => (
-  <div className="flex min-w-0 items-center gap-2.5">
-    <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-secondary text-info">
-      <Workflow className="size-4" aria-hidden="true" />
-    </span>
-    <div className="min-w-0">
-      <div className="flex items-center gap-2">
-        <h2 className="m-0 truncate text-sm font-semibold text-foreground">{model.title}</h2>
-        <span className={aiChatWorkflowStatusVariants({ tone: derived.environment })}>
-          {getWorkflowEnvLabel(derived.environment, labels)}
-        </span>
-      </div>
-      {model.subtitle && (
-        <p className="m-0 truncate text-xs text-muted-foreground">{model.subtitle}</p>
-      )}
-    </div>
-  </div>
-);
-
-const WorkflowTopBar = ({
-  model,
-  derived,
-  labels,
-  formatValue,
-  onRunSampleTest,
-  onApproveProduction,
-}: WorkflowTopBarProps) => {
-  const passedText = formatWorkflowNumber(derived.passedCount, formatValue);
-  const totalText = formatWorkflowNumber(derived.sampleRows.length, formatValue);
-
-  return (
-    <header
-      data-slot="workflow-header"
-      className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-card px-4 py-3"
-    >
-      <WorkflowTitleGroup model={model} derived={derived} labels={labels} />
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="hidden text-xs text-muted-foreground @[640px]:inline">
-          {labels.sampleSummary(passedText, totalText)}
-        </span>
-        <button type="button" onClick={onRunSampleTest} className={workflowSecondaryButtonClass}>
-          <Play className="size-3.5" aria-hidden="true" />
-          {labels.runSampleTest}
-        </button>
-        <button
-          type="button"
-          disabled={!derived.canApproveProduction || derived.isProductionApproved}
-          onClick={onApproveProduction}
-          className={workflowPrimaryButtonClass}
-        >
-          <ShieldCheck className="size-3.5" aria-hidden="true" />
-          {derived.isProductionApproved ? labels.productionEnabled : labels.approveProduction}
-        </button>
-      </div>
-    </header>
-  );
 };
 
 const useWorkflowSelectionState = <TSource,>(
@@ -1307,49 +1479,6 @@ const useWorkflowScreenActions = <TSource,>(
   },
 });
 
-interface WorkflowScreenLayoutProps {
-  uid: string;
-  state: ReturnType<typeof useWorkflowScreenState>;
-  actions: ReturnType<typeof useWorkflowScreenActions>;
-  formatValue?: (value: number) => string;
-}
-
-const WorkflowScreenLayout = ({ uid, state, actions, formatValue }: WorkflowScreenLayoutProps) => (
-  <>
-    <WorkflowTopBar
-      model={state.model}
-      derived={state.derived}
-      labels={state.labels}
-      formatValue={formatValue}
-      onRunSampleTest={actions.onRunSampleTest}
-      onApproveProduction={actions.onApproveProduction}
-    />
-    <div className="grid min-h-0 flex-1 grid-cols-1 @[820px]:grid-cols-[minmax(300px,380px)_minmax(0,1fr)]">
-      <WorkflowChatPane
-        regionLabel={`${state.labels.chatRegionLabel} (${uid})`}
-        messages={state.messages}
-        derived={state.derived}
-        quickPrompts={state.model.quickPrompts ?? []}
-        composerPlaceholder={state.model.composerPlaceholder}
-        labels={state.labels}
-        formatValue={formatValue}
-        onApplyFix={actions.onApplyFix}
-        onSendMessage={actions.onSendMessage}
-      />
-      <WorkflowCanvasPane
-        regionLabel={`${state.labels.canvasRegionLabel} (${uid})`}
-        derived={state.derived}
-        selectedNodeId={state.selectedNodeId}
-        selectedSampleRowId={state.selectedSampleRowId}
-        labels={state.labels}
-        formatValue={formatValue}
-        onSelectNode={state.setSelectedNodeId}
-        onSelectSampleRow={state.setSelectedSampleRowId}
-      />
-    </div>
-  </>
-);
-
 const wrapWorkflowShell = <TSource,>(
   props: AiChatWorkflowScreenProps<TSource>,
   content: ReactNode,
@@ -1358,6 +1487,7 @@ const wrapWorkflowShell = <TSource,>(
     <AppShell
       frame={props.shell}
       data={props.shellData}
+      defaultSidebarCollapsed
       showWorkspace={false}
       header={false}
       className={props.className}
@@ -1368,6 +1498,40 @@ const wrapWorkflowShell = <TSource,>(
   ) : (
     content
   );
+
+const WorkflowWorkbenchBody = <TSource,>(p: {
+  uid: string;
+  props: AiChatWorkflowScreenProps<TSource>;
+  state: ReturnType<typeof useWorkflowScreenState>;
+  actions: ReturnType<typeof useWorkflowScreenActions>;
+}) => (
+  <div className="grid min-h-0 flex-1 grid-cols-1 @[820px]:grid-cols-[316px_minmax(0,1fr)]">
+    <WorkflowChatPane
+      regionLabel={`${p.state.labels.chatRegionLabel} (${p.uid})`}
+      messages={p.state.messages}
+      derived={p.state.derived}
+      quickPrompts={p.state.model.quickPrompts ?? []}
+      composerPlaceholder={p.state.model.composerPlaceholder}
+      labels={p.state.labels}
+      formatValue={p.props.formatValue}
+      onApplyFix={p.actions.onApplyFix}
+      onSendMessage={p.actions.onSendMessage}
+    />
+    <WorkflowCanvasPane
+      regionLabel={`${p.state.labels.canvasRegionLabel} (${p.uid})`}
+      model={p.state.model}
+      derived={p.state.derived}
+      selectedNodeId={p.state.selectedNodeId}
+      selectedSampleRowId={p.state.selectedSampleRowId}
+      labels={p.state.labels}
+      formatValue={p.props.formatValue}
+      onSelectNode={p.state.setSelectedNodeId}
+      onSelectSampleRow={p.state.setSelectedSampleRowId}
+      onRunSampleTest={p.actions.onRunSampleTest}
+      onApproveProduction={p.actions.onApproveProduction}
+    />
+  </div>
+);
 
 export const AiChatWorkflowScreen = <TSource = AiChatWorkflowData,>(
   props: AiChatWorkflowScreenProps<TSource>,
@@ -1397,12 +1561,7 @@ export const AiChatWorkflowScreen = <TSource = AiChatWorkflowData,>(
         labels={state.labels}
         className="min-h-full flex-1"
       >
-        <WorkflowScreenLayout
-          uid={uid}
-          state={state}
-          actions={actions}
-          formatValue={props.formatValue}
-        />
+        <WorkflowWorkbenchBody uid={uid} props={props} state={state} actions={actions} />
       </DataState>
     </div>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { AgentsDirectoryScreen, type AgentsDirectoryData } from "@matt-ui/ui";
+import { AgentsDirectoryScreen, type AgentsDirectoryData } from "@matt-ui/screens";
 import { RAW_TEAM_ROSTER_SNAPSHOT, type RawTeamRosterSnapshot } from "./data";
 
 const adaptTeamRoster = (raw: RawTeamRosterSnapshot): AgentsDirectoryData => ({

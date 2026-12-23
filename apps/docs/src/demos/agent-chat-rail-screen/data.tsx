@@ -1,7 +1,7 @@
 /**
  * AgentChatRailScreen 展示站示例共用数据。
  */
-import type { AgentChatRailData } from "@matt-ui/ui";
+import type { AgentChatRailData } from "@matt-ui/screens";
 import { BookOpen, Code2, Compass, Layers, ShieldCheck } from "lucide-react";
 
 export { APP_SHELL_SAMPLE_DATA } from "../app-shell-inset/data";

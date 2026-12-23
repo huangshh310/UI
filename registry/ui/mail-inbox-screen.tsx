@@ -26,6 +26,7 @@ import {
   CircleAlert,
   ExternalLink,
   Filter,
+  Inbox,
   Mail,
   MailOpen,
   RotateCcw,
@@ -33,16 +34,27 @@ import {
   Send,
   ShieldAlert,
   Sparkles,
+  SquarePen,
+  Star,
 } from "lucide-react";
-import { type ComponentProps, type FormEvent, useCallback, useId, useMemo, useState } from "react";
+import {
+  type ComponentProps,
+  type FormEvent,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 export const mailInboxRootVariants = cva(
-  "@container relative box-border flex w-full min-w-0 flex-col bg-background text-sm text-foreground antialiased",
+  "@container relative box-border flex w-full min-w-0 flex-col overflow-hidden bg-card text-sm text-foreground antialiased",
   {
     variants: {
       inShell: {
-        true: "min-h-full bg-card",
-        false: "min-h-[680px] overflow-hidden rounded-2xl border border-border",
+        true: "h-full min-h-0 bg-card",
+        false: "h-[700px] min-h-[580px] rounded-2xl shadow-[0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { inShell: false },
@@ -50,15 +62,16 @@ export const mailInboxRootVariants = cva(
 );
 
 export const mailInboxScrollClass =
-  "flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:p-5";
+  "min-h-0 flex-1 overflow-y-auto outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const mailInboxFilterButtonVariants = cva(
-  "box-border inline-flex h-9 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-md border-0 px-2 text-[11.5px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       active: {
-        true: "border-ring/50/35 bg-info/12 text-info",
-        false: "border-border bg-card text-foreground hover:bg-accent",
+        true: "bg-info/12 text-info shadow-[0_0_0_0.5px_var(--ui-signal)]",
+        false:
+          "bg-card text-muted-foreground shadow-[0_0_0_0.5px_var(--ui-border)] hover:bg-secondary/60 hover:text-foreground",
       },
     },
     defaultVariants: { active: false },
@@ -66,26 +79,60 @@ export const mailInboxFilterButtonVariants = cva(
 );
 
 export const mailInboxGroupBadgeVariants = cva(
-  "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium",
+  "inline-flex shrink-0 items-center gap-1 rounded-[5px] px-1.5 py-0.5 text-[11px] font-medium leading-tight",
   {
     variants: {
       group: {
         needs_you: "bg-warning/14 text-warning",
         drafted_reply: "bg-success/12 text-success",
-        updates: "bg-secondary text-foreground",
+        updates: "bg-secondary text-muted-foreground",
       },
     },
     defaultVariants: { group: "updates" },
   },
 );
 
+export const mailInboxGroupIconVariants = cva(
+  "inline-flex size-4.5 shrink-0 items-center justify-center rounded-[5px]",
+  {
+    variants: {
+      group: {
+        needs_you: "bg-warning/14 text-warning",
+        drafted_reply: "bg-success/12 text-success",
+        updates: "bg-info/12 text-info",
+      },
+    },
+    defaultVariants: { group: "updates" },
+  },
+);
+
+export const mailInboxAvatarVariants = cva(
+  "inline-flex shrink-0 items-center justify-center rounded-full font-semibold leading-none",
+  {
+    variants: {
+      tone: {
+        info: "bg-info/12 text-info",
+        success: "bg-success/12 text-success",
+        warning: "bg-warning/14 text-warning",
+        destructive: "bg-destructive/12 text-destructive",
+        neutral: "bg-secondary text-foreground",
+      },
+      size: {
+        sm: "size-7 text-[10.5px]",
+        md: "size-8 text-xs",
+      },
+    },
+    defaultVariants: { tone: "neutral", size: "sm" },
+  },
+);
+
 export const mailInboxRowVariants = cva(
-  "box-border flex w-full cursor-pointer appearance-none flex-col gap-1 rounded-xl border px-3 py-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
+  "relative box-border flex w-full cursor-pointer appearance-none items-start gap-2.5 border-0 border-b border-border/50 px-3.5 py-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       selected: {
-        true: "border-info/30 bg-accent",
-        false: "border-transparent bg-transparent hover:border-border hover:bg-accent/50",
+        true: "bg-secondary/60 before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-signal",
+        false: "bg-card hover:bg-secondary/35",
       },
     },
     defaultVariants: { selected: false },
@@ -93,13 +140,19 @@ export const mailInboxRowVariants = cva(
 );
 
 export const mailInboxOutlineButtonClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-foreground no-underline transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-md border-0 bg-card px-2 text-xs font-medium text-muted-foreground no-underline shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 
 export const mailInboxPrimaryButtonClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-md border-0 bg-primary px-2.5 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
+
+export const mailInboxComposerCardClass =
+  "flex flex-col overflow-hidden rounded-xl bg-secondary/35 shadow-[0_0_0_0.5px_var(--ui-border)] transition-shadow duration-(--ui-duration-fast) focus-within:bg-card focus-within:shadow-[0_0_0_1px_var(--ui-ring)] motion-reduce:transition-none";
 
 export const mailInboxDraftBoxClass =
-  "box-border w-full min-h-28 resize-y rounded-xl border border-border shadow-xs bg-background p-3 text-xs leading-relaxed text-foreground outline-none transition-colors duration-(--ui-duration-fast) placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border min-h-20 w-full resize-y border-0 bg-transparent px-3 py-2 text-xs leading-relaxed text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
+
+export const mailInboxSearchWrapClass =
+  "box-border flex h-7 w-40 min-w-0 items-center gap-1.5 rounded-md bg-secondary/45 px-2 shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) focus-within:bg-card focus-within:shadow-[0_0_0_1px_var(--ui-ring)] @[760px]:w-52 motion-reduce:transition-none";
 export type MailTriageGroup = "needs_you" | "drafted_reply" | "updates";
 export type MailPriority = "high" | "normal" | "low";
 
@@ -165,6 +218,10 @@ export interface MailInboxScreenLabels extends DataStateLabels {
   fromLabel: string;
   toLabel: string;
   countSuffix: (count: string) => string;
+  breadcrumbRoot?: string;
+  composeAction?: string;
+  starAction?: string;
+  unstarAction?: string;
 }
 
 export interface MailInboxScreenBaseProps
@@ -186,6 +243,7 @@ export interface MailInboxScreenBaseProps
   onSendReply?: (mail: MailInboxItem, replyBody: string) => void;
   onArchiveMail?: (mail: MailInboxItem) => void;
   onMarkRead?: (mail: MailInboxItem, read: boolean) => void;
+  onCompose?: () => void;
   formatValue?: (value: number) => string;
   labels?: Partial<MailInboxScreenLabels>;
 }
@@ -235,7 +293,44 @@ const DEFAULT_MAIL_INBOX_LABELS: MailInboxScreenLabels = {
   fromLabel: "发件人",
   toLabel: "收件人",
   countSuffix: (count) => `${count} 封`,
+  breadcrumbRoot: "邮件",
+  composeAction: "撰写邮件",
+  starAction: "标星",
+  unstarAction: "取消标星",
 };
+
+type MailAvatarTone = "info" | "success" | "warning" | "destructive" | "neutral";
+
+const AVATAR_TONES: readonly MailAvatarTone[] = ["info", "success", "warning", "neutral"];
+
+const resolveMailAvatarTone = (mail: MailInboxItem): MailAvatarTone => {
+  const seed = `${mail.senderName}:${mail.senderEmail}`;
+  let hash = 0;
+  for (let i = 0; i < seed.length; i += 1) {
+    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+  }
+  return AVATAR_TONES[hash % AVATAR_TONES.length] ?? "neutral";
+};
+
+const countUnreadMails = (
+  messages: readonly MailInboxItem[],
+  archivedIds: ReadonlySet<string>,
+  readOverrides: ReadonlyMap<string, boolean>,
+): number =>
+  messages.reduce((acc, mail) => {
+    if (mail.archived || archivedIds.has(mail.id)) return acc;
+    return acc + (resolveMailUnread(mail, readOverrides) ? 1 : 0);
+  }, 0);
+
+const mergeMailLabels = (custom?: Partial<MailInboxScreenLabels>): MailInboxScreenLabels => ({
+  ...DEFAULT_MAIL_INBOX_LABELS,
+  ...custom,
+  groupLabels: { ...DEFAULT_MAIL_INBOX_LABELS.groupLabels, ...custom?.groupLabels },
+  groupDescriptions: {
+    ...DEFAULT_MAIL_INBOX_LABELS.groupDescriptions,
+    ...custom?.groupDescriptions,
+  },
+});
 
 const formatMailNumber = (value: number, formatter?: (num: number) => string): string =>
   formatter ? formatter(value) : new Intl.NumberFormat().format(value);
@@ -328,6 +423,48 @@ const useMailControlledState = <T,>(
   return [value, setValue] as const;
 };
 
+const useMailDraftMap = () => {
+  const [drafts, setDrafts] = useState<Map<string, string>>(() => new Map());
+  const [sentIds, setSentIds] = useState<Set<string>>(() => new Set());
+  const setDraftFor = (id: string, value: string) => {
+    setDrafts((prev) => new Map(prev).set(id, value));
+    setSentIds((prev) => {
+      if (!prev.has(id)) return prev;
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
+  };
+  const resetDraftFor = (id: string) => {
+    setDrafts((prev) => {
+      const next = new Map(prev);
+      next.delete(id);
+      return next;
+    });
+  };
+  const markSentFor = (id: string) => setSentIds((prev) => new Set(prev).add(id));
+  return { drafts, sentIds, setDraftFor, resetDraftFor, markSentFor };
+};
+
+const useMailStarState = (messages: readonly MailInboxItem[]) => {
+  const [starOverrides, setStarOverrides] = useState<Map<string, boolean>>(() => new Map());
+  const starredIds = useMemo(() => {
+    const next = new Set<string>();
+    for (const mail of messages) {
+      const override = starOverrides.get(mail.id);
+      if (override !== undefined ? override : mail.priority === "high") {
+        next.add(mail.id);
+      }
+    }
+    return next;
+  }, [messages, starOverrides]);
+  const onToggleStar = (mailId: string) => {
+    const currentlyStarred = starredIds.has(mailId);
+    setStarOverrides((prev) => new Map(prev).set(mailId, !currentlyStarred));
+  };
+  return { starredIds, onToggleStar };
+};
+
 const stripMailInboxProps = (
   props: MailInboxScreenBaseProps & { data?: unknown; adapter?: unknown },
 ) => {
@@ -357,6 +494,7 @@ const stripMailInboxProps = (
     onSendReply: _osr,
     onArchiveMail: _oam,
     onMarkRead: _omr,
+    onCompose: _oc,
     formatValue: _fv,
     labels: _lb,
     className: _cn,
@@ -365,73 +503,273 @@ const stripMailInboxProps = (
   } = props;
   return domProps;
 };
-interface MailInboxListPaneProps {
+interface MailInboxHeaderBarProps {
   title?: string;
-  subtitle?: string;
   agentSummary?: string;
-  grouped: readonly { group: MailTriageGroup; items: readonly MailInboxItem[] }[];
+  unreadCount: number;
   totalVisible: number;
   searchQuery: string;
   unreadOnly: boolean;
-  collapsedSet: ReadonlySet<MailTriageGroup>;
-  selectedMailId: string | null;
-  readOverrides: ReadonlyMap<string, boolean>;
   labels: MailInboxScreenLabels;
   formatValue?: (value: number) => string;
   onSearchChange: (query: string) => void;
   onToggleUnreadOnly: () => void;
+  onCompose: () => void;
+}
+
+const MailHeaderBreadcrumb = ({
+  title,
+  agentSummary,
+  unreadCount,
+  totalVisible,
+  labels,
+  formatValue,
+}: {
+  title?: string;
+  agentSummary?: string;
+  unreadCount: number;
+  totalVisible: number;
+  labels: MailInboxScreenLabels;
+  formatValue?: (value: number) => string;
+}) => (
+  <div className="flex min-w-0 items-center gap-1.5 text-xs">
+    <Inbox className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+    <span className="hidden truncate text-muted-foreground @[560px]:inline">
+      {labels.breadcrumbRoot ?? "邮件"}
+    </span>
+    <span className="hidden text-muted-foreground/50 @[560px]:inline" aria-hidden="true">
+      /
+    </span>
+    <h2 className="m-0 truncate text-[13px] font-semibold tracking-[-0.01em] text-foreground">
+      {title ?? "收件箱"}
+    </h2>
+    {unreadCount > 0 && (
+      <span className="inline-flex shrink-0 items-center gap-1 rounded-[5px] bg-info/12 px-1.5 py-0.5 text-[10.5px] font-medium text-info tabular-nums">
+        <span className="size-1.5 rounded-full bg-signal" aria-hidden="true" />
+        <span>
+          {formatMailNumber(unreadCount, formatValue)} {labels.unreadBadge}
+        </span>
+      </span>
+    )}
+    <span className="rounded-[5px] bg-secondary px-1.5 py-0.5 text-[10.5px] font-medium text-muted-foreground tabular-nums">
+      {labels.countSuffix(formatMailNumber(totalVisible, formatValue))}
+    </span>
+    {agentSummary && (
+      <span className="hidden items-center gap-1 rounded-[5px] bg-secondary/70 px-1.5 py-0.5 text-[10.5px] font-medium text-muted-foreground @[1100px]:inline-flex">
+        <Sparkles className="size-2.5 text-info" aria-hidden="true" />
+        <span>{agentSummary}</span>
+      </span>
+    )}
+  </div>
+);
+
+const MailHeaderToolbar = ({
+  searchQuery,
+  unreadOnly,
+  labels,
+  onSearchChange,
+  onToggleUnreadOnly,
+  onCompose,
+}: {
+  searchQuery: string;
+  unreadOnly: boolean;
+  labels: MailInboxScreenLabels;
+  onSearchChange: (query: string) => void;
+  onToggleUnreadOnly: () => void;
+  onCompose: () => void;
+}) => (
+  <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+    <div className={mailInboxSearchWrapClass}>
+      <Search className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <input
+        type="search"
+        value={searchQuery}
+        onChange={(event) => onSearchChange(event.target.value)}
+        placeholder={labels.searchPlaceholder}
+        aria-label={labels.searchAriaLabel}
+        className="box-border w-full min-w-0 border-0 bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground"
+      />
+    </div>
+    <button
+      type="button"
+      aria-pressed={unreadOnly}
+      onClick={onToggleUnreadOnly}
+      className={mailInboxFilterButtonVariants({ active: unreadOnly })}
+    >
+      <Filter className="size-3" aria-hidden="true" />
+      <span>{labels.unreadOnlyAction}</span>
+    </button>
+    <button type="button" onClick={onCompose} className={mailInboxPrimaryButtonClass}>
+      <SquarePen className="size-3.5" aria-hidden="true" />
+      <span>{labels.composeAction ?? "撰写邮件"}</span>
+    </button>
+  </div>
+);
+
+const MailInboxHeaderBar = (p: MailInboxHeaderBarProps) => (
+  <header
+    data-slot="mail-inbox-header"
+    className="flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5"
+  >
+    <MailHeaderBreadcrumb
+      title={p.title}
+      agentSummary={p.agentSummary}
+      unreadCount={p.unreadCount}
+      totalVisible={p.totalVisible}
+      labels={p.labels}
+      formatValue={p.formatValue}
+    />
+    <MailHeaderToolbar
+      searchQuery={p.searchQuery}
+      unreadOnly={p.unreadOnly}
+      labels={p.labels}
+      onSearchChange={p.onSearchChange}
+      onToggleUnreadOnly={p.onToggleUnreadOnly}
+      onCompose={p.onCompose}
+    />
+  </header>
+);
+interface MailInboxListPaneProps {
+  subtitle?: string;
+  grouped: readonly { group: MailTriageGroup; items: readonly MailInboxItem[] }[];
+  totalVisible: number;
+  collapsedSet: ReadonlySet<MailTriageGroup>;
+  selectedMailId: string | null;
+  readOverrides: ReadonlyMap<string, boolean>;
+  starredIds: ReadonlySet<string>;
+  labels: MailInboxScreenLabels;
+  formatValue?: (value: number) => string;
   onToggleGroup: (group: MailTriageGroup) => void;
   onSelectMail: (mail: MailInboxItem) => void;
+  onToggleStar: (mailId: string) => void;
   onResetFilters: () => void;
 }
 
 const MailGroupIcon = ({ group }: { group: MailTriageGroup }) => {
-  if (group === "needs_you") return <CircleAlert className="size-3.5" aria-hidden="true" />;
-  if (group === "drafted_reply") return <Sparkles className="size-3.5" aria-hidden="true" />;
-  return <Bell className="size-3.5" aria-hidden="true" />;
+  if (group === "needs_you") return <CircleAlert className="size-3" aria-hidden="true" />;
+  if (group === "drafted_reply") return <Sparkles className="size-3" aria-hidden="true" />;
+  return <Bell className="size-3" aria-hidden="true" />;
 };
 
-const MailListItemButton = ({
+const MailItemBadges = ({
+  mail,
+  labels,
+}: {
+  mail: MailInboxItem;
+  labels: MailInboxScreenLabels;
+}) => {
+  const tags = mail.tags?.slice(0, 2) ?? [];
+  const hasBadges = Boolean(mail.draftReply || mail.priority === "high" || tags.length > 0);
+  if (!hasBadges) return null;
+  return (
+    <div className="mt-1 flex flex-wrap items-center gap-1">
+      {mail.draftReply && (
+        <span className="inline-flex items-center gap-1 rounded-[5px] bg-success/12 px-1.5 py-0.5 text-[10px] font-medium leading-tight text-success">
+          <Sparkles className="size-2.5 shrink-0" aria-hidden="true" />
+          <span>{mail.draftConfidence ?? labels.draftReadyBadge}</span>
+        </span>
+      )}
+      {mail.priority === "high" && (
+        <span className="inline-flex items-center rounded-[5px] bg-warning/14 px-1.5 py-0.5 text-[10px] font-medium leading-tight text-warning">
+          优先处理
+        </span>
+      )}
+      {tags.map((tag) => (
+        <span
+          key={tag}
+          className="inline-flex items-center rounded-[5px] bg-secondary px-1.5 py-0.5 text-[10px] font-medium leading-tight text-muted-foreground"
+        >
+          {tag}
+        </span>
+      ))}
+    </div>
+  );
+};
+
+const MailItemContent = ({
+  mail,
+  unread,
+  labels,
+}: {
+  mail: MailInboxItem;
+  unread: boolean;
+  labels: MailInboxScreenLabels;
+}) => (
+  <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+    <div className="flex w-full items-center justify-between gap-2 pr-5">
+      <div className="flex min-w-0 items-center gap-1.5">
+        {unread && <span className="size-1.5 shrink-0 rounded-full bg-signal" aria-hidden="true" />}
+        <span
+          className={cn(
+            "truncate text-xs text-foreground",
+            unread ? "font-semibold" : "font-medium",
+          )}
+        >
+          {mail.senderName}
+        </span>
+      </div>
+      <span className="shrink-0 font-mono text-[10.5px] text-muted-foreground tabular-nums">
+        {mail.receivedAt}
+      </span>
+    </div>
+    <div
+      className={cn(
+        "truncate text-xs leading-snug text-foreground",
+        unread ? "font-semibold" : "font-medium",
+      )}
+    >
+      {mail.subject}
+    </div>
+    <div className="line-clamp-1 text-[11.5px] leading-snug text-muted-foreground">
+      {mail.snippet}
+    </div>
+    <MailItemBadges mail={mail} labels={labels} />
+  </div>
+);
+
+const MailListItemRow = ({
   mail,
   selected,
   unread,
+  starred,
   labels,
   onSelect,
+  onToggleStar,
 }: {
   mail: MailInboxItem;
   selected: boolean;
   unread: boolean;
+  starred: boolean;
   labels: MailInboxScreenLabels;
   onSelect: (mail: MailInboxItem) => void;
+  onToggleStar: (mailId: string) => void;
 }) => (
-  <button
-    type="button"
-    data-slot="mail-list-item"
-    aria-pressed={selected}
-    onClick={() => onSelect(mail)}
-    className={mailInboxRowVariants({ selected })}
-  >
-    <div className="flex w-full items-center justify-between gap-2">
-      <div className="flex min-w-0 items-center gap-2">
-        <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-secondary text-[10px] font-semibold text-foreground">
-          {resolveMailInitials(mail)}
-        </span>
-        <span className="truncate text-xs font-semibold text-foreground">{mail.senderName}</span>
-        {unread && (
-          <span className="inline-flex shrink-0 items-center rounded-full bg-info/12 px-1.5 py-0.5 text-[10px] font-medium text-info">
-            {labels.unreadBadge}
-          </span>
-        )}
-      </div>
-      <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
-        {mail.receivedAt}
+  <div className="relative">
+    <button
+      type="button"
+      data-slot="mail-list-item"
+      aria-pressed={selected}
+      onClick={() => onSelect(mail)}
+      className={mailInboxRowVariants({ selected })}
+    >
+      <span
+        aria-hidden="true"
+        className={mailInboxAvatarVariants({ tone: resolveMailAvatarTone(mail), size: "sm" })}
+      >
+        {resolveMailInitials(mail)}
       </span>
-    </div>
-    <div className="line-clamp-1 w-full text-xs font-medium text-foreground">{mail.subject}</div>
-    <div className="line-clamp-2 w-full text-[11px] leading-relaxed text-muted-foreground">
-      {mail.snippet}
-    </div>
-  </button>
+      <MailItemContent mail={mail} unread={unread} labels={labels} />
+    </button>
+    <button
+      type="button"
+      aria-label={starred ? (labels.unstarAction ?? "取消标星") : (labels.starAction ?? "标星")}
+      aria-pressed={starred}
+      onClick={() => onToggleStar(mail.id)}
+      className="absolute top-2 right-2.5 box-border inline-flex size-5 cursor-pointer appearance-none items-center justify-center rounded border-0 bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary hover:text-warning focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none"
+    >
+      <Star className={cn("size-3", starred && "fill-warning text-warning")} aria-hidden="true" />
+    </button>
+  </div>
 );
 
 const MailGroupToggleButton = ({
@@ -454,20 +792,22 @@ const MailGroupToggleButton = ({
     aria-expanded={!collapsed}
     aria-controls={panelId}
     onClick={onToggle}
-    className="box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border-0 bg-transparent px-1.5 py-1 text-left outline-none hover:bg-accent/50 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
+    className="box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 border-0 border-b border-border/50 bg-secondary/45 px-3 py-1.5 text-left transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/75 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
   >
     <div className="flex min-w-0 items-center gap-1.5">
       {collapsed ? (
-        <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <ChevronRight className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
       ) : (
-        <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <ChevronDown className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
       )}
-      <span className={mailInboxGroupBadgeVariants({ group })}>
+      <span className={mailInboxGroupIconVariants({ group })}>
         <MailGroupIcon group={group} />
-        <span>{label}</span>
       </span>
+      <span className="truncate text-[11.5px] font-semibold text-foreground">{label}</span>
     </div>
-    <span className="font-mono text-[11px] text-muted-foreground">{countText}</span>
+    <span className="shrink-0 rounded-[5px] bg-card px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-muted-foreground tabular-nums shadow-[0_0_0_0.5px_var(--ui-border)]">
+      {countText}
+    </span>
   </button>
 );
 
@@ -477,20 +817,18 @@ interface MailGroupSectionProps {
   collapsed: boolean;
   selectedMailId: string | null;
   readOverrides: ReadonlyMap<string, boolean>;
+  starredIds: ReadonlySet<string>;
   labels: MailInboxScreenLabels;
   formatValue?: (value: number) => string;
   onToggleGroup: (group: MailTriageGroup) => void;
   onSelectMail: (mail: MailInboxItem) => void;
+  onToggleStar: (mailId: string) => void;
 }
 
 const MailGroupSection = (p: MailGroupSectionProps) => {
   const panelId = useId();
   return (
-    <section
-      data-slot="mail-group-section"
-      data-group={p.group}
-      className="flex flex-col gap-1.5 rounded-2xl border border-border bg-card p-2.5"
-    >
+    <section data-slot="mail-group-section" data-group={p.group} className="flex flex-col">
       <MailGroupToggleButton
         group={p.group}
         countText={p.labels.countSuffix(formatMailNumber(p.items.length, p.formatValue))}
@@ -500,15 +838,17 @@ const MailGroupSection = (p: MailGroupSectionProps) => {
         onToggle={() => p.onToggleGroup(p.group)}
       />
       {!p.collapsed && (
-        <div id={panelId} className="flex flex-col gap-1">
+        <div id={panelId} className="flex flex-col">
           {p.items.map((mail) => (
-            <MailListItemButton
+            <MailListItemRow
               key={mail.id}
               mail={mail}
               selected={p.selectedMailId === mail.id}
               unread={resolveMailUnread(mail, p.readOverrides)}
+              starred={p.starredIds.has(mail.id)}
               labels={p.labels}
               onSelect={p.onSelectMail}
+              onToggleStar={p.onToggleStar}
             />
           ))}
         </div>
@@ -517,102 +857,31 @@ const MailGroupSection = (p: MailGroupSectionProps) => {
   );
 };
 
-const MailSearchToolbar = ({
-  searchQuery,
-  unreadOnly,
-  labels,
-  onSearchChange,
-  onToggleUnreadOnly,
-}: {
-  searchQuery: string;
-  unreadOnly: boolean;
-  labels: MailInboxScreenLabels;
-  onSearchChange: (query: string) => void;
-  onToggleUnreadOnly: () => void;
-}) => (
-  <div className="flex items-center gap-2">
-    <div className="box-border flex h-9 min-w-0 flex-1 items-center gap-2 rounded-xl border border-border shadow-xs bg-card px-3 transition-colors duration-(--ui-duration-fast) focus-within:ring-2 focus-within:ring-ring/25">
-      <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-      <input
-        type="search"
-        value={searchQuery}
-        onChange={(event) => onSearchChange(event.target.value)}
-        placeholder={labels.searchPlaceholder}
-        aria-label={labels.searchAriaLabel}
-        className="box-border w-full min-w-0 border-0 bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground"
-      />
-    </div>
-    <button
-      type="button"
-      aria-pressed={unreadOnly}
-      onClick={onToggleUnreadOnly}
-      className={mailInboxFilterButtonVariants({ active: unreadOnly })}
+const MailInboxListPane = (p: MailInboxListPaneProps) => (
+  <section
+    aria-label={p.labels.listRegionLabel}
+    data-slot="mail-list-pane"
+    className="flex min-h-0 min-w-0 flex-col bg-card"
+  >
+    {p.subtitle && (
+      <div className="shrink-0 border-b border-border/50 bg-card px-3.5 py-1.5 text-[11px] leading-snug text-muted-foreground">
+        {p.subtitle}
+      </div>
+    )}
+    <div
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+      tabIndex={0}
+      className={mailInboxScrollClass}
     >
-      <Filter className="size-3.5" aria-hidden="true" />
-      <span>{labels.unreadOnlyAction}</span>
-    </button>
-  </div>
-);
-
-const MailListHeader = ({
-  regionLabelId,
-  title,
-  fallbackTitle,
-  subtitle,
-  agentSummary,
-}: {
-  regionLabelId: string;
-  title?: string;
-  fallbackTitle: string;
-  subtitle?: string;
-  agentSummary?: string;
-}) => (
-  <header className="flex flex-col gap-1">
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <h2 id={regionLabelId} className="m-0 text-lg font-semibold text-foreground">
-        {title ?? fallbackTitle}
-      </h2>
-      {agentSummary && (
-        <span className="inline-flex items-center gap-1 rounded-full bg-info/12 px-2.5 py-0.5 text-[11px] font-medium text-info">
-          <Sparkles className="size-3" aria-hidden="true" />
-          <span>{agentSummary}</span>
-        </span>
-      )}
-    </div>
-    {subtitle && <p className="m-0 text-xs text-muted-foreground">{subtitle}</p>}
-  </header>
-);
-
-const MailInboxListPane = (p: MailInboxListPaneProps) => {
-  const regionLabelId = useId();
-  return (
-    <section
-      aria-labelledby={regionLabelId}
-      className="flex min-w-0 flex-col gap-3 @[880px]:w-96 @[880px]:shrink-0"
-    >
-      <MailListHeader
-        regionLabelId={regionLabelId}
-        title={p.title}
-        fallbackTitle={p.labels.listRegionLabel}
-        subtitle={p.subtitle}
-        agentSummary={p.agentSummary}
-      />
-      <MailSearchToolbar
-        searchQuery={p.searchQuery}
-        unreadOnly={p.unreadOnly}
-        labels={p.labels}
-        onSearchChange={p.onSearchChange}
-        onToggleUnreadOnly={p.onToggleUnreadOnly}
-      />
       {p.totalVisible === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2.5 rounded-2xl border border-dashed border-border bg-card p-6 text-center">
+        <div className="flex flex-col items-center justify-center gap-2.5 px-6 py-12 text-center">
           <p className="m-0 text-xs text-muted-foreground">{p.labels.noMatchingMails}</p>
           <button type="button" onClick={p.onResetFilters} className={mailInboxOutlineButtonClass}>
             {p.labels.resetFiltersAction}
           </button>
         </div>
       ) : (
-        <div className="flex flex-col gap-2.5">
+        <div className="flex flex-col">
           {p.grouped.map(({ group, items }) => (
             <MailGroupSection
               key={group}
@@ -621,22 +890,25 @@ const MailInboxListPane = (p: MailInboxListPaneProps) => {
               collapsed={p.collapsedSet.has(group)}
               selectedMailId={p.selectedMailId}
               readOverrides={p.readOverrides}
+              starredIds={p.starredIds}
               labels={p.labels}
               formatValue={p.formatValue}
               onToggleGroup={p.onToggleGroup}
               onSelectMail={p.onSelectMail}
+              onToggleStar={p.onToggleStar}
             />
           ))}
         </div>
       )}
-    </section>
-  );
-};
+    </div>
+  </section>
+);
 interface MailDraftComposerProps {
   mail: MailInboxItem;
   draftText: string;
   sentBanner: boolean;
   labels: MailInboxScreenLabels;
+  focusTrigger?: number;
   onDraftChange: (value: string) => void;
   onResetDraft: () => void;
   onSendReply: () => void;
@@ -653,19 +925,21 @@ const MailDraftHeaderBar = ({
   labels: MailInboxScreenLabels;
   onResetDraft: () => void;
 }) => (
-  <div className="flex flex-wrap items-center justify-between gap-2">
-    <div className="flex items-center gap-2">
+  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/50 px-3 py-2">
+    <div className="flex items-center gap-1.5">
       <label htmlFor={textareaId} className="text-xs font-semibold text-foreground">
         {labels.draftHeading}
       </label>
       {mail.draftReply && (
-        <span className="inline-flex items-center gap-1 rounded-full bg-success/12 px-2 py-0.5 text-[11px] font-medium text-success">
-          <Sparkles className="size-3" aria-hidden="true" />
+        <span className="inline-flex items-center gap-1 rounded-[5px] bg-success/12 px-1.5 py-0.5 text-[10.5px] font-medium leading-tight text-success">
+          <Sparkles className="size-2.5" aria-hidden="true" />
           <span>{labels.draftReadyBadge}</span>
         </span>
       )}
       {mail.draftConfidence && (
-        <span className="font-mono text-[11px] text-muted-foreground">{mail.draftConfidence}</span>
+        <span className="font-mono text-[10.5px] text-muted-foreground">
+          {mail.draftConfidence}
+        </span>
       )}
     </div>
     {mail.draftReply && (
@@ -688,58 +962,71 @@ const MailDraftFooterBar = ({
   canSend: boolean;
   labels: MailInboxScreenLabels;
 }) => (
-  <div className="flex flex-wrap items-center justify-between gap-2">
+  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/40 px-3 py-2">
     {sentBanner ? (
       <output className="inline-flex items-center gap-1.5 text-xs font-medium text-success">
         <CheckCircle2 className="size-3.5" aria-hidden="true" />
         <span>{labels.sentNotice}</span>
       </output>
     ) : (
-      <span className="text-[11px] text-muted-foreground">
+      <span className="truncate text-[11px] text-muted-foreground">
         {labels.toLabel}：{mail.senderName} ({mail.senderEmail})
       </span>
     )}
     <button type="submit" disabled={!canSend} className={mailInboxPrimaryButtonClass}>
-      <Send className="size-3.5" aria-hidden="true" />
+      <Send className="size-3" aria-hidden="true" />
       <span>{labels.sendReplyAction}</span>
     </button>
   </div>
 );
 
-const MailDraftComposer = (p: MailDraftComposerProps) => {
+const MailDraftComposer = ({
+  mail,
+  draftText,
+  sentBanner,
+  labels,
+  focusTrigger,
+  onDraftChange,
+  onResetDraft,
+  onSendReply,
+}: MailDraftComposerProps) => {
   const textareaId = useId();
-  const canSend = p.draftText.trim().length > 0;
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const canSend = draftText.trim().length > 0;
+  useEffect(() => {
+    if (focusTrigger && focusTrigger > 0) {
+      textareaRef.current?.focus();
+    }
+  }, [focusTrigger]);
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (canSend) p.onSendReply();
+    if (canSend) onSendReply();
   };
   return (
-    <form
-      onSubmit={handleSubmit}
-      data-slot="mail-reply-composer"
-      className="flex flex-col gap-2.5 rounded-2xl border border-border bg-muted/60 p-3.5"
-    >
-      <MailDraftHeaderBar
-        textareaId={textareaId}
-        mail={p.mail}
-        labels={p.labels}
-        onResetDraft={p.onResetDraft}
-      />
-      <textarea
-        id={textareaId}
-        value={p.draftText}
-        onChange={(event) => p.onDraftChange(event.target.value)}
-        placeholder={p.labels.draftPlaceholder}
-        aria-label={p.labels.draftAriaLabel}
-        className={mailInboxDraftBoxClass}
-      />
-      <MailDraftFooterBar
-        mail={p.mail}
-        sentBanner={p.sentBanner}
-        canSend={canSend}
-        labels={p.labels}
-      />
-    </form>
+    <div className="shrink-0 border-t border-border/60 bg-card px-5 py-3.5">
+      <form
+        onSubmit={handleSubmit}
+        data-slot="mail-reply-composer"
+        className={mailInboxComposerCardClass}
+      >
+        <MailDraftHeaderBar
+          textareaId={textareaId}
+          mail={mail}
+          labels={labels}
+          onResetDraft={onResetDraft}
+        />
+        <textarea
+          ref={textareaRef}
+          id={textareaId}
+          value={draftText}
+          onChange={(event) => onDraftChange(event.target.value)}
+          placeholder={labels.draftPlaceholder}
+          aria-label={labels.draftAriaLabel}
+          className={mailInboxDraftBoxClass}
+        />
+        <MailDraftFooterBar mail={mail} sentBanner={sentBanner} canSend={canSend} labels={labels} />
+      </form>
+    </div>
   );
 };
 interface MailInboxReaderPaneProps {
@@ -748,6 +1035,7 @@ interface MailInboxReaderPaneProps {
   draftText: string;
   sentBanner: boolean;
   labels: MailInboxScreenLabels;
+  focusTrigger?: number;
   onDraftChange: (value: string) => void;
   onResetDraft: () => void;
   onSendReply: () => void;
@@ -764,9 +1052,9 @@ const MailReferenceLinksSection = ({
 }) => {
   if (links.length === 0) return null;
   return (
-    <section className="flex flex-col gap-1.5 border-t border-border pt-3">
-      <h3 className="m-0 text-xs font-semibold text-muted-foreground">{labels.linksHeading}</h3>
-      <div className="flex flex-wrap gap-2">
+    <section className="mt-5 flex flex-col gap-2 border-t border-border/50 pt-4">
+      <h3 className="m-0 text-[11px] font-semibold text-muted-foreground">{labels.linksHeading}</h3>
+      <div className="flex flex-wrap gap-1.5">
         {links.map((link) =>
           isSafeMailHref(link.href) ? (
             <a
@@ -782,7 +1070,7 @@ const MailReferenceLinksSection = ({
           ) : (
             <span
               key={link.id}
-              className="inline-flex items-center gap-1 rounded-lg bg-warning/14 px-2.5 py-1 text-xs font-medium text-warning"
+              className="inline-flex items-center gap-1 rounded-[5px] bg-warning/14 px-2 py-1 text-xs font-medium text-warning"
             >
               <ShieldAlert className="size-3.5" aria-hidden="true" />
               <span>{labels.blockedLinkNotice}</span>
@@ -807,7 +1095,7 @@ const MailReaderActions = ({
   onToggleRead: (mail: MailInboxItem) => void;
   onArchiveMail: (mail: MailInboxItem) => void;
 }) => (
-  <div className="flex flex-wrap items-center gap-2">
+  <div className="flex flex-wrap items-center gap-1.5">
     <button
       type="button"
       onClick={() => onToggleRead(mail)}
@@ -831,71 +1119,79 @@ const MailReaderActions = ({
   </div>
 );
 
-const MailReaderSenderRow = ({
-  mail,
-  labels,
-}: {
-  mail: MailInboxItem;
-  labels: MailInboxScreenLabels;
-}) => (
-  <div className="flex flex-wrap items-center gap-2.5 text-xs text-muted-foreground">
-    <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-secondary font-semibold text-foreground">
-      {resolveMailInitials(mail)}
-    </span>
-    <span className="font-medium text-foreground">
-      {labels.fromLabel}：{mail.senderName}
-    </span>
-    <span className="font-mono">{mail.senderEmail}</span>
-    {mail.recipients && mail.recipients.length > 0 && (
-      <span>
-        · {labels.toLabel}：{mail.recipients.join("、")}
-      </span>
-    )}
-  </div>
-);
-
-const MailReaderHeader = ({
-  headingId,
+const MailReaderToolbar = ({
   mail,
   unread,
   labels,
   onToggleRead,
   onArchiveMail,
 }: {
-  headingId: string;
   mail: MailInboxItem;
   unread: boolean;
   labels: MailInboxScreenLabels;
   onToggleRead: (mail: MailInboxItem) => void;
   onArchiveMail: (mail: MailInboxItem) => void;
 }) => (
-  <header className="flex flex-col gap-3 border-b border-border pb-3.5">
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div className="flex min-w-0 flex-col gap-1.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className={mailInboxGroupBadgeVariants({ group: mail.group })}>
-            {labels.groupLabels[mail.group]}
-          </span>
-          {unread && (
-            <span className="rounded-full bg-info/12 px-2 py-0.5 text-[11px] font-medium text-info">
-              {labels.unreadBadge}
-            </span>
-          )}
-          <span className="font-mono text-xs text-muted-foreground">{mail.receivedAt}</span>
-        </div>
-        <h2 id={headingId} className="m-0 text-base font-semibold text-foreground">
-          {mail.subject}
-        </h2>
-      </div>
-      <MailReaderActions
-        mail={mail}
-        unread={unread}
-        labels={labels}
-        onToggleRead={onToggleRead}
-        onArchiveMail={onArchiveMail}
-      />
+  <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-5 py-2">
+    <div className="flex flex-wrap items-center gap-1.5">
+      <span className={mailInboxGroupBadgeVariants({ group: mail.group })}>
+        {labels.groupLabels[mail.group]}
+      </span>
+      {unread && (
+        <span className="inline-flex items-center gap-1 rounded-[5px] bg-info/12 px-1.5 py-0.5 text-[11px] font-medium leading-tight text-info">
+          <span className="size-1.5 rounded-full bg-signal" aria-hidden="true" />
+          <span>{labels.unreadBadge}</span>
+        </span>
+      )}
+      <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+        {mail.receivedAt}
+      </span>
     </div>
-    <MailReaderSenderRow mail={mail} labels={labels} />
+    <MailReaderActions
+      mail={mail}
+      unread={unread}
+      labels={labels}
+      onToggleRead={onToggleRead}
+      onArchiveMail={onArchiveMail}
+    />
+  </div>
+);
+
+const MailReaderSenderHeader = ({
+  headingId,
+  mail,
+  labels,
+}: {
+  headingId: string;
+  mail: MailInboxItem;
+  labels: MailInboxScreenLabels;
+}) => (
+  <header className="flex flex-col gap-3 border-b border-border/50 pb-4">
+    <h2
+      id={headingId}
+      className="m-0 text-base font-semibold leading-snug tracking-[-0.01em] text-foreground"
+    >
+      {mail.subject}
+    </h2>
+    <div className="flex flex-wrap items-center gap-2.5 text-xs text-muted-foreground">
+      <span
+        aria-hidden="true"
+        className={mailInboxAvatarVariants({ tone: resolveMailAvatarTone(mail), size: "md" })}
+      >
+        {resolveMailInitials(mail)}
+      </span>
+      <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+        <span className="font-semibold text-foreground">
+          {labels.fromLabel}：{mail.senderName}
+        </span>
+        <span className="font-mono text-[11px]">{mail.senderEmail}</span>
+        {mail.recipients && mail.recipients.length > 0 && (
+          <span className="text-[11px]">
+            · {labels.toLabel}：{mail.recipients.join("、")}
+          </span>
+        )}
+      </div>
+    </div>
   </header>
 );
 
@@ -910,7 +1206,7 @@ const MailBodyContent = ({
   return (
     <>
       {mail.triageReason && (
-        <div className="flex items-start gap-2 rounded-xl border border-border bg-secondary/60 px-3 py-2 text-xs text-foreground">
+        <div className="mt-4 flex items-start gap-2 rounded-lg bg-secondary/45 px-3 py-2 text-xs leading-relaxed text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]">
           <Sparkles className="mt-0.5 size-3.5 shrink-0 text-info" aria-hidden="true" />
           <div>
             <span className="font-semibold">{labels.triageReasonLabel}：</span>
@@ -918,7 +1214,7 @@ const MailBodyContent = ({
           </div>
         </div>
       )}
-      <div className="flex flex-col gap-2.5 text-sm leading-relaxed text-foreground">
+      <div className="mt-4 flex max-w-[68ch] flex-col gap-3 text-[13.5px] leading-7 text-foreground">
         {paragraphs.map((paragraph, idx) => (
           <p key={`${mail.id}-p-${idx}`} className="m-0">
             {paragraph}
@@ -934,7 +1230,10 @@ const MailInboxReaderPane = (p: MailInboxReaderPaneProps) => {
   const headingId = useId();
   if (!p.mail) {
     return (
-      <section className="flex min-h-72 flex-1 items-center justify-center rounded-2xl border border-dashed border-border bg-card p-6 text-center text-xs text-muted-foreground">
+      <section
+        aria-label={p.labels.readerRegionLabel}
+        className="flex min-h-60 flex-1 items-center justify-center border-t border-border/60 bg-card p-6 text-center text-xs text-muted-foreground @[820px]:border-t-0 @[820px]:border-l"
+      >
         {p.labels.emptySelectionHint}
       </section>
     );
@@ -943,22 +1242,29 @@ const MailInboxReaderPane = (p: MailInboxReaderPaneProps) => {
     <article
       data-slot="mail-reader-pane"
       aria-labelledby={headingId}
-      className="flex min-w-0 flex-1 flex-col gap-4 rounded-2xl border border-border bg-card p-4 @[640px]:p-5"
+      className="flex min-h-0 min-w-0 flex-1 flex-col border-t border-border/60 bg-card @[820px]:border-t-0 @[820px]:border-l"
     >
-      <MailReaderHeader
-        headingId={headingId}
+      <MailReaderToolbar
         mail={p.mail}
         unread={p.unread}
         labels={p.labels}
         onToggleRead={p.onToggleRead}
         onArchiveMail={p.onArchiveMail}
       />
-      <MailBodyContent mail={p.mail} labels={p.labels} />
+      <div
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+        tabIndex={0}
+        className={cn(mailInboxScrollClass, "px-5 py-5 @[640px]:px-6")}
+      >
+        <MailReaderSenderHeader headingId={headingId} mail={p.mail} labels={p.labels} />
+        <MailBodyContent mail={p.mail} labels={p.labels} />
+      </div>
       <MailDraftComposer
         mail={p.mail}
         draftText={p.draftText}
         sentBanner={p.sentBanner}
         labels={p.labels}
+        focusTrigger={p.focusTrigger}
         onDraftChange={p.onDraftChange}
         onResetDraft={p.onResetDraft}
         onSendReply={p.onSendReply}
@@ -966,39 +1272,6 @@ const MailInboxReaderPane = (p: MailInboxReaderPaneProps) => {
     </article>
   );
 };
-const mergeMailLabels = (custom?: Partial<MailInboxScreenLabels>): MailInboxScreenLabels => ({
-  ...DEFAULT_MAIL_INBOX_LABELS,
-  ...custom,
-  groupLabels: { ...DEFAULT_MAIL_INBOX_LABELS.groupLabels, ...custom?.groupLabels },
-  groupDescriptions: {
-    ...DEFAULT_MAIL_INBOX_LABELS.groupDescriptions,
-    ...custom?.groupDescriptions,
-  },
-});
-
-const useMailDraftMap = () => {
-  const [drafts, setDrafts] = useState<Map<string, string>>(() => new Map());
-  const [sentIds, setSentIds] = useState<Set<string>>(() => new Set());
-  const setDraftFor = (id: string, value: string) => {
-    setDrafts((prev) => new Map(prev).set(id, value));
-    setSentIds((prev) => {
-      if (!prev.has(id)) return prev;
-      const next = new Set(prev);
-      next.delete(id);
-      return next;
-    });
-  };
-  const resetDraftFor = (id: string) => {
-    setDrafts((prev) => {
-      const next = new Map(prev);
-      next.delete(id);
-      return next;
-    });
-  };
-  const markSentFor = (id: string) => setSentIds((prev) => new Set(prev).add(id));
-  return { drafts, sentIds, setDraftFor, resetDraftFor, markSentFor };
-};
-
 const useMailInboxFilters = <TSource,>(props: MailInboxScreenProps<TSource>) => {
   const [searchQuery, setSearchQuery] = useMailControlledState(
     props.searchQuery,
@@ -1076,13 +1349,17 @@ const useMailDerivedLists = (
     [messages, searchQuery, unreadOnly, archivedIds, readOverrides],
   );
   const grouped = useMemo(() => groupMailMessages(visibleMessages), [visibleMessages]);
+  const unreadCount = useMemo(
+    () => countUnreadMails(messages, archivedIds, readOverrides),
+    [messages, archivedIds, readOverrides],
+  );
   const activeMail = useMemo(
     () =>
       visibleMessages.find((item) => item.id === selectedId) ??
       (selectedId === null ? null : (visibleMessages[0] ?? null)),
     [visibleMessages, selectedId],
   );
-  return { visibleMessages, grouped, activeMail };
+  return { visibleMessages, grouped, unreadCount, activeMail };
 };
 
 const useMailReplyBindings = (
@@ -1113,6 +1390,7 @@ const useMailInboxState = <TSource,>(props: MailInboxScreenProps<TSource>) => {
   const messages = useMemo(() => model.messages ?? [], [model.messages]);
   const labels = useMemo(() => mergeMailLabels(props.labels), [props.labels]);
   const filters = useMailInboxFilters(props);
+  const stars = useMailStarState(messages);
   const [archivedIds, setArchivedIds] = useState<Set<string>>(() => new Set());
   const [readOverrides, setReadOverrides] = useState<Map<string, boolean>>(() => new Map());
   const [selectedId, setSelectedId] = useMailControlledState<string | null>(
@@ -1140,7 +1418,9 @@ const useMailInboxState = <TSource,>(props: MailInboxScreenProps<TSource>) => {
     model,
     labels,
     filters,
+    stars,
     readOverrides,
+    setSelectedId,
     ...lists,
     ...actions,
     ...reply,
@@ -1148,53 +1428,83 @@ const useMailInboxState = <TSource,>(props: MailInboxScreenProps<TSource>) => {
   };
 };
 
-const MailInboxBody = ({
+const MailInboxWorkspace = ({
   state: s,
   formatValue,
+  focusTrigger,
 }: {
   state: ReturnType<typeof useMailInboxState>;
   formatValue?: (value: number) => string;
+  focusTrigger: number;
 }) => (
-  <div
-    // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-    tabIndex={0}
-    className={mailInboxScrollClass}
-  >
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 @[880px]:flex-row @[880px]:items-start">
-      <MailInboxListPane
+  <div className="grid min-h-0 flex-1 grid-cols-1 @[820px]:grid-cols-[minmax(320px,380px)_minmax(0,1fr)]">
+    <MailInboxListPane
+      subtitle={s.model.subtitle}
+      grouped={s.grouped}
+      totalVisible={s.visibleMessages.length}
+      collapsedSet={s.filters.collapsedSet}
+      selectedMailId={s.activeMail?.id ?? null}
+      readOverrides={s.readOverrides}
+      starredIds={s.stars.starredIds}
+      labels={s.labels}
+      formatValue={formatValue}
+      onToggleGroup={s.filters.onToggleGroup}
+      onSelectMail={s.onSelectMail}
+      onToggleStar={s.stars.onToggleStar}
+      onResetFilters={s.filters.onResetFilters}
+    />
+    <MailInboxReaderPane
+      mail={s.activeMail}
+      unread={s.activeMail ? resolveMailUnread(s.activeMail, s.readOverrides) : false}
+      draftText={s.activeDraft}
+      sentBanner={s.sentBanner}
+      labels={s.labels}
+      focusTrigger={focusTrigger}
+      onDraftChange={s.onDraftChange}
+      onResetDraft={s.onResetDraft}
+      onSendReply={s.onSendReply}
+      onArchiveMail={s.onArchiveMail}
+      onToggleRead={s.onToggleRead}
+    />
+  </div>
+);
+
+const MailInboxBody = ({
+  state: s,
+  formatValue,
+  onCompose,
+}: {
+  state: ReturnType<typeof useMailInboxState>;
+  formatValue?: (value: number) => string;
+  onCompose?: () => void;
+}) => {
+  const [focusTrigger, setFocusTrigger] = useState(0);
+  const handleCompose = () => {
+    onCompose?.();
+    if (!s.activeMail && s.visibleMessages[0]) {
+      s.setSelectedId(s.visibleMessages[0].id);
+    }
+    setFocusTrigger((count) => count + 1);
+  };
+  return (
+    <div className="flex min-h-0 flex-1 flex-col bg-card">
+      <MailInboxHeaderBar
         title={s.model.title}
-        subtitle={s.model.subtitle}
         agentSummary={s.model.agentSummary}
-        grouped={s.grouped}
+        unreadCount={s.unreadCount}
         totalVisible={s.visibleMessages.length}
         searchQuery={s.filters.searchQuery}
         unreadOnly={s.filters.unreadOnly}
-        collapsedSet={s.filters.collapsedSet}
-        selectedMailId={s.activeMail?.id ?? null}
-        readOverrides={s.readOverrides}
         labels={s.labels}
         formatValue={formatValue}
         onSearchChange={s.filters.setSearchQuery}
         onToggleUnreadOnly={() => s.filters.setUnreadOnly(!s.filters.unreadOnly)}
-        onToggleGroup={s.filters.onToggleGroup}
-        onSelectMail={s.onSelectMail}
-        onResetFilters={s.filters.onResetFilters}
+        onCompose={handleCompose}
       />
-      <MailInboxReaderPane
-        mail={s.activeMail}
-        unread={s.activeMail ? resolveMailUnread(s.activeMail, s.readOverrides) : false}
-        draftText={s.activeDraft}
-        sentBanner={s.sentBanner}
-        labels={s.labels}
-        onDraftChange={s.onDraftChange}
-        onResetDraft={s.onResetDraft}
-        onSendReply={s.onSendReply}
-        onArchiveMail={s.onArchiveMail}
-        onToggleRead={s.onToggleRead}
-      />
+      <MailInboxWorkspace state={s} formatValue={formatValue} focusTrigger={focusTrigger} />
     </div>
-  </div>
-);
+  );
+};
 
 export const MailInboxScreen = <TSource = MailInboxScreenData,>(
   props: MailInboxScreenProps<TSource>,
@@ -1215,14 +1525,14 @@ export const MailInboxScreen = <TSource = MailInboxScreenData,>(
         emptyState={props.emptyState}
         errorState={props.errorState}
         labels={state.labels}
-        className="flex min-h-full flex-1 flex-col"
+        className="flex min-h-0 flex-1 flex-col"
       >
-        <MailInboxBody state={state} formatValue={props.formatValue} />
+        <MailInboxBody state={state} formatValue={props.formatValue} onCompose={props.onCompose} />
       </DataState>
     </div>
   );
   return props.shell ? (
-    <AppShell frame={props.shell} data={props.shellData}>
+    <AppShell frame={props.shell} data={props.shellData} showWorkspace={false} header={false}>
       {content}
     </AppShell>
   ) : (

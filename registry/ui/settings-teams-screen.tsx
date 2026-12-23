@@ -17,27 +17,17 @@ import {
 } from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
-import {
-  Calendar,
-  Check,
-  Download,
-  FolderKanban,
-  Plus,
-  Search,
-  Trash2,
-  UserPlus,
-  Users,
-  X,
-} from "lucide-react";
+import { Calendar, Check, Download, Plus, Search, Trash2, UserPlus, Users, X } from "lucide-react";
 import { type ComponentProps, useCallback, useId, useMemo, useState } from "react";
 
 export const settingsTeamsRootVariants = cva(
-  "@container relative box-border flex w-full min-w-0 flex-col bg-background text-sm text-foreground antialiased",
+  "@container relative box-border flex w-full min-w-0 flex-col bg-card text-sm text-foreground antialiased",
   {
     variants: {
       inShell: {
-        true: "min-h-full bg-card",
-        false: "min-h-[640px] overflow-hidden rounded-2xl border border-border",
+        true: "h-full min-h-0 bg-card",
+        false:
+          "min-h-[640px] overflow-hidden rounded-2xl bg-card shadow-[0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { inShell: false },
@@ -45,13 +35,12 @@ export const settingsTeamsRootVariants = cva(
 );
 
 export const settingsTeamsNavItemVariants = cva(
-  "box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border-0 px-2.5 py-1.5 text-left text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       active: {
-        true: "border-border bg-secondary shadow-xs text-foreground",
-        false:
-          "border-transparent bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
+        true: "bg-card text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]",
+        false: "bg-transparent text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
       },
     },
     defaultVariants: { active: false },
@@ -59,13 +48,12 @@ export const settingsTeamsNavItemVariants = cva(
 );
 
 export const settingsTeamsTabBtnVariants = cva(
-  "box-border inline-flex cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border inline-flex h-7 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-md border-0 px-2.5 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       active: {
-        true: "border-border bg-secondary shadow-xs text-foreground",
-        false:
-          "border-transparent bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
+        true: "bg-card text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]",
+        false: "bg-transparent text-muted-foreground hover:text-foreground",
       },
     },
     defaultVariants: { active: false },
@@ -73,7 +61,7 @@ export const settingsTeamsTabBtnVariants = cva(
 );
 
 export const settingsTeamsProgressFillVariants = cva(
-  "h-full rounded-full transition-all duration-(--ui-duration-fast)",
+  "h-full rounded-full transition-all duration-(--ui-duration-fast) motion-reduce:transition-none",
   {
     variants: {
       tone: {
@@ -87,14 +75,14 @@ export const settingsTeamsProgressFillVariants = cva(
 );
 
 export const settingsTeamsBadgeVariants = cva(
-  "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-medium",
+  "inline-flex shrink-0 items-center rounded-[5px] px-1.5 py-0.5 text-[11px] leading-none font-medium",
   {
     variants: {
       tone: {
         success: "bg-success/12 text-success",
         warning: "bg-warning/14 text-warning",
         destructive: "bg-destructive/12 text-destructive",
-        muted: "bg-muted text-muted-foreground",
+        muted: "bg-secondary text-muted-foreground",
       },
     },
     defaultVariants: { tone: "muted" },
@@ -102,12 +90,12 @@ export const settingsTeamsBadgeVariants = cva(
 );
 
 export const settingsTeamsGroupCardVariants = cva(
-  "box-border flex w-full min-w-0 cursor-pointer appearance-none flex-col gap-2.5 rounded-xl border p-3.5 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border flex w-full min-w-0 cursor-pointer appearance-none flex-col gap-1.5 border-0 px-4 py-3 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       selected: {
-        true: "border-border bg-secondary shadow-xs text-foreground",
-        false: "border-border bg-background text-foreground hover:bg-accent",
+        true: "bg-secondary/45 text-foreground",
+        false: "bg-card text-foreground hover:bg-secondary/30",
       },
     },
     defaultVariants: { selected: false },
@@ -115,25 +103,25 @@ export const settingsTeamsGroupCardVariants = cva(
 );
 
 export const settingsTeamsScrollClass =
-  "flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:p-6";
+  "flex min-h-0 flex-1 flex-col overflow-y-auto bg-card outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const settingsTeamsCardClass =
-  "box-border flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-4 @[640px]:p-5";
+  "box-border flex min-w-0 flex-col overflow-hidden rounded-xl bg-card shadow-[0_0_0_0.5px_var(--ui-border)]";
 
 export const settingsTeamsInputClass =
-  "box-border h-9 min-w-0 rounded-lg border border-border shadow-xs bg-background px-3 text-xs text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border h-8 min-w-0 rounded-md border-0 bg-card px-2.5 text-xs text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
 
 export const settingsTeamsSelectClass =
-  "box-border h-9 min-w-0 cursor-pointer rounded-lg border border-border shadow-xs bg-background px-2.5 text-xs text-foreground outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border h-8 min-w-0 cursor-pointer rounded-md border-0 bg-card px-2.5 text-xs text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
 
 export const settingsTeamsPrimaryBtnClass =
-  "box-border inline-flex h-9 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3.5 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
+  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-md border-0 bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none";
 
 export const settingsTeamsSecondaryBtnClass =
-  "box-border inline-flex h-9 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
+  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-md border-0 bg-card px-3 text-xs font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none";
 
 export const settingsTeamsDangerGhostBtnClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-destructive transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/12 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-md border-0 bg-card px-2.5 text-xs font-medium text-destructive shadow-[0_0_0_0.5px_var(--ui-destructive)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none";
 export type SettingsTeamsMemberStatus = "active" | "invited" | "suspended";
 
 export type SettingsTeamsViewTab = "all" | "members" | "teams";
@@ -575,7 +563,7 @@ const SettingsTeamsNavGroupBlock = ({
           >
             <span className="truncate">{item.label}</span>
             {item.badge && (
-              <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+              <span className="shrink-0 rounded-[5px] bg-secondary/70 px-1.5 py-0.5 font-mono text-[10.5px] leading-none text-muted-foreground tabular-nums">
                 {item.badge}
               </span>
             )}
@@ -600,7 +588,7 @@ const SettingsTeamsSidebar = ({
   return (
     <div
       data-slot="settings-teams-sidebar"
-      className="box-border flex shrink-0 flex-col gap-3 border-b border-border bg-muted/40 p-3 @[760px]:border-r @[760px]:border-b-0 @[760px]:p-4"
+      className="box-border flex shrink-0 flex-col gap-3 border-b border-border/50 bg-secondary/30 p-3 @[760px]:border-r @[760px]:border-b-0 @[760px]:p-4"
     >
       <p className="m-0 px-2 text-xs font-semibold text-foreground">
         {heading ?? labels.settingsNavHeading}
@@ -644,16 +632,18 @@ const SettingsTeamsHeader = ({
 }: SettingsTeamsHeaderProps) => (
   <header
     data-slot="settings-teams-header"
-    className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-4"
+    className="flex flex-wrap items-end justify-between gap-3 border-b border-border/50 pb-4"
   >
     <div className="flex min-w-0 flex-col gap-1">
-      <h2 className="m-0 text-lg font-semibold text-foreground">{title ?? labels.defaultTitle}</h2>
+      <h2 className="m-0 text-base font-semibold tracking-tight text-foreground">
+        {title ?? labels.defaultTitle}
+      </h2>
       {subtitle && <p className="m-0 text-xs text-muted-foreground">{subtitle}</p>}
     </div>
     <div
       role="tablist"
       aria-label={labels.viewTabsLabel}
-      className="inline-flex items-center gap-1 rounded-xl border border-border bg-muted/40 p-1"
+      className="inline-flex items-center gap-1 rounded-[10px] bg-secondary/45 p-1"
     >
       {VIEW_TABS.map((tab) => (
         <button
@@ -958,40 +948,34 @@ const TeamsSeatsSummaryHeader = ({
   formatValue,
 }: TeamsSeatsSummaryHeaderProps) => (
   <div className="flex flex-wrap items-start justify-between gap-3">
-    <div className="flex items-start gap-2.5">
-      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-info">
-        <Users className="size-4" aria-hidden="true" />
-      </span>
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="m-0 text-sm font-semibold text-foreground">{labels.seatsTitle}</h2>
-          {seatSummary.planName && (
-            <span className={settingsTeamsBadgeVariants({ tone: "muted" })}>
-              {seatSummary.planName}
-            </span>
-          )}
-          {pendingOverride > 0 && (
-            <span className={settingsTeamsBadgeVariants({ tone: "warning" })}>
-              {labels.seatsPendingBadge(formatSettingsTeamsNumber(pendingOverride, formatValue))}
-            </span>
-          )}
-        </div>
-        <p className="m-0 text-xs text-muted-foreground">
-          {labels.seatsRemainingText(remainingText)}
-        </p>
-      </div>
-    </div>
-    <div className="flex flex-col items-start gap-0.5 @[640px]:items-end">
-      <span className="font-mono text-sm font-semibold text-foreground">
-        {labels.seatsUsageText(usedText, totalText)}
-      </span>
-      {seatSummary.renewDate && (
-        <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
-          <Calendar className="size-3 shrink-0" aria-hidden="true" />
-          {labels.seatsRenewPrefix(seatSummary.renewDate)}
+    <div className="flex min-w-0 flex-col gap-0.5">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="font-mono text-xs font-semibold text-foreground tabular-nums">
+          {labels.seatsUsageText(usedText, totalText)}
         </span>
-      )}
+        {seatSummary.planName && (
+          <span className={settingsTeamsBadgeVariants({ tone: "muted" })}>
+            {seatSummary.planName}
+          </span>
+        )}
+        {pendingOverride > 0 && (
+          <span
+            className={`${settingsTeamsBadgeVariants({ tone: "warning" })} font-mono tabular-nums`}
+          >
+            {labels.seatsPendingBadge(formatSettingsTeamsNumber(pendingOverride, formatValue))}
+          </span>
+        )}
+      </div>
+      <p className="m-0 font-mono text-[11px] text-muted-foreground tabular-nums">
+        {labels.seatsRemainingText(remainingText)}
+      </p>
     </div>
+    {seatSummary.renewDate && (
+      <span className="inline-flex items-center gap-1 rounded-[10px] bg-secondary/45 px-2.5 py-1 font-mono text-[11px] text-muted-foreground tabular-nums">
+        <Calendar className="size-3 shrink-0" aria-hidden="true" />
+        {labels.seatsRenewPrefix(seatSummary.renewDate)}
+      </span>
+    )}
   </div>
 );
 
@@ -1004,7 +988,7 @@ const TeamsSeatsProgressBar = ({
   tone: SettingsTeamsSeatTone;
   label: string;
 }) => (
-  <div className="relative h-2 w-full overflow-hidden rounded-full bg-muted">
+  <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-secondary">
     <progress aria-label={label} value={percent} max={100} className="sr-only" />
     <div
       aria-hidden="true"
@@ -1036,21 +1020,24 @@ const SettingsTeamsSeatsCard = ({
   const percent = computeSettingsTeamsPercent(used, total);
 
   return (
-    <section data-slot="settings-teams-seats-card" className={settingsTeamsCardClass}>
-      <TeamsSeatsSummaryHeader
-        seatSummary={seatSummary}
-        usedText={formatSettingsTeamsNumber(used, formatValue)}
-        totalText={formatSettingsTeamsNumber(total, formatValue)}
-        remainingText={formatSettingsTeamsNumber(remaining, formatValue)}
-        pendingOverride={pendingOverride}
-        labels={labels}
-        formatValue={formatValue}
-      />
-      <TeamsSeatsProgressBar
-        percent={percent}
-        tone={resolveSettingsTeamsSeatTone(percent)}
-        label={labels.seatsTitle}
-      />
+    <section data-slot="settings-teams-seats-card" className="flex min-w-0 flex-col gap-2.5">
+      <h2 className="m-0 text-sm font-semibold text-foreground">{labels.seatsTitle}</h2>
+      <div className={`${settingsTeamsCardClass} gap-3 px-4 py-3.5`}>
+        <TeamsSeatsSummaryHeader
+          seatSummary={seatSummary}
+          usedText={formatSettingsTeamsNumber(used, formatValue)}
+          totalText={formatSettingsTeamsNumber(total, formatValue)}
+          remainingText={formatSettingsTeamsNumber(remaining, formatValue)}
+          pendingOverride={pendingOverride}
+          labels={labels}
+          formatValue={formatValue}
+        />
+        <TeamsSeatsProgressBar
+          percent={percent}
+          tone={resolveSettingsTeamsSeatTone(percent)}
+          label={labels.seatsTitle}
+        />
+      </div>
     </section>
   );
 };
@@ -1160,7 +1147,7 @@ const TeamsMembersToolbar = ({
   onExportMembers: () => void;
   onOpenInvite: () => void;
 }) => (
-  <div className="flex flex-wrap items-center justify-between gap-2.5">
+  <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border/50 px-4 py-3">
     <TeamsToolbarFilters
       searchQuery={searchQuery}
       roleFilter={roleFilter}
@@ -1196,7 +1183,7 @@ const TeamsBulkRoleControls = ({
       aria-label={labels.bulkRoleLabel}
       value={bulkRole}
       onChange={(event) => onBulkRoleSelectChange(event.target.value)}
-      className="box-border h-8 cursor-pointer rounded-lg border border-border shadow-xs bg-card px-2.5 text-xs text-foreground outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="box-border h-7 cursor-pointer rounded-md border-0 bg-card px-2 text-xs text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
     >
       {roles.map((role) => (
         <option key={role.id} value={role.id}>
@@ -1208,7 +1195,7 @@ const TeamsBulkRoleControls = ({
       type="button"
       data-slot="settings-teams-bulk-role-apply"
       onClick={onApplyBulkRole}
-      className="box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-card px-2.5 text-xs font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
     >
       {labels.bulkApplyRoleAction}
     </button>
@@ -1231,39 +1218,41 @@ const TeamsBulkActionBar = (props: TeamsBulkActionBarProps) => {
   if (props.selectedCount === 0) return null;
 
   return (
-    <div
-      data-slot="settings-teams-bulk-bar"
-      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border shadow-xs bg-secondary px-3 py-2"
-    >
-      <span className="text-xs font-medium text-foreground">
-        {props.labels.bulkSelectedCount(
-          formatSettingsTeamsNumber(props.selectedCount, props.formatValue),
-        )}
-      </span>
-      <div className="flex flex-wrap items-center gap-2">
-        <TeamsBulkRoleControls
-          bulkRole={props.bulkRole}
-          roles={props.roles}
-          labels={props.labels}
-          onBulkRoleSelectChange={props.onBulkRoleSelectChange}
-          onApplyBulkRole={props.onApplyBulkRole}
-        />
-        <button
-          type="button"
-          data-slot="settings-teams-bulk-remove"
-          onClick={props.onBulkRemove}
-          className={settingsTeamsDangerGhostBtnClass}
-        >
-          <Trash2 className="size-3.5" aria-hidden="true" />
-          {props.labels.bulkRemoveAction}
-        </button>
-        <button
-          type="button"
-          onClick={props.onClearSelection}
-          className="box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-transparent px-2 text-xs text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
-        >
-          {props.labels.bulkClearSelectionAction}
-        </button>
+    <div className="border-b border-border/50 px-4 py-2.5">
+      <div
+        data-slot="settings-teams-bulk-bar"
+        className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] bg-secondary/45 px-3 py-2"
+      >
+        <span className="font-mono text-xs font-medium text-foreground tabular-nums">
+          {props.labels.bulkSelectedCount(
+            formatSettingsTeamsNumber(props.selectedCount, props.formatValue),
+          )}
+        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <TeamsBulkRoleControls
+            bulkRole={props.bulkRole}
+            roles={props.roles}
+            labels={props.labels}
+            onBulkRoleSelectChange={props.onBulkRoleSelectChange}
+            onApplyBulkRole={props.onApplyBulkRole}
+          />
+          <button
+            type="button"
+            data-slot="settings-teams-bulk-remove"
+            onClick={props.onBulkRemove}
+            className={settingsTeamsDangerGhostBtnClass}
+          >
+            <Trash2 className="size-3.5" aria-hidden="true" />
+            {props.labels.bulkRemoveAction}
+          </button>
+          <button
+            type="button"
+            onClick={props.onClearSelection}
+            className="box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent px-2 text-xs text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/70 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
+          >
+            {props.labels.bulkClearSelectionAction}
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -1278,7 +1267,7 @@ const TeamsMemberIdentityCell = ({
   const showStatus = member.status && member.status !== "active";
 
   return (
-    <td className="px-3 py-2.5 align-middle">
+    <td className="px-4 py-3 align-middle">
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="text-xs font-medium text-foreground">{member.name}</span>
         {showStatus && (
@@ -1291,7 +1280,7 @@ const TeamsMemberIdentityCell = ({
           </span>
         )}
       </div>
-      <div className="font-mono text-[11px] text-muted-foreground">{member.email}</div>
+      <div className="font-mono text-[11px] text-muted-foreground tabular-nums">{member.email}</div>
     </td>
   );
 };
@@ -1301,11 +1290,11 @@ const TeamsMemberUsageCell = ({ member }: { member: SettingsTeamsMemberItem }) =
     member.usagePercent === undefined ? undefined : Math.max(0, Math.min(100, member.usagePercent));
 
   return (
-    <td className="px-3 py-2.5 align-middle whitespace-nowrap">
+    <td className="px-4 py-3 align-middle whitespace-nowrap">
       <div className="flex min-w-[120px] flex-col gap-1">
-        <span className="font-mono text-xs text-foreground">{member.usageLabel}</span>
+        <span className="font-mono text-xs text-foreground tabular-nums">{member.usageLabel}</span>
         {usagePercent !== undefined && (
-          <div className="h-1.5 w-24 overflow-hidden rounded-full bg-muted">
+          <div className="h-1.5 w-24 overflow-hidden rounded-full bg-secondary">
             <div
               className={settingsTeamsProgressFillVariants({
                 tone: usagePercent >= 90 ? "warning" : "default",
@@ -1334,27 +1323,23 @@ const TeamsMemberRow = ({
   onToggleSelect: () => void;
   onChangeRole: (role: string) => void;
 }) => (
-  <tr
-    data-slot="settings-teams-member-row"
-    data-member-id={member.id}
-    className="border-t border-border"
-  >
-    <td className="w-10 px-3 py-2.5 align-middle">
+  <tr data-slot="settings-teams-member-row" data-member-id={member.id}>
+    <td className="w-10 px-4 py-3 align-middle">
       <input
         type="checkbox"
         checked={checked}
         aria-label={labels.selectMemberLabel(member.name)}
         onChange={onToggleSelect}
-        className="size-4 cursor-pointer accent-primary outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="size-3.5 cursor-pointer accent-primary outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
       />
     </td>
     <TeamsMemberIdentityCell member={member} labels={labels} />
-    <td className="px-3 py-2.5 align-middle whitespace-nowrap">
+    <td className="px-4 py-3 align-middle whitespace-nowrap">
       <select
         aria-label={labels.memberRoleSelectLabel(member.name)}
         value={member.role}
         onChange={(event) => onChangeRole(event.target.value)}
-        className="box-border h-8 cursor-pointer rounded-lg border border-border shadow-xs bg-card px-2 text-xs text-foreground outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="box-border h-7 cursor-pointer rounded-md border-0 bg-card px-2 text-xs text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
       >
         {roles.map((role) => (
           <option key={role.id} value={role.id}>
@@ -1363,8 +1348,8 @@ const TeamsMemberRow = ({
         ))}
       </select>
     </td>
-    <td className="px-3 py-2.5 align-middle text-xs whitespace-nowrap text-muted-foreground">
-      {member.plan}
+    <td className="px-4 py-3 align-middle whitespace-nowrap">
+      <span className={settingsTeamsBadgeVariants({ tone: "muted" })}>{member.plan}</span>
     </td>
     <TeamsMemberUsageCell member={member} />
   </tr>
@@ -1385,27 +1370,27 @@ const TeamsMembersTable = (props: TeamsMembersTableProps) => (
   <div
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
     tabIndex={0}
-    className="overflow-x-auto rounded-xl border border-border bg-background outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
+    className="overflow-x-auto bg-card outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
   >
     <table className="w-full border-collapse text-left">
       <thead>
-        <tr className="bg-muted/40 text-[11px] font-medium text-muted-foreground">
-          <th className="w-10 px-3 py-2">
+        <tr className="border-b border-border/50 bg-secondary/35 text-[11px] font-medium text-muted-foreground">
+          <th className="w-10 px-4 py-2">
             <input
               type="checkbox"
               checked={props.allSelected}
               aria-label={props.labels.selectAllMembersLabel}
               onChange={props.onToggleSelectAll}
-              className="size-4 cursor-pointer accent-primary outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="size-3.5 cursor-pointer accent-primary outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
             />
           </th>
-          <th className="px-3 py-2 font-medium">{props.labels.memberColumnLabel}</th>
-          <th className="px-3 py-2 font-medium">{props.labels.roleColumnLabel}</th>
-          <th className="px-3 py-2 font-medium">{props.labels.planColumnLabel}</th>
-          <th className="px-3 py-2 font-medium">{props.labels.usageColumnLabel}</th>
+          <th className="px-4 py-2 font-medium">{props.labels.memberColumnLabel}</th>
+          <th className="px-4 py-2 font-medium">{props.labels.roleColumnLabel}</th>
+          <th className="px-4 py-2 font-medium">{props.labels.planColumnLabel}</th>
+          <th className="px-4 py-2 font-medium">{props.labels.usageColumnLabel}</th>
         </tr>
       </thead>
-      <tbody>
+      <tbody className="divide-y divide-border/50">
         {props.members.map((member) => (
           <TeamsMemberRow
             key={member.id}
@@ -1482,7 +1467,7 @@ const SettingsTeamsMembersSection = (props: SettingsTeamsMembersSectionProps) =>
     <section
       aria-labelledby={headingId}
       data-slot="settings-teams-members-section"
-      className={settingsTeamsCardClass}
+      className="flex min-w-0 flex-col gap-2.5"
     >
       <div className="flex flex-col gap-0.5">
         <h2 id={headingId} className="m-0 text-sm font-semibold text-foreground">
@@ -1492,23 +1477,27 @@ const SettingsTeamsMembersSection = (props: SettingsTeamsMembersSectionProps) =>
           {props.labels.membersSectionDescription}
         </p>
       </div>
-      <TeamsMembersSectionControls {...props} />
-      {props.members.length === 0 ? (
-        <p className="m-0 rounded-xl border border-dashed border-border bg-muted/40 p-5 text-center text-xs text-muted-foreground">
-          {props.labels.membersEmptyFilter}
-        </p>
-      ) : (
-        <TeamsMembersTable
-          members={props.members}
-          roles={props.roles}
-          selectedSet={selectedSet}
-          allSelected={allSelected}
-          labels={props.labels}
-          onToggleSelectAll={props.onToggleSelectAll}
-          onToggleSelectMember={props.onToggleSelectMember}
-          onChangeMemberRole={props.onChangeMemberRole}
-        />
-      )}
+      <div className={settingsTeamsCardClass}>
+        <TeamsMembersSectionControls {...props} />
+        {props.members.length === 0 ? (
+          <div className="p-4">
+            <p className="m-0 rounded-[10px] bg-secondary/45 px-4 py-4 text-center text-xs text-muted-foreground">
+              {props.labels.membersEmptyFilter}
+            </p>
+          </div>
+        ) : (
+          <TeamsMembersTable
+            members={props.members}
+            roles={props.roles}
+            selectedSet={selectedSet}
+            allSelected={allSelected}
+            labels={props.labels}
+            onToggleSelectAll={props.onToggleSelectAll}
+            onToggleSelectMember={props.onToggleSelectMember}
+            onChangeMemberRole={props.onChangeMemberRole}
+          />
+        )}
+      </div>
     </section>
   );
 };
@@ -1583,7 +1572,7 @@ const TeamsCreateForm = ({
   return (
     <fieldset
       data-slot="settings-teams-create-form"
-      className="m-0 flex flex-col gap-3 rounded-xl border border-border shadow-xs bg-background p-3.5"
+      className="m-0 flex flex-col gap-3 border-0 border-b border-border/50 bg-secondary/45 px-4 py-3.5"
     >
       <TeamsCreateFormFields
         name={name}
@@ -1631,30 +1620,27 @@ const TeamsGroupCard = ({
     onClick={onSelect}
     className={settingsTeamsGroupCardVariants({ selected })}
   >
-    <div className="flex w-full items-start justify-between gap-2">
+    <div className="flex w-full flex-wrap items-center justify-between gap-2">
       <div className="flex min-w-0 items-center gap-2">
-        <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-muted text-info">
-          <FolderKanban className="size-3.5" aria-hidden="true" />
-        </span>
-        <span className="truncate text-xs font-semibold text-foreground">{team.name}</span>
+        <span className="truncate text-xs font-medium text-foreground">{team.name}</span>
+        {team.tag && (
+          <span className={settingsTeamsBadgeVariants({ tone: "muted" })}>{team.tag}</span>
+        )}
       </div>
-      {team.tag && (
-        <span className={settingsTeamsBadgeVariants({ tone: "muted" })}>{team.tag}</span>
-      )}
+      <div className="flex flex-wrap items-center gap-2.5 text-[11px] text-muted-foreground">
+        <span className="inline-flex items-center gap-1 font-mono font-medium text-foreground tabular-nums">
+          <Users className="size-3 text-muted-foreground" aria-hidden="true" />
+          {labels.teamMemberCount(formatSettingsTeamsNumber(team.memberCount, formatValue))}
+        </span>
+        {team.leadName && <span>{labels.teamLeadPrefix(team.leadName)}</span>}
+        {team.monthlyQuotaLabel && (
+          <span className="font-mono tabular-nums">{team.monthlyQuotaLabel}</span>
+        )}
+      </div>
     </div>
     {team.description && (
       <p className="m-0 text-xs leading-relaxed text-muted-foreground">{team.description}</p>
     )}
-    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-muted-foreground">
-      <span className="inline-flex items-center gap-1 font-medium text-foreground">
-        <Users className="size-3 text-muted-foreground" aria-hidden="true" />
-        {labels.teamMemberCount(formatSettingsTeamsNumber(team.memberCount, formatValue))}
-      </span>
-      <div className="flex flex-wrap items-center gap-2">
-        {team.leadName && <span>{labels.teamLeadPrefix(team.leadName)}</span>}
-        {team.monthlyQuotaLabel && <span className="font-mono">{team.monthlyQuotaLabel}</span>}
-      </div>
-    </div>
   </button>
 );
 
@@ -1667,7 +1653,7 @@ const TeamsGroupsHeader = ({
   labels: SettingsTeamsScreenLabels;
   onToggleCreate: () => void;
 }) => (
-  <div className="flex flex-wrap items-start justify-between gap-3">
+  <div className="flex flex-wrap items-end justify-between gap-3">
     <div className="flex min-w-0 flex-col gap-0.5">
       <h2 id={headingId} className="m-0 text-sm font-semibold text-foreground">
         {labels.teamsSectionTitle}
@@ -1678,7 +1664,7 @@ const TeamsGroupsHeader = ({
       type="button"
       data-slot="settings-teams-create-trigger"
       onClick={onToggleCreate}
-      className={settingsTeamsSecondaryBtnClass}
+      className={`${settingsTeamsSecondaryBtnClass} h-7 px-2.5`}
     >
       <Plus className="size-3.5" aria-hidden="true" />
       {labels.createTeamAction}
@@ -1708,38 +1694,42 @@ const SettingsTeamsGroupsSection = (props: SettingsTeamsGroupsSectionProps) => {
     <section
       aria-labelledby={headingId}
       data-slot="settings-teams-groups-section"
-      className={settingsTeamsCardClass}
+      className="flex min-w-0 flex-col gap-2.5"
     >
       <TeamsGroupsHeader
         headingId={headingId}
         labels={props.labels}
         onToggleCreate={() => setCreating((prev) => !prev)}
       />
-      {creating && (
-        <TeamsCreateForm
-          labels={props.labels}
-          onCancel={() => setCreating(false)}
-          onSubmit={handleCreate}
-        />
-      )}
-      {props.teams.length === 0 ? (
-        <p className="m-0 rounded-xl border border-dashed border-border bg-muted/40 p-5 text-center text-xs text-muted-foreground">
-          {props.labels.teamsEmpty}
-        </p>
-      ) : (
-        <div className="grid grid-cols-1 gap-3 @[640px]:grid-cols-2">
-          {props.teams.map((team) => (
-            <TeamsGroupCard
-              key={team.id}
-              team={team}
-              selected={team.id === props.selectedTeamId}
-              labels={props.labels}
-              formatValue={props.formatValue}
-              onSelect={() => props.onSelectTeam(team.id)}
-            />
-          ))}
-        </div>
-      )}
+      <div className={settingsTeamsCardClass}>
+        {creating && (
+          <TeamsCreateForm
+            labels={props.labels}
+            onCancel={() => setCreating(false)}
+            onSubmit={handleCreate}
+          />
+        )}
+        {props.teams.length === 0 ? (
+          <div className="p-4">
+            <p className="m-0 rounded-[10px] bg-secondary/45 px-4 py-4 text-center text-xs text-muted-foreground">
+              {props.labels.teamsEmpty}
+            </p>
+          </div>
+        ) : (
+          <div className="flex flex-col divide-y divide-border/50">
+            {props.teams.map((team) => (
+              <TeamsGroupCard
+                key={team.id}
+                team={team}
+                selected={team.id === props.selectedTeamId}
+                labels={props.labels}
+                formatValue={props.formatValue}
+                onSelect={() => props.onSelectTeam(team.id)}
+              />
+            ))}
+          </div>
+        )}
+      </div>
     </section>
   );
 };
@@ -1818,9 +1808,7 @@ const InviteDialogHeader = ({
 }) => (
   <div className="flex items-start justify-between gap-2">
     <div className="flex items-center gap-2">
-      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-info">
-        <UserPlus className="size-4" aria-hidden="true" />
-      </span>
+      <UserPlus className="size-4 shrink-0 text-foreground" aria-hidden="true" />
       <h2 id={titleId} className="m-0 text-sm font-semibold text-foreground">
         {labels.inviteDialogTitle}
       </h2>
@@ -1829,7 +1817,7 @@ const InviteDialogHeader = ({
       type="button"
       aria-label={labels.cancelAction}
       onClick={onClose}
-      className="box-border inline-flex size-7 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
+      className="box-border inline-flex size-7 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring motion-reduce:transition-none"
     >
       <X className="size-4" aria-hidden="true" />
     </button>
@@ -1937,10 +1925,10 @@ const SettingsTeamsInviteDialog = (props: SettingsTeamsInviteDialogProps) => {
         open
         aria-labelledby={titleId}
         data-slot="settings-teams-invite-dialog"
-        className="static m-0 box-border flex w-full max-w-md flex-col gap-4 rounded-2xl border border-border bg-card p-5 text-foreground shadow-lg"
+        className="static m-0 box-border flex w-full max-w-md flex-col gap-4 rounded-2xl border-0 bg-card p-5 text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]"
       >
         <InviteDialogHeader titleId={titleId} labels={props.labels} onClose={props.onClose} />
-        <p className="m-0 text-xs leading-relaxed text-muted-foreground">
+        <p className="m-0 rounded-[10px] bg-secondary/45 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
           {props.labels.inviteDialogDescription}
         </p>
         <InviteEmailField
@@ -2057,14 +2045,16 @@ const SettingsTeamsContent = ({
       tabIndex={0}
       className={settingsTeamsScrollClass}
     >
-      <SettingsTeamsHeader
-        title={state.model.title}
-        subtitle={state.model.subtitle}
-        activeTab={state.filters.activeTab}
-        labels={state.labels}
-        onTabChange={state.filters.setActiveTab}
-      />
-      <SettingsTeamsMainBody state={state} formatValue={formatValue} />
+      <div className="mx-auto flex w-full max-w-[760px] flex-col gap-6 px-6 py-8">
+        <SettingsTeamsHeader
+          title={state.model.title}
+          subtitle={state.model.subtitle}
+          activeTab={state.filters.activeTab}
+          labels={state.labels}
+          onTabChange={state.filters.setActiveTab}
+        />
+        <SettingsTeamsMainBody state={state} formatValue={formatValue} />
+      </div>
     </div>
   </div>
 );
@@ -2094,7 +2084,7 @@ const TeamsScreenRoot = <TSource,>({
       emptyState={props.emptyState}
       errorState={props.errorState}
       labels={state.labels}
-      className="flex min-h-full flex-1 flex-col"
+      className="flex min-h-0 flex-1 flex-col"
     >
       <SettingsTeamsContent state={state} formatValue={props.formatValue} />
     </DataState>

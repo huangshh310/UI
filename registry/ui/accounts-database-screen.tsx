@@ -22,6 +22,7 @@ import {
   ArrowUpRight,
   Bookmark,
   Building2,
+  Database,
   ExternalLink,
   MapPin,
   Minus,
@@ -35,12 +36,12 @@ import {
 import { type ComponentProps, useCallback, useId, useMemo, useState } from "react";
 
 export const accountsRootVariants = cva(
-  "@container relative box-border flex w-full min-w-0 flex-col bg-background text-sm text-foreground antialiased",
+  "@container relative box-border flex w-full min-w-0 flex-col overflow-hidden bg-card text-sm text-foreground antialiased",
   {
     variants: {
       inShell: {
-        true: "min-h-full bg-card",
-        false: "min-h-[680px] overflow-hidden rounded-2xl border border-border",
+        true: "h-full min-h-0 bg-card",
+        false: "min-h-[680px] rounded-2xl shadow-[0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { inShell: false },
@@ -48,19 +49,38 @@ export const accountsRootVariants = cva(
 );
 
 export const accountsScrollAreaClass =
-  "flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:p-6";
+  "flex min-h-0 flex-1 flex-col overflow-hidden bg-card outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const accountsTableScrollClass =
-  "w-full overflow-x-auto rounded-2xl border border-border bg-card outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "min-h-0 w-full flex-1 overflow-auto bg-card outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
+
+export const accountsMonogramVariants = cva(
+  "inline-flex shrink-0 items-center justify-center rounded-[6px] font-mono font-semibold leading-none",
+  {
+    variants: {
+      tone: {
+        neutral: "bg-secondary text-foreground",
+        primary: "bg-info/14 text-info",
+        success: "bg-success/14 text-success",
+        warning: "bg-warning/16 text-warning",
+        destructive: "bg-destructive/12 text-destructive",
+      },
+      size: {
+        sm: "size-7 text-[11px]",
+        md: "size-8 text-xs",
+      },
+    },
+    defaultVariants: { tone: "neutral", size: "sm" },
+  },
+);
 
 export const accountsFitFilterButtonVariants = cva(
-  "box-border cursor-pointer appearance-none rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-md border-0 px-2 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       active: {
-        true: "border-border bg-secondary shadow-xs text-foreground",
-        false:
-          "border-transparent bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
+        true: "bg-secondary/85 text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]",
+        false: "bg-transparent text-muted-foreground hover:bg-secondary/50 hover:text-foreground",
       },
     },
     defaultVariants: { active: false },
@@ -68,14 +88,14 @@ export const accountsFitFilterButtonVariants = cva(
 );
 
 export const accountsSignalBadgeVariants = cva(
-  "inline-flex max-w-full items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium",
+  "box-border inline-flex max-w-full items-center gap-1 rounded-[5px] px-1.5 py-0.5 text-[11px] font-medium leading-tight",
   {
     variants: {
       tone: {
         primary: "bg-info/12 text-info",
         success: "bg-success/12 text-success",
-        warning: "bg-warning/14 text-warning",
-        muted: "bg-muted text-muted-foreground",
+        warning: "bg-warning/15 text-warning",
+        muted: "bg-secondary text-muted-foreground",
       },
     },
     defaultVariants: { tone: "primary" },
@@ -83,13 +103,13 @@ export const accountsSignalBadgeVariants = cva(
 );
 
 export const accountsGrowthToneVariants = cva(
-  "inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 font-mono text-[11px] font-medium",
+  "inline-flex items-center gap-0.5 rounded-[5px] px-1.5 py-0.5 font-mono text-[11px] font-medium tabular-nums",
   {
     variants: {
       trend: {
-        up: "bg-success/12 text-success",
-        down: "bg-destructive/12 text-destructive",
-        flat: "bg-muted text-muted-foreground",
+        up: "bg-success/10 text-success",
+        down: "bg-destructive/10 text-destructive",
+        flat: "bg-secondary text-muted-foreground",
       },
     },
     defaultVariants: { trend: "flat" },
@@ -97,7 +117,7 @@ export const accountsGrowthToneVariants = cva(
 );
 
 export const accountsFitFillVariants = cva(
-  "h-full rounded-full transition-[width] duration-(--ui-duration-normal)",
+  "h-full rounded-full transition-[width] duration-(--ui-duration-normal) motion-reduce:transition-none",
   {
     variants: {
       tier: {
@@ -111,13 +131,13 @@ export const accountsFitFillVariants = cva(
 );
 
 export const accountsFitTierBadgeVariants = cva(
-  "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-medium",
+  "inline-flex shrink-0 items-center rounded-[5px] px-1.5 py-0.5 text-[11px] font-medium leading-tight",
   {
     variants: {
       tier: {
         high: "bg-success/12 text-success",
         medium: "bg-info/12 text-info",
-        low: "bg-warning/14 text-warning",
+        low: "bg-warning/15 text-warning",
       },
     },
     defaultVariants: { tier: "medium" },
@@ -125,12 +145,13 @@ export const accountsFitTierBadgeVariants = cva(
 );
 
 export const accountsSaveButtonVariants = cva(
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-md border-0 px-2 text-xs font-medium no-underline transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       saved: {
-        true: "border-info/25 bg-info/12 text-info hover:bg-info/18",
-        false: "border-border bg-card text-foreground hover:bg-accent",
+        true: "bg-info/12 text-info shadow-[0_0_0_0.5px_var(--ui-info)] hover:bg-info/18",
+        false:
+          "bg-card text-muted-foreground shadow-[0_0_0_0.5px_var(--ui-border)] hover:bg-secondary/60 hover:text-foreground",
       },
     },
     defaultVariants: { saved: false },
@@ -138,26 +159,29 @@ export const accountsSaveButtonVariants = cva(
 );
 
 export const accountsRowVariants = cva(
-  "border-b border-border transition-colors duration-(--ui-duration-fast) last:border-b-0",
+  "border-b border-border/50 transition-colors duration-(--ui-duration-fast) motion-reduce:transition-none",
   {
     variants: {
       selected: {
-        true: "bg-accent/70",
-        false: "hover:bg-accent/40",
+        true: "bg-secondary/45",
+        false: "bg-card hover:bg-secondary/25",
       },
     },
     defaultVariants: { selected: false },
   },
 );
 
+export const accountsSearchInputClass =
+  "box-border flex h-7 min-w-44 items-center gap-1.5 rounded-md bg-secondary/45 px-2 shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) focus-within:bg-card focus-within:ring-2 focus-within:ring-ring/25 motion-reduce:transition-none @[640px]:w-56";
+
 export const accountsSelectClass =
-  "box-border h-9 cursor-pointer rounded-xl border border-border shadow-xs bg-card px-3 text-xs font-medium text-foreground outline-none transition-colors duration-(--ui-duration-fast) focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border h-7 cursor-pointer rounded-md border-0 bg-card px-2 text-xs font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] outline-none transition-colors duration-(--ui-duration-fast) hover:bg-secondary/45 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none";
 
 export const accountsPrimaryButtonClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3 text-xs font-medium text-primary-foreground no-underline transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-md border-0 bg-primary px-2.5 text-xs font-medium text-primary-foreground no-underline transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none";
 
 export const accountsDetailPanelClass =
-  "box-border flex w-full flex-col gap-4 rounded-2xl border border-border bg-card p-4 @[980px]:w-92 @[980px]:shrink-0";
+  "box-border flex min-h-0 w-full flex-col overflow-y-auto border-t border-border/60 bg-card outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[980px]:w-88 @[980px]:shrink-0 @[980px]:border-t-0 @[980px]:border-l @[980px]:border-border/60";
 export type AccountFitTier = "high" | "medium" | "low";
 export type AccountFitFilter = "all" | AccountFitTier;
 export type AccountSortField = "fitScore" | "teamGrowth" | "teamSize" | "recent";
@@ -273,6 +297,15 @@ export interface AccountsDatabaseScreenBaseProps
 export type AccountsDatabaseScreenProps<TSource = AccountsDatabaseScreenData> =
   AccountsDatabaseScreenBaseProps & DataSourceProps<AccountsDatabaseScreenData, TSource>;
 type AccountGrowthTrend = "up" | "down" | "flat";
+type AccountMonogramTone = "neutral" | "primary" | "success" | "warning" | "destructive";
+
+const MONOGRAM_TONE_CYCLE: readonly AccountMonogramTone[] = [
+  "primary",
+  "success",
+  "warning",
+  "destructive",
+  "neutral",
+];
 
 const ACCOUNT_FIT_FILTER_ORDER: readonly AccountFitFilter[] = ["all", "high", "medium", "low"];
 
@@ -384,6 +417,14 @@ const resolveAccountMonogram = (account: AccountRecord): string => {
   return account.name.trim().slice(0, 2).toUpperCase();
 };
 
+const resolveAccountMonogramTone = (seed: string): AccountMonogramTone => {
+  let hash = 0;
+  for (let i = 0; i < seed.length; i += 1) {
+    hash = (hash * 31 + seed.charCodeAt(i)) % 997;
+  }
+  return MONOGRAM_TONE_CYCLE[Math.abs(hash) % MONOGRAM_TONE_CYCLE.length] ?? "primary";
+};
+
 const collectAccountIndustries = (
   accounts: readonly AccountRecord[],
   configured?: readonly string[],
@@ -424,10 +465,13 @@ const filterAndSortAccounts = (
     industry: string;
     fitFilter: AccountFitFilter;
     sortBy: AccountSortField;
+    savedOnly?: boolean;
+    savedIds?: ReadonlySet<string>;
   },
 ): readonly AccountRecord[] => {
   const needle = options.searchQuery.trim().toLowerCase();
   const filtered = accounts.filter((account) => {
+    if (options.savedOnly && options.savedIds && !options.savedIds.has(account.id)) return false;
     if (options.industry !== "all" && account.industry !== options.industry) return false;
     if (options.fitFilter !== "all" && resolveAccountFitTier(account) !== options.fitFilter) {
       return false;
@@ -511,6 +555,8 @@ interface AccountsDatabaseToolbarProps {
   lastSyncedLabel?: string;
   visibleCount: number;
   totalCount: number;
+  savedCount: number;
+  savedOnly: boolean;
   searchQuery: string;
   industry: string;
   industries: readonly string[];
@@ -521,33 +567,54 @@ interface AccountsDatabaseToolbarProps {
   onSearchChange: (query: string) => void;
   onIndustryChange: (industry: string) => void;
   onFitFilterChange: (tier: AccountFitFilter) => void;
+  onToggleSavedOnly: () => void;
   onSortChange: (sort: AccountSortField) => void;
 }
 
-const AccountsHeaderIntro = ({
+const AccountsHeaderBar = ({
   title,
   subtitle,
   agentStatusLabel,
   lastSyncedLabel,
+  totalCount,
+  formatValue,
 }: Pick<
   AccountsDatabaseToolbarProps,
-  "title" | "subtitle" | "agentStatusLabel" | "lastSyncedLabel"
+  "title" | "subtitle" | "agentStatusLabel" | "lastSyncedLabel" | "totalCount" | "formatValue"
 >) => (
-  <div className="flex flex-wrap items-start justify-between gap-3">
-    <div className="min-w-0">
-      {title && <h2 className="m-0 text-lg font-semibold text-foreground">{title}</h2>}
-      {subtitle && <p className="m-0 mt-0.5 text-xs text-muted-foreground">{subtitle}</p>}
+  <div
+    data-slot="accounts-header"
+    className="flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5"
+  >
+    <div className="flex min-w-0 items-center gap-1.5 text-xs">
+      <Database className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+      {subtitle && (
+        <>
+          <span className="hidden truncate text-muted-foreground @[720px]:inline">{subtitle}</span>
+          <span className="hidden text-muted-foreground/50 @[720px]:inline" aria-hidden="true">
+            /
+          </span>
+        </>
+      )}
+      {title && (
+        <h2 className="m-0 truncate text-[13px] font-semibold tracking-[-0.01em] text-foreground">
+          {title}
+        </h2>
+      )}
+      <span className="rounded bg-secondary px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground tabular-nums">
+        {formatAccountNumber(totalCount, formatValue)}
+      </span>
     </div>
     {(agentStatusLabel || lastSyncedLabel) && (
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
         {agentStatusLabel && (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-info/12 px-2.5 py-1 text-xs font-medium text-info">
-            <Sparkles className="size-3.5" aria-hidden="true" />
+          <span className="inline-flex items-center gap-1 rounded-[5px] bg-info/12 px-1.5 py-0.5 text-[11px] font-medium text-info">
+            <Sparkles className="size-3" aria-hidden="true" />
             <span>{agentStatusLabel}</span>
           </span>
         )}
         {lastSyncedLabel && (
-          <span className="text-xs text-muted-foreground">{lastSyncedLabel}</span>
+          <span className="text-[11px] text-muted-foreground tabular-nums">{lastSyncedLabel}</span>
         )}
       </div>
     )}
@@ -588,19 +655,52 @@ const AccountsSelectControl = ({
   );
 };
 
-const AccountsSearchSelectRow = (
+const AccountsFitFilterGroup = (
   p: Pick<
     AccountsDatabaseToolbarProps,
-    | "searchQuery"
-    | "industry"
-    | "industries"
-    | "sortBy"
+    | "fitFilter"
+    | "savedOnly"
+    | "savedCount"
     | "labels"
-    | "onSearchChange"
-    | "onIndustryChange"
-    | "onSortChange"
+    | "formatValue"
+    | "onFitFilterChange"
+    | "onToggleSavedOnly"
   >,
-) => {
+) => (
+  <div className="flex flex-wrap items-center gap-1">
+    <fieldset className="m-0 flex flex-wrap items-center gap-0.5 border-0 p-0">
+      <legend className="sr-only">{p.labels.fitFilterLabel}</legend>
+      {ACCOUNT_FIT_FILTER_ORDER.map((tier) => (
+        <button
+          key={tier}
+          type="button"
+          aria-pressed={p.fitFilter === tier}
+          onClick={() => p.onFitFilterChange(tier)}
+          className={accountsFitFilterButtonVariants({ active: p.fitFilter === tier })}
+        >
+          {p.labels.fitFilterLabels[tier]}
+        </button>
+      ))}
+    </fieldset>
+    <button
+      type="button"
+      aria-pressed={p.savedOnly}
+      aria-label={`${p.labels.savedAction}筛选`}
+      onClick={p.onToggleSavedOnly}
+      className={accountsFitFilterButtonVariants({ active: p.savedOnly })}
+    >
+      <Bookmark className="size-3" aria-hidden="true" />
+      <span>{p.labels.savedAction}</span>
+      {p.savedCount > 0 && (
+        <span className="rounded bg-secondary px-1 py-px font-mono text-[10px] text-muted-foreground tabular-nums">
+          {formatAccountNumber(p.savedCount, p.formatValue)}
+        </span>
+      )}
+    </button>
+  </div>
+);
+
+const AccountsToolbarControls = (p: AccountsDatabaseToolbarProps) => {
   const industryOptions = [
     { value: "all", label: p.labels.allIndustriesLabel },
     ...p.industries.map((item) => ({ value: item, label: item })),
@@ -609,10 +709,11 @@ const AccountsSearchSelectRow = (
     value: field,
     label: p.labels.sortLabels[field],
   }));
+
   return (
-    <div className="flex flex-wrap items-center gap-2.5">
-      <div className="box-border flex h-9 min-w-52 flex-1 items-center gap-2 rounded-xl border border-border shadow-xs bg-background px-3 transition-colors duration-(--ui-duration-fast) focus-within:ring-2 focus-within:ring-ring/25">
-        <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+    <div className="flex flex-wrap items-center gap-1.5">
+      <div className={accountsSearchInputClass}>
+        <Search className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
         <input
           type="search"
           value={p.searchQuery}
@@ -622,6 +723,15 @@ const AccountsSearchSelectRow = (
           className="box-border w-full min-w-0 border-0 bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground"
         />
       </div>
+      <AccountsFitFilterGroup
+        fitFilter={p.fitFilter}
+        savedOnly={p.savedOnly}
+        savedCount={p.savedCount}
+        labels={p.labels}
+        formatValue={p.formatValue}
+        onFitFilterChange={p.onFitFilterChange}
+        onToggleSavedOnly={p.onToggleSavedOnly}
+      />
       <AccountsSelectControl
         label={p.labels.industryFilterLabel}
         value={p.industry}
@@ -638,66 +748,27 @@ const AccountsSearchSelectRow = (
   );
 };
 
-const AccountsFitFilterBar = (
-  p: Pick<
-    AccountsDatabaseToolbarProps,
-    "fitFilter" | "visibleCount" | "totalCount" | "labels" | "formatValue" | "onFitFilterChange"
-  >,
-) => (
-  <div className="flex flex-wrap items-center justify-between gap-2">
-    <fieldset className="m-0 flex flex-wrap items-center gap-1 border-0 p-0">
-      <legend className="sr-only">{p.labels.fitFilterLabel}</legend>
-      {ACCOUNT_FIT_FILTER_ORDER.map((tier) => (
-        <button
-          key={tier}
-          type="button"
-          aria-pressed={p.fitFilter === tier}
-          onClick={() => p.onFitFilterChange(tier)}
-          className={accountsFitFilterButtonVariants({ active: p.fitFilter === tier })}
-        >
-          {p.labels.fitFilterLabels[tier]}
-        </button>
-      ))}
-    </fieldset>
-    <span className="font-mono text-xs text-muted-foreground">
-      {p.labels.resultCountLabel(
-        formatAccountNumber(p.visibleCount, p.formatValue),
-        formatAccountNumber(p.totalCount, p.formatValue),
-      )}
-    </span>
-  </div>
-);
-
 const AccountsDatabaseToolbar = (p: AccountsDatabaseToolbarProps) => (
-  <header className="flex flex-col gap-3">
-    <AccountsHeaderIntro
+  <header className="flex shrink-0 flex-col bg-card">
+    <AccountsHeaderBar
       title={p.title}
       subtitle={p.subtitle}
       agentStatusLabel={p.agentStatusLabel}
       lastSyncedLabel={p.lastSyncedLabel}
+      totalCount={p.totalCount}
+      formatValue={p.formatValue}
     />
     <div
       data-slot="accounts-toolbar"
-      className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-3.5"
+      className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5"
     >
-      <AccountsSearchSelectRow
-        searchQuery={p.searchQuery}
-        industry={p.industry}
-        industries={p.industries}
-        sortBy={p.sortBy}
-        labels={p.labels}
-        onSearchChange={p.onSearchChange}
-        onIndustryChange={p.onIndustryChange}
-        onSortChange={p.onSortChange}
-      />
-      <AccountsFitFilterBar
-        fitFilter={p.fitFilter}
-        visibleCount={p.visibleCount}
-        totalCount={p.totalCount}
-        labels={p.labels}
-        formatValue={p.formatValue}
-        onFitFilterChange={p.onFitFilterChange}
-      />
+      <AccountsToolbarControls {...p} />
+      <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+        {p.labels.resultCountLabel(
+          formatAccountNumber(p.visibleCount, p.formatValue),
+          formatAccountNumber(p.totalCount, p.formatValue),
+        )}
+      </span>
     </div>
   </header>
 );
@@ -726,33 +797,42 @@ const AccountCompanyCell = ({
   account: AccountRecord;
   selected: boolean;
   onSelectAccount: (account: AccountRecord) => void;
-}) => (
-  <td className="px-4 py-3.5 align-middle">
-    <button
-      type="button"
-      aria-pressed={selected}
-      aria-label={`${account.name} ${account.domain}`}
-      onClick={() => onSelectAccount(account)}
-      className="box-border flex w-full cursor-pointer appearance-none items-center gap-3 border-0 bg-transparent p-0 text-left outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
-    >
-      <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl border border-border bg-secondary font-mono text-xs font-semibold text-foreground">
-        {resolveAccountMonogram(account)}
-      </span>
-      <span className="flex min-w-0 flex-col gap-0.5">
-        <span className="truncate font-semibold text-foreground">{account.name}</span>
-        <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <span className="truncate font-mono">{account.domain}</span>
-          <span aria-hidden="true">·</span>
-          <span className="shrink-0">{account.industry}</span>
+}) => {
+  const tone = resolveAccountMonogramTone(account.name);
+  return (
+    <td className="px-4 py-2.5 align-middle">
+      <button
+        type="button"
+        aria-pressed={selected}
+        aria-label={`${account.name} ${account.domain}`}
+        onClick={() => onSelectAccount(account)}
+        className="box-border flex w-full cursor-pointer appearance-none items-center gap-2.5 rounded border-0 bg-transparent p-0 text-left outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        <span aria-hidden="true" className={accountsMonogramVariants({ tone, size: "sm" })}>
+          {resolveAccountMonogram(account)}
         </span>
-      </span>
-    </button>
-  </td>
-);
+        <span className="flex min-w-0 flex-col gap-0.5">
+          <span className="truncate text-[13px] font-medium text-foreground">{account.name}</span>
+          <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+            <span className="truncate font-mono">{account.domain}</span>
+            {account.headquarters && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="shrink-0">{account.headquarters}</span>
+              </>
+            )}
+            <span aria-hidden="true">·</span>
+            <span className="shrink-0">{account.industry}</span>
+          </span>
+        </span>
+      </button>
+    </td>
+  );
+};
 
 const AccountSignalCell = ({ account }: { account: AccountRecord }) => (
-  <td className="px-4 py-3.5 align-middle">
-    <div className="flex flex-col items-start gap-1">
+  <td className="px-4 py-2.5 align-middle">
+    <div className="flex flex-col items-start gap-0.5">
       <span
         className={accountsSignalBadgeVariants({ tone: account.latestSignal.tone ?? "primary" })}
       >
@@ -760,7 +840,9 @@ const AccountSignalCell = ({ account }: { account: AccountRecord }) => (
         <span className="truncate">{account.latestSignal.label}</span>
       </span>
       {account.latestSignal.detectedAt && (
-        <span className="text-[11px] text-muted-foreground">{account.latestSignal.detectedAt}</span>
+        <span className="text-[11px] text-muted-foreground tabular-nums">
+          {account.latestSignal.detectedAt}
+        </span>
       )}
     </div>
   </td>
@@ -781,10 +863,12 @@ const AccountGrowthCell = ({
   return (
     <td
       aria-label={`${sizeText} ${growthText}`}
-      className="px-4 py-3.5 align-middle whitespace-nowrap"
+      className="px-4 py-2.5 align-middle whitespace-nowrap"
     >
       <div className="flex items-center gap-2">
-        <span className="font-mono text-xs font-semibold text-foreground">{sizeText}</span>
+        <span className="font-mono text-xs font-medium text-foreground tabular-nums">
+          {sizeText}
+        </span>
         <span className={accountsGrowthToneVariants({ trend })}>
           <GrowthTrendIcon trend={trend} />
           <span>{growthText}</span>
@@ -808,15 +892,9 @@ const AccountFitScoreCell = ({
   const formattedScore = formatAccountNumber(score, formatValue);
   const scoreLabel = labels.fitScoreAriaLabel(account.name, formattedScore);
   return (
-    <td aria-label={scoreLabel} className="px-4 py-3.5 align-middle">
-      <div className="flex min-w-36 flex-col gap-1.5">
-        <div className="flex items-center justify-between gap-2">
-          <span className="font-mono text-xs font-semibold text-foreground">{formattedScore}</span>
-          <span className={accountsFitTierBadgeVariants({ tier })}>
-            {labels.fitTierLabels[tier]}
-          </span>
-        </div>
-        <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-muted">
+    <td aria-label={scoreLabel} className="px-4 py-2.5 align-middle">
+      <div className="flex min-w-36 items-center gap-2.5">
+        <div className="relative h-1.5 w-16 shrink-0 overflow-hidden rounded-full bg-secondary">
           <progress value={score} max={100} aria-label={scoreLabel} className="sr-only" />
           <div
             aria-hidden="true"
@@ -824,6 +902,10 @@ const AccountFitScoreCell = ({
             style={{ width: `${score}%` }}
           />
         </div>
+        <span className="font-mono text-xs font-semibold text-foreground tabular-nums">
+          {formattedScore}
+        </span>
+        <span className={accountsFitTierBadgeVariants({ tier })}>{labels.fitTierLabels[tier]}</span>
       </div>
     </td>
   );
@@ -855,14 +937,14 @@ const AccountTableRow = ({
     <AccountSignalCell account={account} />
     <AccountGrowthCell account={account} labels={labels} formatValue={formatValue} />
     <AccountFitScoreCell account={account} labels={labels} formatValue={formatValue} />
-    <td className="px-4 py-3.5 text-right align-middle whitespace-nowrap">
+    <td className="px-4 py-2.5 text-right align-middle whitespace-nowrap">
       <button
         type="button"
         aria-pressed={saved}
         onClick={() => onToggleSave(account)}
         className={accountsSaveButtonVariants({ saved })}
       >
-        <Bookmark className="size-3.5" aria-hidden="true" />
+        <Bookmark className="size-3" aria-hidden="true" />
         <span>{saved ? labels.savedAction : labels.saveAction}</span>
       </button>
     </td>
@@ -870,21 +952,21 @@ const AccountTableRow = ({
 );
 
 const AccountsTableHead = ({ labels }: { labels: AccountsDatabaseScreenLabels }) => (
-  <thead>
-    <tr className="border-b border-border bg-muted text-xs font-medium text-muted-foreground">
-      <th scope="col" className="px-4 py-3 font-medium">
+  <thead className="sticky top-0 z-10 bg-card">
+    <tr className="border-b border-border/60 bg-card text-[11px] font-medium text-muted-foreground">
+      <th scope="col" className="px-4 py-2 font-medium">
         {labels.colCompany}
       </th>
-      <th scope="col" className="px-4 py-3 font-medium">
+      <th scope="col" className="px-4 py-2 font-medium">
         {labels.colSignal}
       </th>
-      <th scope="col" className="px-4 py-3 font-medium">
+      <th scope="col" className="px-4 py-2 font-medium">
         {labels.colTeamGrowth}
       </th>
-      <th scope="col" className="px-4 py-3 font-medium">
+      <th scope="col" className="px-4 py-2 font-medium">
         {labels.colFitScore}
       </th>
-      <th scope="col" className="px-4 py-3 text-right font-medium">
+      <th scope="col" className="px-4 py-2 text-right font-medium">
         {labels.colActions}
       </th>
     </tr>
@@ -894,7 +976,7 @@ const AccountsTableHead = ({ labels }: { labels: AccountsDatabaseScreenLabels })
 const AccountsDatabaseTable = (p: AccountsDatabaseTableProps) => {
   if (p.accounts.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border bg-card p-8 text-center">
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 bg-card px-6 py-16 text-center">
         <p className="m-0 text-xs text-muted-foreground">{p.labels.noMatchesTitle}</p>
         <button
           type="button"
@@ -943,8 +1025,8 @@ const AccountWebsiteLink = ({
   if (!websiteUrl) return null;
   if (!isSafeAccountHref(websiteUrl)) {
     return (
-      <span className="inline-flex items-center gap-1 rounded-lg bg-warning/14 px-2 py-1 text-[11px] font-medium text-warning">
-        <ShieldAlert className="size-3.5" aria-hidden="true" />
+      <span className="inline-flex items-center gap-1 rounded-[5px] bg-warning/15 px-1.5 py-0.5 text-[11px] font-medium text-warning">
+        <ShieldAlert className="size-3" aria-hidden="true" />
         <span>{labels.blockedLinkNotice}</span>
       </span>
     );
@@ -969,24 +1051,25 @@ const AccountSignalsSection = ({
   signals: readonly AccountBusinessSignal[];
   labels: AccountsDatabaseScreenLabels;
 }) => (
-  <section className="flex flex-col gap-2">
-    <h3 className="m-0 text-xs font-semibold text-muted-foreground">{labels.signalsHeading}</h3>
-    <ul className="m-0 flex list-none flex-col gap-2 p-0">
+  <section className="flex flex-col gap-2 border-t border-border/50 px-4 py-3">
+    <h3 className="m-0 text-[11px] font-medium text-muted-foreground">{labels.signalsHeading}</h3>
+    <ul className="m-0 flex list-none flex-col divide-y divide-border/50 p-0">
       {signals.map((signal) => (
-        <li
-          key={signal.id}
-          className="flex flex-col gap-1 rounded-xl border border-border bg-background p-2.5"
-        >
+        <li key={signal.id} className="flex flex-col gap-1 py-2.5 first:pt-0 last:pb-0">
           <div className="flex flex-wrap items-center justify-between gap-1.5">
             <span className={accountsSignalBadgeVariants({ tone: signal.tone ?? "primary" })}>
               <Sparkles className="size-3 shrink-0" aria-hidden="true" />
               <span>{signal.label}</span>
             </span>
             {signal.detectedAt && (
-              <span className="text-[11px] text-muted-foreground">{signal.detectedAt}</span>
+              <span className="text-[11px] text-muted-foreground tabular-nums">
+                {signal.detectedAt}
+              </span>
             )}
           </div>
-          {signal.detail && <p className="m-0 text-xs text-foreground">{signal.detail}</p>}
+          {signal.detail && (
+            <p className="m-0 text-xs leading-relaxed text-foreground">{signal.detail}</p>
+          )}
           {signal.sourceUrl && isSafeAccountHref(signal.sourceUrl) && (
             <a
               href={signal.sourceUrl}
@@ -1015,8 +1098,8 @@ const AccountFitBreakdownSection = ({
 }) => {
   if (factors.length === 0) return null;
   return (
-    <section className="flex flex-col gap-2">
-      <h3 className="m-0 text-xs font-semibold text-muted-foreground">
+    <section className="flex flex-col gap-2.5 border-t border-border/50 px-4 py-3">
+      <h3 className="m-0 text-[11px] font-medium text-muted-foreground">
         {labels.fitBreakdownHeading}
       </h3>
       <div className="flex flex-col gap-2">
@@ -1027,11 +1110,11 @@ const AccountFitBreakdownSection = ({
             <div key={factor.id} className="flex flex-col gap-1">
               <div className="flex items-center justify-between text-xs">
                 <span className="text-foreground">{factor.label}</span>
-                <span className="font-mono font-medium text-muted-foreground">
+                <span className="font-mono font-medium text-muted-foreground tabular-nums">
                   {formatAccountNumber(val, formatValue)}
                 </span>
               </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-secondary">
                 <div className={accountsFitFillVariants({ tier })} style={{ width: `${val}%` }} />
               </div>
             </div>
@@ -1061,31 +1144,37 @@ const AccountDetailHeader = ({
   account: AccountRecord;
   labels: AccountsDatabaseScreenLabels;
   onClose: () => void;
-}) => (
-  <div className="flex items-start justify-between gap-2 border-b border-border pb-3">
-    <div className="flex min-w-0 items-center gap-2.5">
-      <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-border bg-secondary font-mono text-sm font-semibold text-foreground">
-        {resolveAccountMonogram(account)}
-      </span>
-      <div className="min-w-0">
-        <span className="text-[11px] font-medium text-muted-foreground">
-          {labels.detailPanelLabel}
+}) => {
+  const tone = resolveAccountMonogramTone(account.name);
+  return (
+    <div className="flex items-start justify-between gap-2 px-4 py-3">
+      <div className="flex min-w-0 items-center gap-2.5">
+        <span aria-hidden="true" className={accountsMonogramVariants({ tone, size: "md" })}>
+          {resolveAccountMonogram(account)}
         </span>
-        <h2 id={headingId} className="m-0 truncate text-base font-semibold text-foreground">
-          {account.name}
-        </h2>
+        <div className="min-w-0">
+          <span className="block text-[11px] font-medium text-muted-foreground">
+            {labels.detailPanelLabel}
+          </span>
+          <h2 id={headingId} className="m-0 truncate text-sm font-semibold text-foreground">
+            {account.name}
+          </h2>
+          <span className="block truncate font-mono text-[11px] text-muted-foreground">
+            {account.domain}
+          </span>
+        </div>
       </div>
+      <button
+        type="button"
+        aria-label={labels.closeDetailLabel}
+        onClick={onClose}
+        className="box-border inline-flex size-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none"
+      >
+        <X className="size-3.5" aria-hidden="true" />
+      </button>
     </div>
-    <button
-      type="button"
-      aria-label={labels.closeDetailLabel}
-      onClick={onClose}
-      className={accountsSaveButtonVariants({ saved: false })}
-    >
-      <X className="size-3.5" aria-hidden="true" />
-    </button>
-  </div>
-);
+  );
+};
 
 const AccountDetailMeta = ({
   account,
@@ -1102,20 +1191,22 @@ const AccountDetailMeta = ({
       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
         <span className={accountsFitTierBadgeVariants({ tier })}>
           {labels.fitTierLabels[tier]} ·{" "}
-          {formatAccountNumber(clampAccountScore(account.fitScore), formatValue)}
+          <span className="font-mono tabular-nums">
+            {formatAccountNumber(clampAccountScore(account.fitScore), formatValue)}
+          </span>
         </span>
         <span className="inline-flex items-center gap-1">
-          <Building2 className="size-3.5" aria-hidden="true" />
+          <Building2 className="size-3" aria-hidden="true" />
           <span>{account.industry}</span>
         </span>
         {account.stage && (
-          <span className="rounded-md bg-secondary px-1.5 py-0.5 text-[11px] text-foreground">
+          <span className="rounded-[5px] bg-secondary px-1.5 py-0.5 text-[11px] text-foreground">
             {account.stage}
           </span>
         )}
         {account.headquarters && (
           <span className="inline-flex items-center gap-1">
-            <MapPin className="size-3.5" aria-hidden="true" />
+            <MapPin className="size-3" aria-hidden="true" />
             <span>{account.headquarters}</span>
           </span>
         )}
@@ -1137,14 +1228,14 @@ const AccountDetailActions = ({
   AccountsDetailPanelProps,
   "account" | "saved" | "labels" | "onToggleSave" | "onFollowUp"
 >) => (
-  <div className="flex flex-wrap items-center gap-2">
+  <div className="flex flex-wrap items-center gap-1.5">
     <button
       type="button"
       aria-pressed={saved}
       onClick={() => onToggleSave(account)}
       className={accountsSaveButtonVariants({ saved })}
     >
-      <Bookmark className="size-3.5" aria-hidden="true" />
+      <Bookmark className="size-3" aria-hidden="true" />
       <span>{saved ? labels.savedAction : labels.saveAction}</span>
     </button>
     {onFollowUp && (
@@ -1153,13 +1244,32 @@ const AccountDetailActions = ({
         onClick={() => onFollowUp(account)}
         className={accountsPrimaryButtonClass}
       >
-        <Send className="size-3.5" aria-hidden="true" />
+        <Send className="size-3" aria-hidden="true" />
         <span>{labels.followUpAction}</span>
       </button>
     )}
     <AccountWebsiteLink websiteUrl={account.websiteUrl} labels={labels} />
   </div>
 );
+
+const AccountContactSection = ({
+  keyContact,
+  heading,
+}: {
+  keyContact?: string;
+  heading: string;
+}) => {
+  if (!keyContact) return null;
+  return (
+    <section className="flex flex-col gap-1.5 border-t border-border/50 px-4 py-3">
+      <h3 className="m-0 text-[11px] font-medium text-muted-foreground">{heading}</h3>
+      <div className="flex items-center gap-2 text-xs">
+        <UserRound className="size-3.5 shrink-0 text-info" aria-hidden="true" />
+        <span className="truncate font-medium text-foreground">{keyContact}</span>
+      </div>
+    </section>
+  );
+};
 
 const AccountsDetailPanel = ({
   account,
@@ -1176,6 +1286,8 @@ const AccountsDetailPanel = ({
 
   return (
     <aside
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+      tabIndex={0}
       data-slot="accounts-detail-panel"
       aria-labelledby={headingId}
       className={accountsDetailPanelClass}
@@ -1186,23 +1298,17 @@ const AccountsDetailPanel = ({
         labels={labels}
         onClose={onClose}
       />
-      <AccountDetailMeta account={account} labels={labels} formatValue={formatValue} />
-      <AccountDetailActions
-        account={account}
-        saved={saved}
-        labels={labels}
-        onToggleSave={onToggleSave}
-        onFollowUp={onFollowUp}
-      />
-      {account.keyContact && (
-        <div className="flex items-center gap-2 rounded-xl border border-border bg-background px-3 py-2 text-xs">
-          <UserRound className="size-4 shrink-0 text-info" aria-hidden="true" />
-          <div className="min-w-0">
-            <div className="text-[11px] text-muted-foreground">{labels.contactHeading}</div>
-            <div className="truncate font-medium text-foreground">{account.keyContact}</div>
-          </div>
-        </div>
-      )}
+      <div className="flex flex-col gap-3 border-t border-border/50 px-4 py-3">
+        <AccountDetailMeta account={account} labels={labels} formatValue={formatValue} />
+        <AccountDetailActions
+          account={account}
+          saved={saved}
+          labels={labels}
+          onToggleSave={onToggleSave}
+          onFollowUp={onFollowUp}
+        />
+      </div>
+      <AccountContactSection keyContact={account.keyContact} heading={labels.contactHeading} />
       <AccountFitBreakdownSection
         factors={account.fitFactors ?? []}
         labels={labels}
@@ -1252,10 +1358,12 @@ const useAccountsFilters = <TSource,>(props: AccountsDatabaseScreenProps<TSource
     props.defaultSortBy ?? "fitScore",
     props.onSortChange,
   );
+  const [savedOnly, setSavedOnly] = useState(false);
   const onResetFilters = () => {
     setSearchQuery("");
     setIndustry("all");
     setFitFilter("all");
+    setSavedOnly(false);
   };
   return {
     searchQuery,
@@ -1266,6 +1374,8 @@ const useAccountsFilters = <TSource,>(props: AccountsDatabaseScreenProps<TSource
     setFitFilter,
     sortBy,
     setSortBy,
+    savedOnly,
+    setSavedOnly,
     onResetFilters,
   };
 };
@@ -1313,8 +1423,16 @@ const useAccountsDatabaseState = <TSource,>(props: AccountsDatabaseScreenProps<T
     [accounts, model.industries],
   );
   const filteredAccounts = useMemo(
-    () => filterAndSortAccounts(accounts, filters),
-    [accounts, filters],
+    () =>
+      filterAndSortAccounts(accounts, {
+        searchQuery: filters.searchQuery,
+        industry: filters.industry,
+        fitFilter: filters.fitFilter,
+        sortBy: filters.sortBy,
+        savedOnly: filters.savedOnly,
+        savedIds: selection.savedSet,
+      }),
+    [accounts, filters, selection.savedSet],
   );
   return {
     model,
@@ -1337,8 +1455,8 @@ const AccountsMainSplit = ({
   formatValue?: (value: number) => string;
   onFollowUpAccount?: (account: AccountRecord) => void;
 }) => (
-  <div className="flex min-w-0 flex-1 flex-col gap-4 @[980px]:flex-row @[980px]:items-start">
-    <div className="min-w-0 flex-1">
+  <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden @[980px]:flex-row">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-card">
       <AccountsDatabaseTable
         accounts={s.filteredAccounts}
         selectedAccountId={s.selectedAccount?.id ?? null}
@@ -1373,11 +1491,7 @@ const AccountsDatabaseBody = ({
   formatValue?: (value: number) => string;
   onFollowUpAccount?: (account: AccountRecord) => void;
 }) => (
-  <div
-    // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-    tabIndex={0}
-    className={accountsScrollAreaClass}
-  >
+  <div className={accountsScrollAreaClass}>
     <AccountsDatabaseToolbar
       title={s.model.title}
       subtitle={s.model.subtitle}
@@ -1385,6 +1499,8 @@ const AccountsDatabaseBody = ({
       lastSyncedLabel={s.model.lastSyncedLabel}
       visibleCount={s.filteredAccounts.length}
       totalCount={s.accounts.length}
+      savedCount={s.savedSet.size}
+      savedOnly={s.filters.savedOnly}
       searchQuery={s.filters.searchQuery}
       industry={s.filters.industry}
       industries={s.industries}
@@ -1395,6 +1511,7 @@ const AccountsDatabaseBody = ({
       onSearchChange={s.filters.setSearchQuery}
       onIndustryChange={s.filters.setIndustry}
       onFitFilterChange={s.filters.setFitFilter}
+      onToggleSavedOnly={() => s.filters.setSavedOnly((prev) => !prev)}
       onSortChange={s.filters.setSortBy}
     />
     <AccountsMainSplit state={s} formatValue={formatValue} onFollowUpAccount={onFollowUpAccount} />
@@ -1420,7 +1537,7 @@ export const AccountsDatabaseScreen = <TSource = AccountsDatabaseScreenData,>(
         emptyState={props.emptyState}
         errorState={props.errorState}
         labels={state.labels}
-        className="flex min-h-full flex-1 flex-col"
+        className="flex min-h-0 flex-1 flex-col"
       >
         <AccountsDatabaseBody
           state={state}
@@ -1431,7 +1548,7 @@ export const AccountsDatabaseScreen = <TSource = AccountsDatabaseScreenData,>(
     </div>
   );
   return props.shell ? (
-    <AppShell frame={props.shell} data={props.shellData}>
+    <AppShell frame={props.shell} data={props.shellData} showWorkspace={false} header={false}>
       {content}
     </AppShell>
   ) : (

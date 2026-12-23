@@ -1,6 +1,6 @@
 "use client";
 
-import { AgentExecutionsScreen, type AgentExecutionsScreenData } from "@matt-ui/ui";
+import { AgentExecutionsScreen, type AgentExecutionsScreenData } from "@matt-ui/screens";
 import { RAW_PIPELINE_RUN_FEED, type RawPipelineRunFeed } from "./data";
 
 const adaptPipelineRunFeed = (raw: RawPipelineRunFeed): AgentExecutionsScreenData => ({

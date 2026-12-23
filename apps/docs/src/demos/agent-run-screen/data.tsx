@@ -1,9 +1,15 @@
 /**
  * AgentRunScreen 展示站示例共用数据。
  */
-import type { AgentRunData } from "@matt-ui/ui";
+import type { AgentRunData } from "@matt-ui/screens";
+import { APP_SHELL_SAMPLE_DATA } from "../app-shell-inset/data";
 
-export { APP_SHELL_SAMPLE_DATA } from "../app-shell-inset/data";
+export { APP_SHELL_SAMPLE_DATA };
+
+export const AGENT_RUN_SHELL_DATA = {
+  ...APP_SHELL_SAMPLE_DATA,
+  workspaceTabs: [{ id: "tab-approval", title: "待处理审批 (1)" }],
+};
 
 export const AGENT_RUN_SAMPLE_DATA: AgentRunData = {
   runId: "run_48b7c1",

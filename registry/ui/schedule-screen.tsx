@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
 import {
   Calendar,
+  CalendarDays,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -27,20 +28,21 @@ import {
   ExternalLink,
   MapPin,
   Plus,
+  Search,
   ShieldAlert,
-  Users,
+  SlidersHorizontal,
   Video,
   X,
 } from "lucide-react";
 import { type ComponentProps, useCallback, useId, useMemo, useState } from "react";
 
 export const scheduleRootVariants = cva(
-  "@container relative box-border flex w-full min-w-0 flex-col bg-background text-sm text-foreground antialiased",
+  "@container relative box-border flex w-full min-w-0 flex-col overflow-hidden bg-card text-sm text-foreground antialiased",
   {
     variants: {
       inShell: {
-        true: "min-h-full bg-card",
-        false: "min-h-[680px] overflow-hidden rounded-2xl border border-border",
+        true: "h-full min-h-0 bg-card",
+        false: "h-[720px] min-h-[580px] rounded-xl bg-card shadow-[0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { inShell: false },
@@ -48,18 +50,18 @@ export const scheduleRootVariants = cva(
 );
 
 export const scheduleScrollAreaClass =
-  "flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:p-6";
+  "flex min-h-0 flex-1 flex-col overflow-y-auto bg-card outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const scheduleUpcomingStripClass =
-  "flex gap-3 overflow-x-auto pb-1 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "flex gap-2.5 overflow-x-auto px-0.5 py-0.5 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const scheduleUpcomingCardVariants = cva(
-  "box-border flex w-72 shrink-0 flex-col justify-between gap-3 rounded-2xl border bg-card p-3.5 transition-colors duration-(--ui-duration-fast)",
+  "box-border flex w-72 shrink-0 flex-col justify-between gap-2.5 rounded-xl border-0 bg-card p-3 shadow-[0_0_0_0.5px_var(--ui-border)] transition-all duration-(--ui-duration-fast) motion-reduce:transition-none",
   {
     variants: {
       selected: {
-        true: "border-ring/50 ring-2 ring-ring/25",
-        false: "border-border hover:shadow-xs",
+        true: "bg-signal/[0.03] ring-1 ring-signal",
+        false: "hover:bg-secondary/25 hover:shadow-[0_0_0_0.5px_var(--ui-border-strong)]",
       },
     },
     defaultVariants: { selected: false },
@@ -67,13 +69,12 @@ export const scheduleUpcomingCardVariants = cva(
 );
 
 export const scheduleViewButtonVariants = cva(
-  "box-border cursor-pointer appearance-none rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border inline-flex h-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 px-2.5 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       active: {
-        true: "border-border bg-secondary shadow-xs text-foreground",
-        false:
-          "border-transparent bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
+        true: "bg-card text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]",
+        false: "bg-transparent text-muted-foreground hover:text-foreground",
       },
     },
     defaultVariants: { active: false },
@@ -81,17 +82,17 @@ export const scheduleViewButtonVariants = cva(
 );
 
 export const scheduleMeetingChipVariants = cva(
-  "box-border flex w-full cursor-pointer appearance-none flex-col items-start gap-0.5 rounded-lg border px-2 py-1.5 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
+  "box-border flex w-full cursor-pointer appearance-none flex-col items-start gap-0.5 rounded-md border-0 border-l-[2.5px] px-2 py-1.5 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       tone: {
-        primary: "border-ring/50/25 bg-info/12 text-foreground hover:bg-info/12",
-        success: "border-success/25 bg-success/12 text-foreground hover:bg-success/20",
-        warning: "border-warning/30 bg-warning/14 text-foreground hover:bg-warning/20",
-        muted: "border-border bg-muted text-foreground hover:bg-accent",
+        primary: "border-l-signal bg-info/10 text-foreground hover:bg-info/16",
+        success: "border-l-success bg-success/10 text-foreground hover:bg-success/16",
+        warning: "border-l-warning bg-warning/12 text-foreground hover:bg-warning/18",
+        muted: "border-l-muted-foreground bg-secondary/75 text-foreground hover:bg-secondary",
       },
       selected: {
-        true: "ring-2 ring-ring",
+        true: "ring-1 ring-signal",
         false: "",
       },
     },
@@ -99,10 +100,10 @@ export const scheduleMeetingChipVariants = cva(
   },
 );
 
-export const scheduleMeetingToneBarVariants = cva("h-full w-1 shrink-0 rounded-full", {
+export const scheduleMeetingToneBarVariants = cva("w-[2.5px] shrink-0 self-stretch rounded-full", {
   variants: {
     tone: {
-      primary: "bg-primary",
+      primary: "bg-signal",
       success: "bg-success",
       warning: "bg-warning",
       muted: "bg-muted-foreground",
@@ -111,14 +112,44 @@ export const scheduleMeetingToneBarVariants = cva("h-full w-1 shrink-0 rounded-f
   defaultVariants: { tone: "primary" },
 });
 
+export const scheduleCountdownBadgeVariants = cva(
+  "inline-flex shrink-0 items-center gap-1 rounded-[5px] px-1.5 py-0.5 text-[11px] font-medium leading-tight",
+  {
+    variants: {
+      tone: {
+        primary: "bg-info/12 text-info",
+        success: "bg-success/12 text-success",
+        warning: "bg-warning/14 text-warning",
+        muted: "bg-secondary text-muted-foreground",
+      },
+    },
+    defaultVariants: { tone: "warning" },
+  },
+);
+
+export const scheduleAvatarToneVariants = cva(
+  "inline-flex shrink-0 items-center justify-center rounded-full font-semibold ring-1 ring-card",
+  {
+    variants: {
+      tone: {
+        primary: "bg-info/14 text-info",
+        success: "bg-success/14 text-success",
+        warning: "bg-warning/16 text-warning",
+        muted: "bg-secondary text-foreground",
+      },
+    },
+    defaultVariants: { tone: "muted" },
+  },
+);
+
 export const scheduleAttendeeStatusVariants = cva(
-  "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-medium",
+  "inline-flex shrink-0 items-center rounded-[5px] px-1.5 py-0.5 text-[11px] font-medium leading-tight",
   {
     variants: {
       status: {
         accepted: "bg-success/12 text-success",
         pending: "bg-warning/14 text-warning",
-        tentative: "bg-secondary text-foreground",
+        tentative: "bg-secondary text-muted-foreground",
         declined: "bg-destructive/12 text-destructive",
       },
     },
@@ -127,13 +158,19 @@ export const scheduleAttendeeStatusVariants = cva(
 );
 
 export const schedulePrimaryButtonClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3 text-xs font-medium text-primary-foreground no-underline transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-md border-0 bg-primary px-2.5 text-xs font-medium text-primary-foreground no-underline transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 
 export const scheduleOutlineButtonClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-foreground no-underline transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-md border-0 bg-card px-2 text-xs font-medium text-foreground no-underline shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/70 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
+
+export const scheduleJoinChipClass =
+  "box-border inline-flex h-6.5 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-md border-0 bg-card px-2 text-[11px] font-medium text-foreground no-underline shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/70 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
+
+export const scheduleToolbarSelectClass =
+  "box-border h-7 cursor-pointer rounded-md border-0 bg-card px-2 text-xs text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] outline-none hover:bg-secondary/50 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
 
 export const scheduleDetailDrawerClass =
-  "box-border flex w-full flex-col gap-4 rounded-2xl border border-border bg-card p-4 @[720px]:w-88 @[720px]:shrink-0";
+  "box-border flex w-full flex-col gap-4 overflow-y-auto border-t border-border/60 bg-card p-4 @[760px]:w-84 @[760px]:shrink-0 @[760px]:border-t-0 @[760px]:border-l";
 export type ScheduleViewMode = "day" | "week" | "month" | "year";
 export type ScheduleNavDirection = "prev" | "next" | "today";
 export type ScheduleAttendeeStatus = "accepted" | "pending" | "tentative" | "declined";
@@ -186,8 +223,14 @@ export interface ScheduleScreenData {
 }
 
 export interface ScheduleScreenLabels extends DataStateLabels {
+  defaultTitle?: string;
   upcomingHeading: string;
   upcomingEmpty: string;
+  searchPlaceholder?: string;
+  searchAriaLabel?: string;
+  clearSearchLabel?: string;
+  filterAriaLabel?: string;
+  filterAllLabel?: string;
   viewSelectorLabel: string;
   viewLabels: Record<ScheduleViewMode, string>;
   periodNavigationLabel: string;
@@ -268,14 +311,20 @@ const SCHEDULE_VIEW_ORDER: readonly ScheduleViewMode[] = ["day", "week", "month"
 
 const DEFAULT_SCHEDULE_LABELS: ScheduleScreenLabels = {
   ...DEFAULT_DATA_STATE_LABELS,
+  defaultTitle: "日程安排",
   upcomingHeading: "即将开始",
   upcomingEmpty: "当前暂无即将开始的会议",
+  searchPlaceholder: "搜索会议、地点或参会人...",
+  searchAriaLabel: "搜索日程",
+  clearSearchLabel: "清空搜索",
+  filterAriaLabel: "按分类筛选日程",
+  filterAllLabel: "全部分类",
   viewSelectorLabel: "日程视图模式",
   viewLabels: { day: "日", week: "周", month: "月", year: "年" },
   periodNavigationLabel: "日程翻页导航",
   prevPeriodLabel: "上一周期",
   nextPeriodLabel: "下一周期",
-  todayAction: "回到当前",
+  todayAction: "今天",
   createMeetingAction: "新建会议",
   joinMeetingAction: "一键入会",
   blockedLinkNotice: "入会链接协议受限",
@@ -515,6 +564,13 @@ const stripScheduleScreenProps = (
   } = props;
   return domProps;
 };
+const SCHEDULE_AVATAR_TONES: readonly ScheduleMeetingTone[] = [
+  "primary",
+  "success",
+  "warning",
+  "muted",
+];
+
 interface ScheduleUpcomingHeaderProps {
   title?: string;
   subtitle?: string;
@@ -539,23 +595,25 @@ const AttendeeAvatarStrip = ({
 }) => {
   if (attendees.length === 0) return null;
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex min-w-0 items-center gap-1.5">
       <div className="flex -space-x-1.5">
-        {attendees.slice(0, 3).map((person) => (
+        {attendees.slice(0, 3).map((person, index) => (
           <span
             key={person.id}
             title={person.name}
-            className="inline-flex size-6 items-center justify-center rounded-full border border-card bg-secondary text-[10px] font-medium text-foreground"
+            className={cn(
+              scheduleAvatarToneVariants({
+                tone: SCHEDULE_AVATAR_TONES[index % SCHEDULE_AVATAR_TONES.length],
+              }),
+              "size-5.5 text-[10px]",
+            )}
           >
             {resolveScheduleInitials(person.name, person.initials)}
           </span>
         ))}
       </div>
-      <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-        <Users className="size-3" aria-hidden="true" />
-        <span>
-          {labels.attendeeCountLabel(formatScheduleNumber(attendees.length, formatValue))}
-        </span>
+      <span className="truncate text-[11px] text-muted-foreground tabular-nums">
+        {labels.attendeeCountLabel(formatScheduleNumber(attendees.length, formatValue))}
       </span>
     </div>
   );
@@ -564,19 +622,22 @@ const AttendeeAvatarStrip = ({
 const ScheduleJoinControl = ({
   meeting,
   labels,
+  compact = false,
   onJoinMeeting,
 }: {
   meeting: ScheduleMeeting;
   labels: ScheduleScreenLabels;
+  compact?: boolean;
   onJoinMeeting?: (meeting: ScheduleMeeting) => void;
 }) => {
   const hasUrl = Boolean(meeting.joinUrl);
   const safeUrl = isSafeScheduleHref(meeting.joinUrl);
+  const buttonClass = compact ? scheduleJoinChipClass : schedulePrimaryButtonClass;
 
   if (hasUrl && !safeUrl && !onJoinMeeting) {
     return (
-      <span className="inline-flex items-center gap-1 rounded-lg bg-warning/14 px-2 py-1 text-[11px] font-medium text-warning">
-        <ShieldAlert className="size-3.5" aria-hidden="true" />
+      <span className="inline-flex items-center gap-1 rounded-[5px] bg-warning/14 px-1.5 py-0.5 text-[11px] font-medium text-warning">
+        <ShieldAlert className="size-3" aria-hidden="true" />
         <span>{labels.blockedLinkNotice}</span>
       </span>
     );
@@ -588,73 +649,73 @@ const ScheduleJoinControl = ({
         target="_blank"
         rel="noopener noreferrer"
         onClick={() => onJoinMeeting?.(meeting)}
-        className={schedulePrimaryButtonClass}
+        className={buttonClass}
       >
-        <Video className="size-3.5" aria-hidden="true" />
+        <Video className="size-3" aria-hidden="true" />
         <span>{labels.joinMeetingAction}</span>
-        <ExternalLink className="size-3" aria-hidden="true" />
+        <ExternalLink className="size-2.5" aria-hidden="true" />
       </a>
     );
   }
   if (!onJoinMeeting) return null;
   return (
-    <button
-      type="button"
-      onClick={() => onJoinMeeting(meeting)}
-      className={schedulePrimaryButtonClass}
-    >
-      <Video className="size-3.5" aria-hidden="true" />
+    <button type="button" onClick={() => onJoinMeeting(meeting)} className={buttonClass}>
+      <Video className="size-3" aria-hidden="true" />
       <span>{labels.joinMeetingAction}</span>
     </button>
   );
 };
 
-const UpcomingMeetingCard = ({
-  meeting,
-  selected,
-  labels,
-  formatValue,
-  onSelectMeeting,
-  onJoinMeeting,
-}: {
+interface UpcomingMeetingCardProps {
   meeting: ScheduleMeeting;
   selected: boolean;
   labels: ScheduleScreenLabels;
   formatValue?: (value: number) => string;
   onSelectMeeting: (meeting: ScheduleMeeting) => void;
   onJoinMeeting?: (meeting: ScheduleMeeting) => void;
-}) => (
+}
+
+const UpcomingMeetingCard = (p: UpcomingMeetingCardProps) => (
   <article
     data-slot="schedule-upcoming-card"
-    className={scheduleUpcomingCardVariants({ selected })}
+    className={scheduleUpcomingCardVariants({ selected: p.selected })}
   >
     <button
       type="button"
-      aria-pressed={selected}
-      onClick={() => onSelectMeeting(meeting)}
+      aria-pressed={p.selected}
+      onClick={() => p.onSelectMeeting(p.meeting)}
       className="box-border flex w-full cursor-pointer appearance-none flex-col items-start gap-1.5 border-0 bg-transparent p-0 text-left outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <div className="flex w-full items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1 rounded-full bg-warning/14 px-2 py-0.5 text-[11px] font-medium text-warning">
+        <span className={scheduleCountdownBadgeVariants({ tone: p.meeting.tone ?? "warning" })}>
           <Clock className="size-3" aria-hidden="true" />
-          <span>{formatScheduleCountdown(meeting, labels, formatValue)}</span>
+          <span>{formatScheduleCountdown(p.meeting, p.labels, p.formatValue)}</span>
         </span>
-        <span className="font-mono text-[11px] text-muted-foreground">
-          {meeting.startTime} - {meeting.endTime}
+        <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+          {p.meeting.startTime} - {p.meeting.endTime}
         </span>
       </div>
-      <h3 className="m-0 line-clamp-1 text-sm font-semibold text-foreground">{meeting.title}</h3>
-      {meeting.location && (
-        <span className="line-clamp-1 text-xs text-muted-foreground">{meeting.location}</span>
+      <h3 className="m-0 line-clamp-1 text-[13px] font-semibold leading-snug text-foreground">
+        {p.meeting.title}
+      </h3>
+      {p.meeting.location && (
+        <span className="line-clamp-1 text-[11.5px] text-muted-foreground">
+          {p.meeting.location}
+        </span>
       )}
     </button>
-    <div className="flex items-center justify-between gap-2 border-t border-border pt-2.5">
+    <div className="flex items-center justify-between gap-2 border-t border-border/50 pt-2">
       <AttendeeAvatarStrip
-        attendees={meeting.attendees ?? []}
-        labels={labels}
-        formatValue={formatValue}
+        attendees={p.meeting.attendees ?? []}
+        labels={p.labels}
+        formatValue={p.formatValue}
       />
-      <ScheduleJoinControl meeting={meeting} labels={labels} onJoinMeeting={onJoinMeeting} />
+      <ScheduleJoinControl
+        meeting={p.meeting}
+        labels={p.labels}
+        compact
+        onJoinMeeting={p.onJoinMeeting}
+      />
     </div>
   </article>
 );
@@ -666,20 +727,30 @@ const ScheduleTopBar = ({
   createLabel,
   onCreateMeeting,
 }: {
-  title?: string;
+  title: string;
   subtitle?: string;
   timezoneLabel?: string;
   createLabel: string;
   onCreateMeeting?: () => void;
 }) => (
-  <div className="flex flex-wrap items-start justify-between gap-3">
-    <div className="min-w-0">
-      {title && <h2 className="m-0 text-lg font-semibold text-foreground">{title}</h2>}
-      {subtitle && <p className="m-0 mt-0.5 text-xs text-muted-foreground">{subtitle}</p>}
+  <div
+    data-slot="schedule-top-bar"
+    className="flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5"
+  >
+    <div className="flex min-w-0 items-center gap-2">
+      <CalendarDays className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <h2 className="m-0 shrink-0 text-[13px] font-semibold tracking-[-0.01em] text-foreground">
+        {title}
+      </h2>
+      {subtitle && (
+        <p className="m-0 hidden truncate text-xs text-muted-foreground @[680px]:block">
+          {subtitle}
+        </p>
+      )}
     </div>
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex shrink-0 items-center gap-2">
       {timezoneLabel && (
-        <span className="inline-flex items-center rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium text-muted-foreground">
+        <span className="hidden items-center rounded-[5px] bg-secondary/75 px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-muted-foreground @[560px]:inline-flex">
           {timezoneLabel}
         </span>
       )}
@@ -697,20 +768,29 @@ const ScheduleTopBar = ({
 );
 
 const ScheduleUpcomingHeader = (p: ScheduleUpcomingHeaderProps) => (
-  <header className="flex flex-col gap-3">
+  <header className="flex shrink-0 flex-col bg-card">
     <ScheduleTopBar
-      title={p.title}
+      title={p.title ?? p.labels.defaultTitle ?? "日程安排"}
       subtitle={p.subtitle}
       timezoneLabel={p.timezoneLabel}
       createLabel={p.labels.createMeetingAction}
       onCreateMeeting={p.onCreateMeeting}
     />
-    <section className="flex flex-col gap-2">
-      <h2 className="m-0 text-xs font-semibold text-muted-foreground">
-        {p.labels.upcomingHeading}
-      </h2>
+    <section className="flex flex-col gap-2 border-b border-border/60 bg-card px-4 py-3">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="m-0 text-[11px] font-semibold text-muted-foreground">
+          {p.labels.upcomingHeading}
+        </h3>
+        {p.upcomingMeetings.length > 0 && (
+          <span className="rounded-[5px] bg-secondary px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-muted-foreground tabular-nums">
+            {p.labels.meetingCountLabel(
+              formatScheduleNumber(p.upcomingMeetings.length, p.formatValue),
+            )}
+          </span>
+        )}
+      </div>
       {p.upcomingMeetings.length === 0 ? (
-        <p className="m-0 rounded-xl border border-dashed border-border bg-muted px-3 py-2.5 text-xs text-muted-foreground">
+        <p className="m-0 rounded-xl border border-dashed border-border/70 bg-secondary/30 px-3 py-2 text-xs text-muted-foreground">
           {p.labels.upcomingEmpty}
         </p>
       ) : (
@@ -738,10 +818,72 @@ const ScheduleUpcomingHeader = (p: ScheduleUpcomingHeaderProps) => (
 interface ScheduleCalendarToolbarProps {
   periodHeading: string;
   view: ScheduleViewMode;
+  searchQuery: string;
+  categoryFilter: string;
+  categories: readonly string[];
   labels: ScheduleScreenLabels;
+  onSearchChange: (query: string) => void;
+  onCategoryFilterChange: (category: string) => void;
   onSelectView: (view: ScheduleViewMode) => void;
   onNavigate: (direction: ScheduleNavDirection) => void;
 }
+
+const ScheduleSearchInput = ({
+  query,
+  labels,
+  onChange,
+}: {
+  query: string;
+  labels: ScheduleScreenLabels;
+  onChange: (value: string) => void;
+}) => (
+  <div className="box-border flex h-7 min-w-36 flex-1 items-center gap-1.5 rounded-md bg-card px-2 shadow-[0_0_0_0.5px_var(--ui-border)] transition-shadow duration-(--ui-duration-fast) focus-within:shadow-[0_0_0_1px_var(--ui-ring)] @[760px]:w-48 @[760px]:flex-initial">
+    <Search className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+    <input
+      type="search"
+      value={query}
+      onChange={(event) => onChange(event.target.value)}
+      placeholder={labels.searchPlaceholder ?? "搜索会议、地点或参会人..."}
+      aria-label={labels.searchAriaLabel ?? "搜索日程"}
+      className="box-border min-w-0 flex-1 border-0 bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground"
+    />
+    {query.length > 0 && (
+      <button
+        type="button"
+        aria-label={labels.clearSearchLabel ?? "清空搜索"}
+        onClick={() => onChange("")}
+        className="box-border inline-flex size-4 shrink-0 cursor-pointer appearance-none items-center justify-center rounded border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
+      >
+        <X className="size-3" aria-hidden="true" />
+      </button>
+    )}
+  </div>
+);
+
+const ScheduleViewSwitcher = ({
+  view,
+  labels,
+  onSelectView,
+}: {
+  view: ScheduleViewMode;
+  labels: ScheduleScreenLabels;
+  onSelectView: (view: ScheduleViewMode) => void;
+}) => (
+  <fieldset className="m-0 flex items-center gap-0.5 rounded-md border-0 bg-secondary/60 p-0.5 shadow-[0_0_0_0.5px_var(--ui-border)]">
+    <legend className="sr-only">{labels.viewSelectorLabel}</legend>
+    {SCHEDULE_VIEW_ORDER.map((mode) => (
+      <button
+        key={mode}
+        type="button"
+        aria-pressed={view === mode}
+        onClick={() => onSelectView(mode)}
+        className={scheduleViewButtonVariants({ active: view === mode })}
+      >
+        {labels.viewLabels[mode]}
+      </button>
+    ))}
+  </fieldset>
+);
 
 const SchedulePeriodNav = ({
   periodHeading,
@@ -754,7 +896,7 @@ const SchedulePeriodNav = ({
 }) => {
   const navLabelId = useId();
   return (
-    <nav aria-labelledby={navLabelId} className="flex flex-wrap items-center gap-2">
+    <nav aria-labelledby={navLabelId} className="flex items-center gap-1.5">
       <span id={navLabelId} className="sr-only">
         {labels.periodNavigationLabel}
       </span>
@@ -765,14 +907,7 @@ const SchedulePeriodNav = ({
           onClick={() => onNavigate("prev")}
           className={scheduleOutlineButtonClass}
         >
-          <ChevronLeft className="size-4" aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          onClick={() => onNavigate("today")}
-          className={scheduleOutlineButtonClass}
-        >
-          {labels.todayAction}
+          <ChevronLeft className="size-3.5" aria-hidden="true" />
         </button>
         <button
           type="button"
@@ -780,41 +915,88 @@ const SchedulePeriodNav = ({
           onClick={() => onNavigate("next")}
           className={scheduleOutlineButtonClass}
         >
-          <ChevronRight className="size-4" aria-hidden="true" />
+          <ChevronRight className="size-3.5" aria-hidden="true" />
         </button>
       </div>
-      <h2 className="m-0 inline-flex items-center gap-1.5 text-sm font-semibold text-foreground">
-        <Calendar className="size-4 text-info" aria-hidden="true" />
-        <span>{periodHeading}</span>
+      <h2 className="m-0 whitespace-nowrap font-mono text-xs font-semibold text-foreground tabular-nums">
+        {periodHeading}
       </h2>
     </nav>
   );
 };
 
-const ScheduleCalendarToolbar = (p: ScheduleCalendarToolbarProps) => (
-  <div
-    data-slot="schedule-toolbar"
-    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-3.5 py-2.5"
-  >
+const ScheduleCenterControls = (p: {
+  periodHeading: string;
+  view: ScheduleViewMode;
+  labels: ScheduleScreenLabels;
+  onSelectView: (view: ScheduleViewMode) => void;
+  onNavigate: (direction: ScheduleNavDirection) => void;
+}) => (
+  <div className="flex flex-wrap items-center gap-2">
+    <button
+      type="button"
+      onClick={() => p.onNavigate("today")}
+      className={scheduleOutlineButtonClass}
+    >
+      {p.labels.todayAction}
+    </button>
+    <ScheduleViewSwitcher view={p.view} labels={p.labels} onSelectView={p.onSelectView} />
     <SchedulePeriodNav
       periodHeading={p.periodHeading}
       labels={p.labels}
       onNavigate={p.onNavigate}
     />
-    <fieldset className="m-0 flex flex-wrap items-center gap-1 rounded-xl border border-border bg-muted p-1">
-      <legend className="sr-only">{p.labels.viewSelectorLabel}</legend>
-      {SCHEDULE_VIEW_ORDER.map((mode) => (
-        <button
-          key={mode}
-          type="button"
-          aria-pressed={p.view === mode}
-          onClick={() => p.onSelectView(mode)}
-          className={scheduleViewButtonVariants({ active: p.view === mode })}
-        >
-          {p.labels.viewLabels[mode]}
-        </button>
+  </div>
+);
+
+const ScheduleCategoryFilter = ({
+  categoryFilter,
+  categories,
+  labels,
+  onChange,
+}: {
+  categoryFilter: string;
+  categories: readonly string[];
+  labels: ScheduleScreenLabels;
+  onChange: (value: string) => void;
+}) => (
+  <div className="flex shrink-0 items-center gap-1.5">
+    <SlidersHorizontal className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+    <select
+      aria-label={labels.filterAriaLabel ?? "按分类筛选日程"}
+      value={categoryFilter}
+      onChange={(event) => onChange(event.target.value)}
+      className={scheduleToolbarSelectClass}
+    >
+      <option value="">{labels.filterAllLabel ?? "全部分类"}</option>
+      {categories.map((category) => (
+        <option key={category} value={category}>
+          {category}
+        </option>
       ))}
-    </fieldset>
+    </select>
+  </div>
+);
+
+const ScheduleCalendarToolbar = (p: ScheduleCalendarToolbarProps) => (
+  <div
+    data-slot="schedule-toolbar"
+    className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-2"
+  >
+    <ScheduleSearchInput query={p.searchQuery} labels={p.labels} onChange={p.onSearchChange} />
+    <ScheduleCenterControls
+      periodHeading={p.periodHeading}
+      view={p.view}
+      labels={p.labels}
+      onSelectView={p.onSelectView}
+      onNavigate={p.onNavigate}
+    />
+    <ScheduleCategoryFilter
+      categoryFilter={p.categoryFilter}
+      categories={p.categories}
+      labels={p.labels}
+      onChange={p.onCategoryFilterChange}
+    />
   </div>
 );
 const ScheduleDayRow = ({
@@ -826,19 +1008,21 @@ const ScheduleDayRow = ({
   selected: boolean;
   onSelectMeeting: (meeting: ScheduleMeeting) => void;
 }) => (
-  <button
-    type="button"
-    aria-pressed={selected}
-    aria-label={`${meeting.title} ${meeting.startTime}-${meeting.endTime}`}
-    onClick={() => onSelectMeeting(meeting)}
-    className={scheduleMeetingChipVariants({ tone: meeting.tone ?? "primary", selected })}
-  >
-    <div className="flex w-full items-stretch gap-2.5 py-1">
-      <span className={scheduleMeetingToneBarVariants({ tone: meeting.tone ?? "primary" })} />
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="font-semibold text-foreground">{meeting.title}</span>
-          <span className="inline-flex items-center gap-1 font-mono text-xs text-muted-foreground">
+  <div className="grid grid-cols-[60px_1fr] items-stretch border-b border-border/50 bg-card">
+    <div className="flex items-start justify-end border-r border-border/50 px-2.5 py-3 font-mono text-[11px] text-muted-foreground tabular-nums">
+      {meeting.startTime}
+    </div>
+    <div className="min-w-0 p-2">
+      <button
+        type="button"
+        aria-pressed={selected}
+        aria-label={`${meeting.title} ${meeting.startTime}-${meeting.endTime}`}
+        onClick={() => onSelectMeeting(meeting)}
+        className={scheduleMeetingChipVariants({ tone: meeting.tone ?? "primary", selected })}
+      >
+        <div className="flex w-full flex-wrap items-center justify-between gap-2">
+          <span className="text-[13px] font-semibold text-foreground">{meeting.title}</span>
+          <span className="inline-flex items-center gap-1 font-mono text-[11px] text-muted-foreground tabular-nums">
             <Clock className="size-3" aria-hidden="true" />
             <span>
               {meeting.startTime} - {meeting.endTime}
@@ -846,7 +1030,7 @@ const ScheduleDayRow = ({
           </span>
         </div>
         {(meeting.location || meeting.category) && (
-          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11.5px] text-muted-foreground">
             {meeting.location && (
               <span className="inline-flex items-center gap-1">
                 <MapPin className="size-3" aria-hidden="true" />
@@ -854,15 +1038,15 @@ const ScheduleDayRow = ({
               </span>
             )}
             {meeting.category && (
-              <span className="rounded-md bg-secondary px-1.5 py-0.5 text-[11px] text-foreground">
+              <span className="rounded-[5px] bg-card/80 px-1.5 py-0.5 text-[10.5px] font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]">
                 {meeting.category}
               </span>
             )}
           </div>
         )}
-      </div>
+      </button>
     </div>
-  </button>
+  </div>
 );
 
 const ScheduleDayView = ({
@@ -879,23 +1063,38 @@ const ScheduleDayView = ({
   onSelectMeeting: (meeting: ScheduleMeeting) => void;
 }) => {
   const items = meetingsByDate.get(anchorDate) ?? [];
-  if (items.length === 0) {
-    return (
-      <div className="rounded-2xl border border-dashed border-border bg-card p-6 text-center text-xs text-muted-foreground">
-        {labels.noMeetingsInRange}
-      </div>
-    );
-  }
+  const parts = parseScheduleDate(anchorDate);
   return (
-    <div data-slot="schedule-day-view" className="flex flex-col gap-2.5">
-      {items.map((meeting) => (
-        <ScheduleDayRow
-          key={meeting.id}
-          meeting={meeting}
-          selected={selectedMeetingId === meeting.id}
-          onSelectMeeting={onSelectMeeting}
-        />
-      ))}
+    <div data-slot="schedule-day-view" className="flex flex-1 flex-col bg-card">
+      <div className="flex items-center justify-between border-b border-border/50 bg-signal/[0.04] px-4 py-2">
+        <div className="flex items-center gap-2">
+          <span className="inline-flex size-6 items-center justify-center rounded-full bg-signal font-mono text-[11px] font-semibold text-signal-foreground tabular-nums">
+            {parts.day}
+          </span>
+          <span className="font-mono text-xs font-medium text-foreground tabular-nums">
+            {anchorDate}
+          </span>
+        </div>
+        <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+          {labels.meetingCountLabel(String(items.length))}
+        </span>
+      </div>
+      {items.length === 0 ? (
+        <div className="flex flex-1 items-center justify-center p-8 text-center text-xs text-muted-foreground">
+          {labels.noMeetingsInRange}
+        </div>
+      ) : (
+        <div className="flex flex-col">
+          {items.map((meeting) => (
+            <ScheduleDayRow
+              key={meeting.id}
+              meeting={meeting}
+              selected={selectedMeetingId === meeting.id}
+              onSelectMeeting={onSelectMeeting}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 };
@@ -915,48 +1114,59 @@ const ScheduleWeekMeetingChip = ({
     onClick={() => onSelect(meeting)}
     className={scheduleMeetingChipVariants({ tone: meeting.tone ?? "primary", selected })}
   >
-    <span className="font-mono text-[10px] text-muted-foreground">{meeting.startTime}</span>
-    <span className="line-clamp-2 text-xs font-medium text-foreground">{meeting.title}</span>
+    <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
+      {meeting.startTime} - {meeting.endTime}
+    </span>
+    <span className="line-clamp-2 text-[11.5px] font-medium leading-snug text-foreground">
+      {meeting.title}
+    </span>
   </button>
 );
 
-const ScheduleWeekColumn = ({
-  iso,
-  weekdayLabel,
-  isAnchor,
-  dayMeetings,
-  selectedMeetingId,
-  onSelectMeeting,
-}: {
+interface ScheduleWeekColumnProps {
   iso: string;
   weekdayLabel: string;
   isAnchor: boolean;
   dayMeetings: readonly ScheduleMeeting[];
   selectedMeetingId: string | null;
   onSelectMeeting: (meeting: ScheduleMeeting) => void;
-}) => {
-  const parts = parseScheduleDate(iso);
+}
+
+const ScheduleWeekColumn = (p: ScheduleWeekColumnProps) => {
+  const parts = parseScheduleDate(p.iso);
   return (
-    <section className="flex min-h-40 flex-col gap-2 rounded-2xl border border-border bg-card p-2.5">
-      <header className="flex items-center justify-between border-b border-border pb-1.5">
-        <span className="text-xs font-medium text-muted-foreground">{weekdayLabel}</span>
+    <section className="flex min-h-64 flex-col bg-card">
+      <header
+        className={cn(
+          "flex items-center justify-between border-b border-border/50 px-2.5 py-2",
+          p.isAnchor ? "bg-signal/[0.05]" : "bg-card",
+        )}
+      >
+        <span
+          className={cn(
+            "text-[11px] font-medium",
+            p.isAnchor ? "font-semibold text-info" : "text-muted-foreground",
+          )}
+        >
+          {p.weekdayLabel}
+        </span>
         <span
           className={
-            isAnchor
-              ? "inline-flex size-6 items-center justify-center rounded-full bg-primary font-mono text-xs font-semibold text-primary-foreground"
-              : "font-mono text-xs font-medium text-foreground"
+            p.isAnchor
+              ? "inline-flex size-6 items-center justify-center rounded-full bg-signal font-mono text-[11px] font-semibold text-signal-foreground tabular-nums"
+              : "font-mono text-xs font-medium text-foreground tabular-nums"
           }
         >
           {parts.day}
         </span>
       </header>
-      <div className="flex flex-1 flex-col gap-1.5">
-        {dayMeetings.map((meeting) => (
+      <div className="flex flex-1 flex-col gap-1.5 p-2">
+        {p.dayMeetings.map((meeting) => (
           <ScheduleWeekMeetingChip
             key={meeting.id}
             meeting={meeting}
-            selected={selectedMeetingId === meeting.id}
-            onSelect={onSelectMeeting}
+            selected={p.selectedMeetingId === meeting.id}
+            onSelect={p.onSelectMeeting}
           />
         ))}
       </div>
@@ -979,7 +1189,10 @@ const ScheduleWeekView = ({
 }) => {
   const weekDates = getScheduleWeekDates(anchorDate);
   return (
-    <div data-slot="schedule-week-view" className="grid grid-cols-1 gap-2.5 @[680px]:grid-cols-7">
+    <div
+      data-slot="schedule-week-view"
+      className="grid flex-1 grid-cols-1 divide-y divide-border/50 bg-card @[680px]:grid-cols-7 @[680px]:divide-x @[680px]:divide-y-0"
+    >
       {weekDates.map((iso, index) => (
         <ScheduleWeekColumn
           key={iso}
@@ -1024,19 +1237,13 @@ const ScheduleCompactChip = ({
     className={scheduleMeetingChipVariants({ tone: meeting.tone ?? "primary", selected })}
   >
     <span className="line-clamp-1 text-[11px] font-medium text-foreground">{meeting.title}</span>
-    {subtitle && <span className="font-mono text-[10px] text-muted-foreground">{subtitle}</span>}
+    {subtitle && (
+      <span className="font-mono text-[10px] text-muted-foreground tabular-nums">{subtitle}</span>
+    )}
   </button>
 );
 
-const ScheduleMonthDayCell = ({
-  cell,
-  isAnchor,
-  items,
-  selectedMeetingId,
-  labels,
-  formatValue,
-  onSelectMeeting,
-}: {
+interface ScheduleMonthDayCellProps {
   cell: ScheduleCalendarCell;
   isAnchor: boolean;
   items: readonly ScheduleMeeting[];
@@ -1044,35 +1251,40 @@ const ScheduleMonthDayCell = ({
   labels: ScheduleScreenLabels;
   formatValue?: (value: number) => string;
   onSelectMeeting: (meeting: ScheduleMeeting) => void;
-}) => {
-  const overflow = items.length - 2;
+}
+
+const ScheduleMonthDayCell = (p: ScheduleMonthDayCellProps) => {
+  const overflow = p.items.length - 2;
   return (
     <div
       className={cn(
-        "flex min-h-24 flex-col gap-1 rounded-xl border border-border p-1.5",
-        cell.inMonth ? "bg-background" : "bg-muted",
+        "flex min-h-26 flex-col gap-1 border-r border-b border-border/50 p-1.5 [&:nth-child(7n)]:border-r-0",
+        p.isAnchor ? "bg-signal/[0.03]" : p.cell.inMonth ? "bg-card" : "bg-secondary/25",
       )}
     >
       <span
         className={
-          isAnchor
-            ? "inline-flex size-5 items-center justify-center rounded-full bg-primary font-mono text-[11px] font-semibold text-primary-foreground"
-            : "font-mono text-[11px] text-muted-foreground"
+          p.isAnchor
+            ? "inline-flex size-5.5 items-center justify-center rounded-full bg-signal font-mono text-[11px] font-semibold text-signal-foreground tabular-nums"
+            : cn(
+                "px-0.5 font-mono text-[11px] tabular-nums",
+                p.cell.inMonth ? "font-medium text-foreground" : "text-muted-foreground",
+              )
         }
       >
-        {cell.day}
+        {p.cell.day}
       </span>
-      {items.slice(0, 2).map((meeting) => (
+      {p.items.slice(0, 2).map((meeting) => (
         <ScheduleCompactChip
           key={meeting.id}
           meeting={meeting}
-          selected={selectedMeetingId === meeting.id}
-          onSelect={onSelectMeeting}
+          selected={p.selectedMeetingId === meeting.id}
+          onSelect={p.onSelectMeeting}
         />
       ))}
       {overflow > 0 && (
-        <span className="px-1 text-[10px] font-medium text-muted-foreground">
-          {labels.moreMeetingsLabel(formatScheduleNumber(overflow, formatValue))}
+        <span className="px-1 text-[10.5px] font-medium text-muted-foreground">
+          {p.labels.moreMeetingsLabel(formatScheduleNumber(overflow, p.formatValue))}
         </span>
       )}
     </div>
@@ -1089,18 +1301,15 @@ const ScheduleMonthView = ({
 }: Omit<ScheduleCalendarViewsProps, "view" | "meetings" | "onJumpToMonth">) => {
   const cells = getScheduleMonthCells(anchorDate);
   return (
-    <div
-      data-slot="schedule-month-view"
-      className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-3"
-    >
-      <div className="grid grid-cols-7 gap-1.5 text-center text-xs font-medium text-muted-foreground">
+    <div data-slot="schedule-month-view" className="flex flex-1 flex-col bg-card">
+      <div className="grid grid-cols-7 divide-x divide-border/50 border-b border-border/50 bg-card text-center text-[11px] font-medium text-muted-foreground">
         {labels.weekdayLabels.map((weekday) => (
-          <span key={weekday} className="py-1">
+          <span key={weekday} className="py-2">
             {weekday}
           </span>
         ))}
       </div>
-      <div className="grid grid-cols-7 gap-1.5">
+      <div className="grid flex-1 grid-cols-7">
         {cells.map((cell) => (
           <ScheduleMonthDayCell
             key={cell.iso}
@@ -1118,49 +1327,56 @@ const ScheduleMonthView = ({
   );
 };
 
-const ScheduleYearMonthCard = ({
-  monthLabel,
-  monthIso,
-  items,
-  selectedMeetingId,
-  labels,
-  formatValue,
-  onSelectMeeting,
-  onJumpToMonth,
-}: {
+interface ScheduleYearMonthCardProps {
   monthLabel: string;
   monthIso: string;
+  isCurrentMonth: boolean;
   items: readonly ScheduleMeeting[];
   selectedMeetingId: string | null;
   labels: ScheduleScreenLabels;
   formatValue?: (value: number) => string;
   onSelectMeeting: (meeting: ScheduleMeeting) => void;
   onJumpToMonth?: (monthIso: string) => void;
-}) => (
-  <section className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-3">
-    <div className="flex items-center justify-between gap-2">
+}
+
+const ScheduleYearMonthCard = (p: ScheduleYearMonthCardProps) => (
+  <section
+    className={cn(
+      "flex flex-col gap-2 bg-card p-3.5",
+      p.isCurrentMonth ? "bg-signal/[0.03]" : "bg-card",
+    )}
+  >
+    <div className="flex items-center justify-between gap-2 border-b border-border/50 pb-2">
       <button
         type="button"
-        onClick={() => onJumpToMonth?.(monthIso)}
-        className="box-border cursor-pointer appearance-none border-0 bg-transparent p-0 text-sm font-semibold text-foreground outline-none hover:text-info focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
+        onClick={() => p.onJumpToMonth?.(p.monthIso)}
+        className={cn(
+          "box-border cursor-pointer appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold outline-none hover:text-info focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+          p.isCurrentMonth ? "text-info" : "text-foreground",
+        )}
       >
-        {monthLabel}
+        {p.monthLabel}
       </button>
-      <span className="rounded-full bg-secondary px-2 py-0.5 font-mono text-[11px] text-foreground">
-        {labels.meetingCountLabel(formatScheduleNumber(items.length, formatValue))}
+      <span
+        className={cn(
+          "rounded-[5px] px-1.5 py-0.5 font-mono text-[10.5px] font-medium tabular-nums",
+          p.isCurrentMonth ? "bg-info/12 text-info" : "bg-secondary text-muted-foreground",
+        )}
+      >
+        {p.labels.meetingCountLabel(formatScheduleNumber(p.items.length, p.formatValue))}
       </span>
     </div>
-    {items.length === 0 ? (
-      <span className="text-xs text-muted-foreground">{labels.noMeetingsInRange}</span>
+    {p.items.length === 0 ? (
+      <span className="text-xs text-muted-foreground">{p.labels.noMeetingsInRange}</span>
     ) : (
       <div className="flex flex-col gap-1.5">
-        {items.slice(0, 2).map((meeting) => (
+        {p.items.slice(0, 2).map((meeting) => (
           <ScheduleCompactChip
             key={meeting.id}
             meeting={meeting}
-            selected={selectedMeetingId === meeting.id}
+            selected={p.selectedMeetingId === meeting.id}
             subtitle={`${meeting.date} · ${meeting.startTime}`}
-            onSelect={onSelectMeeting}
+            onSelect={p.onSelectMeeting}
           />
         ))}
       </div>
@@ -1177,11 +1393,11 @@ const ScheduleYearView = ({
   onSelectMeeting,
   onJumpToMonth,
 }: Omit<ScheduleCalendarViewsProps, "view" | "meetingsByDate">) => {
-  const { year } = parseScheduleDate(anchorDate);
+  const { year, month } = parseScheduleDate(anchorDate);
   return (
     <div
       data-slot="schedule-year-view"
-      className="grid grid-cols-1 gap-3 @[540px]:grid-cols-2 @[860px]:grid-cols-3"
+      className="grid flex-1 grid-cols-1 gap-px border-b border-border/50 bg-border/50 @[540px]:grid-cols-2 @[860px]:grid-cols-3"
     >
       {labels.monthLabels.map((monthLabel, idx) => {
         const prefix = `${year}-${String(idx + 1).padStart(2, "0")}-`;
@@ -1190,6 +1406,7 @@ const ScheduleYearView = ({
             key={prefix}
             monthLabel={monthLabel}
             monthIso={`${prefix}01`}
+            isCurrentMonth={idx + 1 === month}
             items={meetings.filter((item) => item.date.startsWith(prefix))}
             selectedMeetingId={selectedMeetingId}
             labels={labels}
@@ -1267,15 +1484,24 @@ const AttendeeListSection = ({
 }) => {
   if (attendees.length === 0) return null;
   return (
-    <section className="flex flex-col gap-2">
-      <h3 className="m-0 text-xs font-semibold text-muted-foreground">{labels.attendeesHeading}</h3>
+    <section className="flex flex-col gap-2.5 border-t border-border/50 pt-3">
+      <h3 className="m-0 text-[11px] font-semibold text-muted-foreground">
+        {labels.attendeesHeading}
+      </h3>
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
-        {attendees.map((person) => {
+        {attendees.map((person, index) => {
           const status = person.status ?? "pending";
           return (
             <li key={person.id} className="flex items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-2">
-                <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-medium text-foreground">
+                <span
+                  className={cn(
+                    scheduleAvatarToneVariants({
+                      tone: SCHEDULE_AVATAR_TONES[index % SCHEDULE_AVATAR_TONES.length],
+                    }),
+                    "size-6.5 text-[10.5px]",
+                  )}
+                >
                   {resolveScheduleInitials(person.name, person.initials)}
                 </span>
                 <div className="min-w-0">
@@ -1305,18 +1531,23 @@ const AgendaListSection = ({
 }) => {
   if (agenda.length === 0) return null;
   return (
-    <section className="flex flex-col gap-2">
-      <h3 className="m-0 text-xs font-semibold text-muted-foreground">{labels.agendaHeading}</h3>
-      <ol className="m-0 flex list-none flex-col gap-2 p-0">
+    <section className="flex flex-col gap-2 border-t border-border/50 pt-3">
+      <h3 className="m-0 text-[11px] font-semibold text-muted-foreground">
+        {labels.agendaHeading}
+      </h3>
+      <ol className="m-0 flex list-none flex-col gap-1.5 p-0">
         {agenda.map((item) => (
           <li
             key={item.id}
-            className="flex items-start gap-2 rounded-xl border border-border bg-background p-2.5"
+            className="flex items-start gap-2 rounded-lg bg-secondary/35 p-2.5 shadow-[0_0_0_0.5px_var(--ui-border)]"
           >
             {item.completed ? (
-              <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
+              <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden="true" />
             ) : (
-              <Circle className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <Circle
+                className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
             )}
             <div className="min-w-0 flex-1">
               <div className="text-xs font-medium text-foreground">{item.title}</div>
@@ -1336,23 +1567,29 @@ const AgendaListSection = ({
 
 const ScheduleDetailHeader = ({
   headingId,
-  title,
+  meeting,
   labels,
   onClose,
 }: {
   headingId: string;
-  title: string;
+  meeting: ScheduleMeeting;
   labels: ScheduleScreenLabels;
   onClose: () => void;
 }) => (
-  <div className="flex items-start justify-between gap-2 border-b border-border pb-3">
-    <div className="min-w-0">
-      <span className="text-[11px] font-medium text-muted-foreground">
-        {labels.detailPanelLabel}
-      </span>
-      <h2 id={headingId} className="m-0 mt-0.5 text-base font-semibold text-foreground">
-        {title}
-      </h2>
+  <div className="flex items-start justify-between gap-2 border-b border-border/50 pb-3">
+    <div className="flex min-w-0 items-stretch gap-2.5">
+      <span className={scheduleMeetingToneBarVariants({ tone: meeting.tone ?? "primary" })} />
+      <div className="min-w-0">
+        <span className="text-[11px] font-medium text-muted-foreground">
+          {labels.detailPanelLabel}
+        </span>
+        <h2
+          id={headingId}
+          className="m-0 mt-0.5 text-[15px] font-semibold leading-snug text-foreground"
+        >
+          {meeting.title}
+        </h2>
+      </div>
     </div>
     <button
       type="button"
@@ -1375,16 +1612,23 @@ const ScheduleDetailMeta = ({
   formatValue?: (value: number) => string;
 }) => (
   <div className="flex flex-col gap-2 text-xs text-muted-foreground">
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       <Calendar className="size-3.5 shrink-0 text-info" aria-hidden="true" />
-      <span className="font-mono text-foreground">{meeting.date}</span>
-      <span className="font-mono">
+      <span className="font-mono text-foreground tabular-nums">{meeting.date}</span>
+      <span className="font-mono tabular-nums">
         {meeting.startTime} - {meeting.endTime}
       </span>
     </div>
-    <div className="flex items-center gap-2">
-      <Clock className="size-3.5 shrink-0 text-warning" aria-hidden="true" />
-      <span>{formatScheduleCountdown(meeting, labels, formatValue)}</span>
+    <div className="flex flex-wrap items-center gap-2">
+      <span className={scheduleCountdownBadgeVariants({ tone: meeting.tone ?? "warning" })}>
+        <Clock className="size-3" aria-hidden="true" />
+        <span>{formatScheduleCountdown(meeting, labels, formatValue)}</span>
+      </span>
+      {meeting.category && (
+        <span className="rounded-[5px] bg-secondary px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+          {meeting.category}
+        </span>
+      )}
     </div>
     {meeting.location && (
       <div className="flex items-center gap-2">
@@ -1411,7 +1655,7 @@ const ScheduleDetailDrawer = ({
     >
       <ScheduleDetailHeader
         headingId={headingId}
-        title={meeting.title}
+        meeting={meeting}
         labels={labels}
         onClose={onClose}
       />
@@ -1420,8 +1664,8 @@ const ScheduleDetailDrawer = ({
         <ScheduleJoinControl meeting={meeting} labels={labels} onJoinMeeting={onJoinMeeting} />
       </div>
       {meeting.summary && (
-        <section className="flex flex-col gap-1">
-          <h3 className="m-0 text-xs font-semibold text-muted-foreground">
+        <section className="flex flex-col gap-1 border-t border-border/50 pt-3">
+          <h3 className="m-0 text-[11px] font-semibold text-muted-foreground">
             {labels.summaryHeading}
           </h3>
           <p className="m-0 text-xs leading-relaxed text-foreground">{meeting.summary}</p>
@@ -1444,6 +1688,42 @@ const mergeScheduleLabels = (custom?: Partial<ScheduleScreenLabels>): ScheduleSc
 
 const resolveInitialAnchor = (preferred: string | undefined, data?: ScheduleScreenData): string =>
   preferred ?? data?.anchorDate ?? data?.meetings?.[0]?.date ?? "2026-12-22";
+
+const collectScheduleCategories = (meetings: readonly ScheduleMeeting[]): string[] => {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const item of meetings) {
+    const category = item.category?.trim();
+    if (category && !seen.has(category)) {
+      seen.add(category);
+      result.push(category);
+    }
+  }
+  return result;
+};
+
+const filterScheduleMeetings = (
+  meetings: readonly ScheduleMeeting[],
+  query: string,
+  categoryFilter: string,
+): readonly ScheduleMeeting[] => {
+  const q = query.trim().toLowerCase();
+  if (!q && !categoryFilter) return meetings;
+  return meetings.filter((item) => {
+    if (categoryFilter && item.category !== categoryFilter) return false;
+    if (!q) return true;
+    const haystack = [
+      item.title,
+      item.location ?? "",
+      item.category ?? "",
+      item.summary ?? "",
+      ...(item.attendees ?? []).map((person) => person.name),
+    ]
+      .join(" ")
+      .toLowerCase();
+    return haystack.includes(q);
+  });
+};
 
 const useScheduleNavigation = <TSource,>(
   props: ScheduleScreenProps<TSource>,
@@ -1480,11 +1760,21 @@ const useScheduleScreenState = <TSource,>(props: ScheduleScreenProps<TSource>) =
   const meetings = useMemo(() => model.meetings ?? [], [model.meetings]);
   const labels = useMemo(() => mergeScheduleLabels(props.labels), [props.labels]);
   const nav = useScheduleNavigation(props, resolveInitialAnchor(props.defaultAnchorDate, adapted));
+  const [searchQuery, setSearchQuery] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("");
   const [selectedId, setSelectedId] = useScheduleControlledState<string | null>(
     props.selectedMeetingId,
     props.defaultSelectedMeetingId ?? null,
   );
-  const meetingsByDate = useMemo(() => groupScheduleMeetingsByDate(meetings), [meetings]);
+  const categories = useMemo(() => collectScheduleCategories(meetings), [meetings]);
+  const filteredMeetings = useMemo(
+    () => filterScheduleMeetings(meetings, searchQuery, categoryFilter),
+    [meetings, searchQuery, categoryFilter],
+  );
+  const meetingsByDate = useMemo(
+    () => groupScheduleMeetingsByDate(filteredMeetings),
+    [filteredMeetings],
+  );
   const upcomingMeetings = useMemo(() => resolveUpcomingMeetings(meetings), [meetings]);
   const selectedMeeting = useMemo(
     () => meetings.find((item) => item.id === selectedId) ?? null,
@@ -1496,9 +1786,14 @@ const useScheduleScreenState = <TSource,>(props: ScheduleScreenProps<TSource>) =
   };
   return {
     model,
-    meetings,
+    filteredMeetings,
     meetingsByDate,
     upcomingMeetings,
+    categories,
+    searchQuery,
+    setSearchQuery,
+    categoryFilter,
+    setCategoryFilter,
     labels,
     nav,
     selectedMeeting,
@@ -1520,26 +1815,37 @@ const ScheduleCalendarWorkspace = ({
   formatValue,
   onJoinMeeting,
 }: Omit<ScheduleBodyProps, "onCreateMeeting">) => (
-  <div className="flex min-w-0 flex-1 flex-col gap-4 @[720px]:flex-row @[720px]:items-start">
-    <div className="flex min-w-0 flex-1 flex-col gap-3">
+  <div className="flex min-h-0 min-w-0 flex-1 flex-col @[760px]:flex-row">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <ScheduleCalendarToolbar
         periodHeading={s.periodHeading}
         view={s.nav.view}
+        searchQuery={s.searchQuery}
+        categoryFilter={s.categoryFilter}
+        categories={s.categories}
         labels={s.labels}
+        onSearchChange={s.setSearchQuery}
+        onCategoryFilterChange={s.setCategoryFilter}
         onSelectView={s.nav.setView}
         onNavigate={s.nav.onNavigate}
       />
-      <ScheduleCalendarViews
-        view={s.nav.view}
-        anchorDate={s.nav.anchorDate}
-        meetings={s.meetings}
-        meetingsByDate={s.meetingsByDate}
-        selectedMeetingId={s.selectedMeeting?.id ?? null}
-        labels={s.labels}
-        formatValue={formatValue}
-        onSelectMeeting={(meeting) => s.onSelectMeeting(meeting)}
-        onJumpToMonth={s.nav.onJumpToMonth}
-      />
+      <div
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+        tabIndex={0}
+        className={scheduleScrollAreaClass}
+      >
+        <ScheduleCalendarViews
+          view={s.nav.view}
+          anchorDate={s.nav.anchorDate}
+          meetings={s.filteredMeetings}
+          meetingsByDate={s.meetingsByDate}
+          selectedMeetingId={s.selectedMeeting?.id ?? null}
+          labels={s.labels}
+          formatValue={formatValue}
+          onSelectMeeting={(meeting) => s.onSelectMeeting(meeting)}
+          onJumpToMonth={s.nav.onJumpToMonth}
+        />
+      </div>
     </div>
     {s.selectedMeeting && (
       <ScheduleDetailDrawer
@@ -1559,11 +1865,7 @@ const ScheduleScreenBody = ({
   onJoinMeeting,
   onCreateMeeting,
 }: ScheduleBodyProps) => (
-  <div
-    // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-    tabIndex={0}
-    className={scheduleScrollAreaClass}
-  >
+  <div className="flex min-h-0 flex-1 flex-col bg-card">
     <ScheduleUpcomingHeader
       title={s.model.title}
       subtitle={s.model.subtitle}
@@ -1599,7 +1901,7 @@ export const ScheduleScreen = <TSource = ScheduleScreenData,>(
         emptyState={props.emptyState}
         errorState={props.errorState}
         labels={state.labels}
-        className="flex min-h-full flex-1 flex-col"
+        className="flex min-h-0 flex-1 flex-col"
       >
         <ScheduleScreenBody
           state={state}
@@ -1611,7 +1913,7 @@ export const ScheduleScreen = <TSource = ScheduleScreenData,>(
     </div>
   );
   return props.shell ? (
-    <AppShell frame={props.shell} data={props.shellData}>
+    <AppShell frame={props.shell} data={props.shellData} showWorkspace={false} header={false}>
       {content}
     </AppShell>
   ) : (

@@ -42,8 +42,8 @@ export const agentReleasesRootVariants = cva(
   {
     variants: {
       inShell: {
-        false: "h-[820px] min-h-[680px] rounded-2xl border border-border shadow-xs",
-        true: "h-full min-h-[680px]",
+        false: "h-[820px] min-h-[680px] rounded-2xl bg-card shadow-[0_0_0_0.5px_var(--ui-border)]",
+        true: "h-full min-h-0 bg-card",
       },
     },
     defaultVariants: { inShell: false },
@@ -51,7 +51,7 @@ export const agentReleasesRootVariants = cva(
 );
 
 export const agentReleasesStatusBadgeVariants = cva(
-  "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium leading-none",
+  "inline-flex shrink-0 items-center gap-1 rounded-[5px] px-1.5 py-0.5 text-[10.5px] font-medium leading-none",
   {
     variants: {
       status: {
@@ -67,12 +67,13 @@ export const agentReleasesStatusBadgeVariants = cva(
 );
 
 export const agentReleasesVersionChipVariants = cva(
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-lg border-0 px-2.5 text-[11.5px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       selected: {
-        false: "border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground",
-        true: "border-info/30 bg-info/12 text-info ring-1 ring-ring",
+        false:
+          "bg-card text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] hover:bg-secondary/60",
+        true: "bg-card text-foreground shadow-[0_0_0_1px_var(--ui-signal)]",
       },
     },
     defaultVariants: { selected: false },
@@ -80,14 +81,14 @@ export const agentReleasesVersionChipVariants = cva(
 );
 
 export const agentReleasesStageNodeVariants = cva(
-  "inline-flex size-7 shrink-0 items-center justify-center rounded-full border text-[11px] font-semibold transition-colors duration-(--ui-duration-fast) motion-reduce:transition-none",
+  "inline-flex size-6 shrink-0 items-center justify-center rounded-full border-0 font-mono text-[10.5px] font-semibold tabular-nums transition-colors duration-(--ui-duration-fast) motion-reduce:transition-none",
   {
     variants: {
       state: {
-        completed: "border-success bg-success/12 text-success",
-        active: "border-transparent bg-primary text-primary-foreground shadow-xs",
-        pending: "border-border bg-muted text-muted-foreground",
-        rolled_back: "border-destructive bg-destructive/12 text-destructive",
+        completed: "bg-success/12 text-success",
+        active: "bg-primary text-primary-foreground",
+        pending: "bg-secondary text-muted-foreground shadow-[0_0_0_0.5px_var(--ui-border)]",
+        rolled_back: "bg-destructive/12 text-destructive",
       },
     },
     defaultVariants: { state: "pending" },
@@ -95,13 +96,13 @@ export const agentReleasesStageNodeVariants = cva(
 );
 
 export const agentReleasesDeltaBadgeVariants = cva(
-  "inline-flex shrink-0 items-center gap-0.5 rounded-md px-1.5 py-0.5 font-mono text-[10px] font-medium leading-none",
+  "inline-flex shrink-0 items-center gap-0.5 rounded-[5px] px-1.5 py-0.5 font-mono text-[10px] font-medium leading-none tabular-nums",
   {
     variants: {
       tone: {
         improved: "bg-success/12 text-success",
         regressed: "bg-destructive/12 text-destructive",
-        neutral: "bg-muted text-muted-foreground",
+        neutral: "bg-secondary/80 text-muted-foreground",
       },
     },
     defaultVariants: { tone: "neutral" },
@@ -109,7 +110,7 @@ export const agentReleasesDeltaBadgeVariants = cva(
 );
 
 export const agentReleasesGateStatusVariants = cva(
-  "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium leading-none",
+  "inline-flex shrink-0 items-center gap-1 rounded-[5px] px-1.5 py-0.5 text-[10px] font-medium leading-none",
   {
     variants: {
       status: {
@@ -124,14 +125,14 @@ export const agentReleasesGateStatusVariants = cva(
 );
 
 export const agentReleasesGateCardVariants = cva(
-  "box-border flex flex-col gap-2 rounded-xl border p-3 transition-colors duration-(--ui-duration-fast) motion-reduce:transition-none",
+  "box-border flex flex-col gap-2 rounded-xl border-0 bg-card p-3 transition-colors duration-(--ui-duration-fast) motion-reduce:transition-none",
   {
     variants: {
       status: {
-        passed: "border-border bg-card",
-        blocked: "border-destructive bg-destructive/12",
-        overridden: "border-warning bg-warning/14",
-        rechecking: "border-border bg-secondary/75 ring-1 ring-ring/45",
+        passed: "shadow-[0_0_0_0.5px_var(--ui-border)]",
+        blocked: "shadow-[0_0_0_0.5px_var(--ui-border),inset_2px_0_0_0_var(--ui-destructive)]",
+        overridden: "shadow-[0_0_0_0.5px_var(--ui-border),inset_2px_0_0_0_var(--ui-warning)]",
+        rechecking: "shadow-[0_0_0_0.5px_var(--ui-border),inset_2px_0_0_0_var(--ui-signal)]",
       },
     },
     defaultVariants: { status: "passed" },
@@ -139,13 +140,13 @@ export const agentReleasesGateCardVariants = cva(
 );
 
 export const agentReleasesDiffRowVariants = cva(
-  "grid grid-cols-[40px_40px_20px_minmax(0,1fr)] items-start gap-2 border-b border-border px-3 py-1 font-mono text-[11px] leading-relaxed last:border-b-0",
+  "grid grid-cols-[40px_40px_20px_minmax(0,1fr)] items-start gap-2 border-b border-border/50 px-3 py-1 font-mono text-[11px] leading-relaxed tabular-nums last:border-b-0",
   {
     variants: {
       type: {
         unchanged: "bg-card text-foreground",
-        added: "bg-success/12 text-success",
-        removed: "bg-destructive/12 text-destructive",
+        added: "bg-success/10 text-success",
+        removed: "bg-destructive/10 text-destructive",
       },
     },
     defaultVariants: { type: "unchanged" },
@@ -153,12 +154,13 @@ export const agentReleasesDiffRowVariants = cva(
 );
 
 export const agentReleasesFilterChipVariants = cva(
-  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-lg border px-2.5 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-lg border-0 px-2.5 text-[11.5px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       active: {
-        false: "border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground",
-        true: "border-info/30 bg-info/12 text-info",
+        false:
+          "bg-card text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] hover:bg-secondary/60",
+        true: "bg-primary text-primary-foreground",
       },
     },
     defaultVariants: { active: false },
@@ -166,16 +168,16 @@ export const agentReleasesFilterChipVariants = cva(
 );
 
 export const agentReleasesPrimaryButtonClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-2.5 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
 
 export const agentReleasesDangerButtonClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-destructive bg-destructive/12 px-3 text-xs font-medium text-destructive transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/20 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:border-border disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-card px-2.5 text-xs font-medium text-destructive shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/12 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none motion-reduce:transition-none";
 
 export const agentReleasesSubtleButtonClass =
-  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-lg border border-border bg-card px-2.5 text-[11px] font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-lg border-0 bg-card px-2.5 text-[11px] font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
 
 export const agentReleasesScrollAreaClass =
-  "min-h-0 flex-1 overflow-auto outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "min-h-0 flex-1 overflow-auto bg-card outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 /** 发布版本整体状态 */
 export type AgentReleaseStatus = "canary" | "rolling" | "promoted" | "rolled_back" | "blocked";
 
@@ -589,7 +591,7 @@ const ReleasesVersionSelector = ({
           onClick={() => onSelectRelease(release.id)}
           className={agentReleasesVersionChipVariants({ selected })}
         >
-          <span className="font-mono font-semibold">{release.version}</span>
+          <span className="font-mono font-semibold tabular-nums">{release.version}</span>
           <span className={agentReleasesStatusBadgeVariants({ status: release.status })}>
             {getReleaseStatusLabel(release.status, labels)}
           </span>
@@ -600,31 +602,26 @@ const ReleasesVersionSelector = ({
 );
 
 const ReleasesHeaderBar = (props: ReleasesHeaderProps) => (
-  <header
-    data-slot="agent-releases-header"
-    className="flex shrink-0 flex-col gap-3 border-b border-border bg-card px-4 py-3"
-  >
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <div className="flex min-w-0 items-center gap-2.5">
-        <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-secondary text-info">
-          <GitBranch className="size-4" aria-hidden="true" />
-        </span>
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="m-0 truncate text-sm font-semibold text-foreground">{props.title}</h2>
-            {props.agentName && (
-              <span className="rounded-md bg-secondary px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
-                {props.agentName}
-              </span>
-            )}
-          </div>
-          {props.subtitle && (
-            <p className="m-0 truncate text-xs text-muted-foreground">{props.subtitle}</p>
-          )}
+  <header data-slot="agent-releases-header" className="flex shrink-0 flex-col bg-card">
+    <div className="flex min-h-10 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <div className="flex min-w-0 items-center gap-1.5 rounded-md bg-card px-2 py-0.5 shadow-[0_0_0_0.5px_var(--ui-border)]">
+          <GitBranch className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <h2 className="m-0 truncate text-[12px] font-semibold text-foreground">{props.title}</h2>
         </div>
+        {props.agentName && (
+          <span className="rounded-[5px] bg-secondary/80 px-1.5 py-0.5 text-[10.5px] font-medium text-muted-foreground">
+            {props.agentName}
+          </span>
+        )}
+        {props.subtitle && (
+          <p className="m-0 hidden truncate text-[11px] text-muted-foreground @[920px]:inline">
+            {props.subtitle}
+          </p>
+        )}
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="rounded-md bg-secondary px-2 py-0.5 font-mono text-[11px] text-foreground">
+      <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+        <span className="inline-flex h-6 items-center rounded-[5px] bg-secondary/75 px-2 font-mono text-[10.5px] font-medium text-foreground tabular-nums">
           {props.activeRelease.baselineVersion} → {props.activeRelease.version}
         </span>
         <span className={agentReleasesStatusBadgeVariants({ status: props.activeRelease.status })}>
@@ -632,18 +629,20 @@ const ReleasesHeaderBar = (props: ReleasesHeaderProps) => (
         </span>
       </div>
     </div>
-    <ReleasesVersionSelector
-      releases={props.releases}
-      activeReleaseId={props.activeRelease.id}
-      labels={props.labels}
-      onSelectRelease={props.onSelectRelease}
-    />
+    <div className="flex min-h-10 flex-wrap items-center gap-2 border-b border-border/60 bg-card px-4 py-1.5">
+      <ReleasesVersionSelector
+        releases={props.releases}
+        activeReleaseId={props.activeRelease.id}
+        labels={props.labels}
+        onSelectRelease={props.onSelectRelease}
+      />
+    </div>
   </header>
 );
 
 const stageBarClass = (state: AgentReleaseStage["state"]): string => {
   if (state === "completed") return "h-full w-full bg-success";
-  if (state === "active") return "h-full w-1/2 bg-primary";
+  if (state === "active") return "h-full w-1/2 bg-signal";
   return "h-full w-0 bg-muted";
 };
 
@@ -666,21 +665,24 @@ const RolloutStageItem = ({
         className={agentReleasesStageNodeVariants({ state: stage.state })}
       >
         {stage.state === "completed" ? (
-          <Check className="size-3.5" aria-hidden="true" />
+          <Check className="size-3" aria-hidden="true" />
         ) : (
           <span>{formatReleaseNumber(index + 1, formatValue)}</span>
         )}
       </span>
       <div className="min-w-0">
-        <p className="m-0 truncate text-xs font-semibold text-foreground">{stage.label}</p>
-        <p className="m-0 font-mono text-[10px] text-muted-foreground">
+        <p className="m-0 truncate text-xs font-medium text-foreground">{stage.label}</p>
+        <p className="m-0 font-mono text-[10px] text-muted-foreground tabular-nums">
           {formatReleaseNumber(stage.trafficPercent, formatValue)}%
           {stage.completedAt ? ` · ${stage.completedAt}` : ""}
         </p>
       </div>
     </div>
     {!isLast && (
-      <div aria-hidden="true" className="h-1 min-w-4 flex-1 overflow-hidden rounded-full bg-muted">
+      <div
+        aria-hidden="true"
+        className="h-[2px] min-w-4 flex-1 overflow-hidden rounded-full bg-border/70"
+      >
         <div className={stageBarClass(stage.state)} />
       </div>
     )}
@@ -702,7 +704,7 @@ const RolloutActionControls = ({
   onPromoteRelease: (release: AgentReleaseRecord, nextStage: AgentReleaseStage) => void;
   onRollbackRelease: (release: AgentReleaseRecord) => void;
 }) => (
-  <div className="flex flex-wrap items-center gap-2">
+  <div className="flex flex-wrap items-center gap-1.5">
     <button
       type="button"
       disabled={release.status === "rolled_back"}
@@ -710,7 +712,7 @@ const RolloutActionControls = ({
       onClick={() => onRollbackRelease(release)}
       className={agentReleasesDangerButtonClass}
     >
-      <RotateCcw className="size-3.5" aria-hidden="true" />
+      <RotateCcw className="size-3" aria-hidden="true" />
       <span>
         {release.status === "rolled_back" ? labels.rolledBackLabel : labels.rollbackAction}
       </span>
@@ -727,7 +729,7 @@ const RolloutActionControls = ({
       <span>
         {nextStage ? labels.promoteAction(nextStage.label) : labels.promoteCompletedLabel}
       </span>
-      {nextStage && <ArrowRight className="size-3.5" aria-hidden="true" />}
+      {nextStage && <ArrowRight className="size-3" aria-hidden="true" />}
     </button>
   </div>
 );
@@ -760,20 +762,22 @@ const RolloutSectionHeader = ({
   onPromoteRelease: (release: AgentReleaseRecord, nextStage: AgentReleaseStage) => void;
   onRollbackRelease: (release: AgentReleaseRecord) => void;
 }) => (
-  <div className="flex flex-wrap items-start justify-between gap-3">
+  <div className="flex flex-wrap items-start justify-between gap-2.5">
     <div className="min-w-0 space-y-1">
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-1.5">
         <h2 className="m-0 text-xs font-semibold text-foreground">{labels.rolloutHeading}</h2>
         {currentStage && (
-          <span className="rounded-md bg-secondary px-2 py-0.5 font-mono text-[11px] font-medium text-foreground">
+          <span className="rounded-[5px] bg-secondary/75 px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-foreground tabular-nums">
             {labels.currentTrafficLabel(
               formatReleaseNumber(currentStage.trafficPercent, formatValue),
             )}
           </span>
         )}
       </div>
-      <p className="m-0 text-xs text-muted-foreground">
-        {release.summary} · {release.author} · {release.createdAt}
+      <p className="m-0 text-[11.5px] text-muted-foreground">
+        <span>{release.summary}</span>
+        <span> · {release.author} · </span>
+        <span className="font-mono tabular-nums">{release.createdAt}</span>
       </p>
     </div>
     <RolloutActionControls
@@ -799,7 +803,7 @@ const ReleasesRolloutSection = (props: ReleasesRolloutSectionProps) => {
     <section
       aria-label={props.regionLabel}
       data-slot="agent-releases-rollout"
-      className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4"
+      className="flex flex-col gap-3 rounded-xl border-0 bg-card p-4 shadow-[0_0_0_0.5px_var(--ui-border)]"
     >
       <RolloutSectionHeader
         release={release}
@@ -813,7 +817,7 @@ const ReleasesRolloutSection = (props: ReleasesRolloutSectionProps) => {
       />
       <ol
         data-slot="agent-releases-stage-track"
-        className="m-0 flex list-none flex-wrap items-center gap-2 p-0"
+        className="m-0 flex list-none flex-wrap items-center gap-2 border-t border-border/50 pt-3 p-0"
       >
         {release.stages.map((stage, index) => (
           <RolloutStageItem
@@ -826,7 +830,7 @@ const ReleasesRolloutSection = (props: ReleasesRolloutSectionProps) => {
         ))}
       </ol>
       {hasBlockedGates && release.status !== "rolled_back" && (
-        <p className="m-0 flex items-center gap-1.5 rounded-lg bg-warning/14 px-2.5 py-1.5 text-xs font-medium text-warning">
+        <p className="m-0 flex items-center gap-1.5 rounded-lg bg-warning/12 px-2.5 py-1.5 text-[11.5px] font-medium text-warning">
           <ShieldAlert className="size-3.5 shrink-0" aria-hidden="true" />
           <span>{labels.blockedPromoteHint}</span>
         </p>
@@ -848,19 +852,23 @@ const ReleaseMetricSideBox = ({
   <div
     className={
       highlighted
-        ? "rounded-lg border border-border bg-card shadow-xs ring-1 ring-ring/40 px-2.5 py-2"
-        : "rounded-lg border border-border bg-card px-2.5 py-2"
+        ? "rounded-lg border-0 bg-card px-2.5 py-2 shadow-[0_0_0_0.5px_var(--ui-signal)]"
+        : "rounded-lg border-0 bg-secondary/35 px-2.5 py-2 shadow-[0_0_0_0.5px_var(--ui-border)]"
     }
   >
     <p
       className={
-        highlighted ? "m-0 text-[10px] text-info" : "m-0 text-[10px] text-muted-foreground"
+        highlighted
+          ? "m-0 font-mono text-[10px] text-info tabular-nums"
+          : "m-0 font-mono text-[10px] text-muted-foreground tabular-nums"
       }
     >
       {caption}
     </p>
-    <p className="m-0 mt-0.5 font-mono text-sm font-semibold text-foreground">{valueText}</p>
-    <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+    <p className="m-0 mt-0.5 font-mono text-sm font-semibold text-foreground tabular-nums">
+      {valueText}
+    </p>
+    <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-secondary">
       <div
         className={highlighted ? "h-full rounded-full bg-primary" : "h-full rounded-full bg-input"}
         style={{ width: `${barPercent}%` }}
@@ -889,13 +897,15 @@ const ReleaseMetricCard = ({
     <article
       data-slot="agent-releases-metric-card"
       data-metric-key={metric.key}
-      className="flex flex-col gap-2.5 rounded-xl border border-border bg-background p-3"
+      className="flex flex-col gap-2.5 rounded-xl border-0 bg-card p-3 shadow-[0_0_0_0.5px_var(--ui-border)]"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 className="m-0 truncate text-xs font-semibold text-foreground">{metric.label}</h3>
           {metric.thresholdLabel && (
-            <p className="m-0 text-[10px] text-muted-foreground">{metric.thresholdLabel}</p>
+            <p className="m-0 font-mono text-[10px] text-muted-foreground tabular-nums">
+              {metric.thresholdLabel}
+            </p>
           )}
         </div>
         <span className={agentReleasesDeltaBadgeVariants({ tone: delta.tone })}>{delta.text}</span>
@@ -934,11 +944,11 @@ const ReleasesMetricsSection = ({
   <section
     aria-label={regionLabel}
     data-slot="agent-releases-metrics"
-    className="flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-card p-4"
+    className="flex min-w-0 flex-col gap-3 rounded-xl border-0 bg-card p-4 shadow-[0_0_0_0.5px_var(--ui-border)]"
   >
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h2 className="m-0 text-xs font-semibold text-foreground">{labels.metricsHeading}</h2>
-      <span className="font-mono text-[11px] text-muted-foreground">
+      <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
         {labels.baselineVersionPrefix} {release.baselineVersion} vs {labels.candidateVersionPrefix}{" "}
         {release.version}
       </span>
@@ -1043,10 +1053,12 @@ const ReleaseGateCard = ({
     <p className="m-0 text-xs leading-relaxed text-muted-foreground">{gate.detail}</p>
     <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
       <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
-        <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-foreground">
+        <span className="rounded-[5px] bg-secondary/75 px-1.5 py-0.5 text-[10px] font-medium text-foreground">
           {gate.category}
         </span>
-        {gate.metricSummary && <span className="font-mono">{gate.metricSummary}</span>}
+        {gate.metricSummary && (
+          <span className="font-mono text-[10.5px] tabular-nums">{gate.metricSummary}</span>
+        )}
       </div>
       <ReleaseGateActions
         release={release}
@@ -1082,11 +1094,11 @@ const ReleasesGatesSection = ({
     <section
       aria-label={regionLabel}
       data-slot="agent-releases-gates"
-      className="flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-card p-4"
+      className="flex min-w-0 flex-col gap-3 rounded-xl border-0 bg-card p-4 shadow-[0_0_0_0.5px_var(--ui-border)]"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="m-0 text-xs font-semibold text-foreground">{labels.gatesHeading}</h2>
-        <span className="rounded-full bg-secondary px-2 py-0.5 font-mono text-[11px] font-medium text-foreground">
+        <span className="rounded-[5px] bg-secondary/75 px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-foreground tabular-nums">
           {labels.gateSummary(
             formatReleaseNumber(passedCount, formatValue),
             formatReleaseNumber(release.gates.length, formatValue),
@@ -1152,7 +1164,7 @@ const ReleaseDiffTable = ({
 }) => {
   if (lines.length === 0) {
     return (
-      <p className="m-0 rounded-xl border border-dashed border-border bg-background px-4 py-6 text-center text-xs text-muted-foreground">
+      <p className="m-0 rounded-xl border border-dashed border-border/60 bg-card px-4 py-6 text-center text-xs text-muted-foreground">
         {emptyHint}
       </p>
     );
@@ -1162,7 +1174,7 @@ const ReleaseDiffTable = ({
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
       data-slot="agent-releases-diff-lines"
-      className="overflow-x-auto rounded-xl border border-border bg-card outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="overflow-x-auto rounded-xl border-0 bg-card shadow-[0_0_0_0.5px_var(--ui-border)] outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       {lines.map((line) => (
         <div
@@ -1206,16 +1218,16 @@ const ReleasesPromptDiffSection = ({
     <section
       aria-label={regionLabel}
       data-slot="agent-releases-diff"
-      className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4"
+      className="flex flex-col gap-3 rounded-xl border-0 bg-card p-4 shadow-[0_0_0_0.5px_var(--ui-border)]"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <FileDiff className="size-3.5 text-info" aria-hidden="true" />
+        <div className="flex flex-wrap items-center gap-1.5">
+          <FileDiff className="size-3.5 text-muted-foreground" aria-hidden="true" />
           <h2 className="m-0 text-xs font-semibold text-foreground">{labels.diffHeading}</h2>
-          <span className="rounded bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+          <span className="rounded-[5px] bg-secondary/75 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground tabular-nums">
             {release.baselineVersion} → {release.version}
           </span>
-          <span className="rounded bg-secondary px-1.5 py-0.5 font-mono text-[10px] font-medium text-foreground">
+          <span className="rounded-[5px] bg-secondary/75 px-1.5 py-0.5 font-mono text-[10px] font-medium text-foreground tabular-nums">
             {labels.diffSummary(
               formatReleaseNumber(stats.added, formatValue),
               formatReleaseNumber(stats.removed, formatValue),
@@ -1364,7 +1376,7 @@ const ReleasesBodyGrid = ({
   <div
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
     tabIndex={0}
-    className={`${agentReleasesScrollAreaClass} flex flex-col gap-4 bg-background p-4`}
+    className={`${agentReleasesScrollAreaClass} flex flex-col gap-3.5 bg-card p-4`}
   >
     <ReleasesRolloutSection
       regionLabel={`${labels.rolloutRegionLabel} (${uid})`}
@@ -1470,7 +1482,7 @@ export const AgentReleasesScreen = <TSource = AgentReleasesData,>(
         emptyState={props.emptyState}
         errorState={props.errorState}
         labels={state.labels}
-        className="flex min-h-full flex-1 flex-col"
+        className="flex min-h-0 flex-1 flex-col"
       >
         <ReleasesWorkspace
           uid={uid}

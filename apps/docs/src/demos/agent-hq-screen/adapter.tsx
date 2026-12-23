@@ -1,6 +1,6 @@
 "use client";
 
-import { AgentHqScreen, type AgentHqScreenData } from "@matt-ui/ui";
+import { AgentHqScreen, type AgentHqScreenData } from "@matt-ui/screens";
 import { RAW_COMMAND_BOARD_PAYLOAD, type RawCommandBoardPayload } from "./data";
 
 const adaptCommandBoard = (raw: RawCommandBoardPayload): AgentHqScreenData => ({

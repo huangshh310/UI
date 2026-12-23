@@ -32,6 +32,7 @@ import {
   FolderKanban,
   GitBranch,
   Link2,
+  Search,
   ShieldAlert,
   ShieldCheck,
   Terminal,
@@ -48,12 +49,12 @@ import {
 } from "react";
 
 export const agentHqRootVariants = cva(
-  "@container relative box-border flex w-full min-w-0 flex-col overflow-hidden bg-background text-sm text-foreground antialiased",
+  "@container relative box-border flex w-full min-w-0 flex-col overflow-hidden bg-card text-sm text-foreground antialiased",
   {
     variants: {
       inShell: {
-        false: "h-[760px] min-h-[620px] rounded-2xl shadow-sm",
-        true: "h-full min-h-[620px]",
+        false: "h-[760px] min-h-[620px] rounded-2xl shadow-[0_0_0_0.5px_var(--ui-border)]",
+        true: "h-full min-h-0 bg-card",
       },
     },
     defaultVariants: { inShell: false },
@@ -61,13 +62,13 @@ export const agentHqRootVariants = cva(
 );
 
 export const agentHqAgentStatusBadgeVariants = cva(
-  "box-border inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium leading-none",
+  "box-border inline-flex shrink-0 items-center gap-1 rounded-[5px] px-1.5 py-0.5 text-[11px] font-medium leading-none",
   {
     variants: {
       status: {
         running: "bg-info/12 text-info",
         idle: "bg-secondary text-muted-foreground",
-        needs_review: "bg-warning/14 text-warning",
+        needs_review: "bg-warning/15 text-warning",
         paused: "bg-secondary text-muted-foreground",
       },
     },
@@ -76,11 +77,11 @@ export const agentHqAgentStatusBadgeVariants = cva(
 );
 
 export const agentHqDeliverableStatusBadgeVariants = cva(
-  "box-border inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium leading-none",
+  "box-border inline-flex shrink-0 items-center gap-1 rounded-[5px] px-1.5 py-0.5 text-[11px] font-medium leading-none",
   {
     variants: {
       status: {
-        pending_sign_off: "bg-warning/14 text-warning",
+        pending_sign_off: "bg-warning/15 text-warning",
         signed_off: "bg-success/12 text-success",
         published: "bg-info/12 text-info",
         draft: "bg-secondary text-muted-foreground",
@@ -91,13 +92,14 @@ export const agentHqDeliverableStatusBadgeVariants = cva(
 );
 
 export const agentHqAgentCardVariants = cva(
-  "box-border flex w-full cursor-pointer appearance-none flex-col gap-2.5 rounded-[12px] border-0 p-3.5 text-left transition-all duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+  "box-border flex w-full cursor-pointer appearance-none flex-col gap-2 rounded-xl border-0 p-3 text-left transition-all duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       linkState: {
-        neutral: "bg-card shadow-xs hover:shadow-sm",
-        active: "bg-card shadow-sm ring-1 ring-ring",
-        dimmed: "bg-card/70 opacity-65 shadow-2xs hover:opacity-100 hover:shadow-xs",
+        neutral:
+          "bg-card shadow-[0_0_0_0.5px_var(--ui-border)] hover:shadow-[0_0_0_0.5px_var(--ui-border-strong),0_1px_3px_rgba(0,0,0,0.04)]",
+        active: "bg-card shadow-[0_0_0_1px_var(--ui-signal),0_2px_6px_rgba(0,0,0,0.04)]",
+        dimmed: "bg-card/80 opacity-55 shadow-[0_0_0_0.5px_var(--ui-border)] hover:opacity-100",
       },
     },
     defaultVariants: { linkState: "neutral" },
@@ -105,13 +107,13 @@ export const agentHqAgentCardVariants = cva(
 );
 
 export const agentHqMatrixNodeVariants = cva(
-  "box-border flex flex-col gap-2.5 rounded-[12px] border-0 p-3.5 transition-all duration-(--ui-duration-fast) motion-reduce:transition-none",
+  "box-border flex flex-col gap-2 rounded-xl border-0 p-3 transition-all duration-(--ui-duration-fast) motion-reduce:transition-none",
   {
     variants: {
       linkState: {
-        neutral: "bg-card shadow-xs",
-        linked: "bg-card shadow-sm ring-1 ring-ring",
-        dimmed: "bg-card/70 opacity-65 shadow-2xs",
+        neutral: "bg-card shadow-[0_0_0_0.5px_var(--ui-border)]",
+        linked: "bg-card shadow-[0_0_0_1px_var(--ui-signal),0_2px_6px_rgba(0,0,0,0.04)]",
+        dimmed: "bg-card/80 opacity-55 shadow-[0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { linkState: "neutral" },
@@ -119,12 +121,12 @@ export const agentHqMatrixNodeVariants = cva(
 );
 
 export const agentHqLogLevelBadgeVariants = cva(
-  "box-border inline-flex shrink-0 items-center rounded-md px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase leading-none",
+  "box-border inline-flex shrink-0 items-center rounded-[5px] px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase leading-none",
   {
     variants: {
       level: {
-        info: "bg-secondary text-muted-foreground",
-        warn: "bg-warning/14 text-warning",
+        info: "bg-info/12 text-info",
+        warn: "bg-warning/15 text-warning",
         success: "bg-success/12 text-success",
       },
     },
@@ -133,7 +135,7 @@ export const agentHqLogLevelBadgeVariants = cva(
 );
 
 export const agentHqMetricCardVariants = cva(
-  "box-border flex items-center justify-between gap-3 rounded-[12px] border-0 bg-card px-3.5 py-2.5 shadow-xs",
+  "box-border flex items-center justify-between gap-3 rounded-xl border-0 bg-card px-3.5 py-2.5 shadow-[0_0_0_0.5px_var(--ui-border)]",
   {
     variants: {
       tone: {
@@ -149,10 +151,10 @@ export const agentHqMetricCardVariants = cva(
 export const agentHqMetricChipVariants = agentHqMetricCardVariants;
 
 export const hqPrimaryButtonClass =
-  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-2.5 text-xs font-medium text-primary-foreground shadow-xs transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none motion-reduce:transition-none";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-md border-0 bg-primary px-2.5 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
 
 export const hqSecondaryButtonClass =
-  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-card px-2.5 text-xs font-medium text-foreground shadow-xs transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-md border-0 bg-card px-2.5 text-xs font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
 
 export const hqScrollAreaClass =
   "min-h-0 flex-1 overflow-auto outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
@@ -526,6 +528,8 @@ interface HqHeaderBarProps {
   runningAgents: number;
   projectCount: number;
   pendingSignOffs: number;
+  searchQuery: string;
+  onSearchQueryChange: (query: string) => void;
   linkage: HqLinkageSnapshot;
   labels: AgentHqScreenLabels;
   formatValue?: (value: number) => string;
@@ -575,7 +579,7 @@ const HqMetricCard = ({
       <path
         d={SPARKLINE_PATHS[tone]}
         className={SPARKLINE_STROKE[tone]}
-        strokeWidth="1.75"
+        strokeWidth="1.5"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
@@ -583,92 +587,141 @@ const HqMetricCard = ({
   </div>
 );
 
-const HqLinkageStatusBar = ({
+const HqFilterSearchField = ({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (next: string) => void;
+}) => (
+  <div className="box-border flex h-7 w-full max-w-[240px] shrink-0 items-center gap-1.5 rounded-md bg-card px-2 shadow-[0_0_0_0.5px_var(--ui-border)] transition-shadow duration-(--ui-duration-fast) focus-within:shadow-[0_0_0_1px_var(--ui-ring)]">
+    <Search className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+    <input
+      type="search"
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      placeholder="筛选智能体、项目或产出..."
+      aria-label="筛选智能体、项目或产出"
+      className="box-border min-w-0 flex-1 border-0 bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground"
+    />
+    {value.length > 0 && (
+      <button
+        type="button"
+        aria-label="清空筛选"
+        onClick={() => onChange("")}
+        className="box-border inline-flex size-4 cursor-pointer appearance-none items-center justify-center rounded border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
+      >
+        <X className="size-3" aria-hidden="true" />
+      </button>
+    )}
+  </div>
+);
+
+const HqLinkageFilterBar = ({
   linkage,
   labels,
   formatValue,
+  searchQuery,
+  onSearchQueryChange,
 }: {
   linkage: HqLinkageSnapshot;
   labels: AgentHqScreenLabels;
   formatValue?: (value: number) => string;
+  searchQuery: string;
+  onSearchQueryChange: (query: string) => void;
 }) => {
   const active = linkage.activeAgent;
   return (
     <div
       data-slot="agent-hq-linkage-bar"
       data-active-agent={active ? active.id : undefined}
-      className="flex items-center gap-2 border-t border-border bg-secondary/50 px-4 py-1.5 text-xs"
+      className="flex min-h-9 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5 text-xs"
     >
-      <GitBranch
-        className={
-          active ? "size-3.5 shrink-0 text-info" : "size-3.5 shrink-0 text-muted-foreground"
-        }
-        aria-hidden="true"
-      />
-      {active ? (
-        <span className="truncate font-medium text-info">
-          {labels.linkageActiveSummary(
-            active.name,
-            formatHqNumber(linkage.linkedProjectIds.size, formatValue),
-            formatHqNumber(linkage.linkedDeliverableIds.size, formatValue),
-          )}
-        </span>
-      ) : (
-        <span className="truncate text-muted-foreground">{labels.linkageIdleHint}</span>
-      )}
+      <div className="flex min-w-0 flex-1 items-center gap-2">
+        <GitBranch
+          className={
+            active ? "size-3.5 shrink-0 text-info" : "size-3.5 shrink-0 text-muted-foreground"
+          }
+          aria-hidden="true"
+        />
+        {active ? (
+          <span className="truncate font-medium text-info">
+            {labels.linkageActiveSummary(
+              active.name,
+              formatHqNumber(linkage.linkedProjectIds.size, formatValue),
+              formatHqNumber(linkage.linkedDeliverableIds.size, formatValue),
+            )}
+          </span>
+        ) : (
+          <span className="truncate text-muted-foreground">{labels.linkageIdleHint}</span>
+        )}
+      </div>
+      <HqFilterSearchField value={searchQuery} onChange={onSearchQueryChange} />
     </div>
   );
 };
 
 const HqMetricsGrid = (props: HqHeaderBarProps) => (
-  <div className="grid grid-cols-1 gap-2 @[520px]:grid-cols-3">
-    <HqMetricCard
-      icon={<Activity className="size-3.5 shrink-0 text-info" aria-hidden="true" />}
-      label={props.labels.runningMetricLabel}
-      value={formatHqNumber(props.runningAgents, props.formatValue)}
-      tone="primary"
-    />
-    <HqMetricCard
-      icon={<FolderKanban className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />}
-      label={props.labels.projectsMetricLabel}
-      value={formatHqNumber(props.projectCount, props.formatValue)}
-      tone="neutral"
-    />
-    <HqMetricCard
-      icon={
-        <ShieldAlert
-          className={
-            props.pendingSignOffs > 0
-              ? "size-3.5 shrink-0 text-warning"
-              : "size-3.5 shrink-0 text-muted-foreground"
-          }
-          aria-hidden="true"
-        />
-      }
-      label={props.labels.pendingSignOffMetricLabel}
-      value={formatHqNumber(props.pendingSignOffs, props.formatValue)}
-      tone={props.pendingSignOffs > 0 ? "warning" : "neutral"}
-    />
+  <div className="border-b border-border/60 bg-card px-4 py-2.5">
+    <div className="grid grid-cols-1 gap-2.5 @[520px]:grid-cols-3">
+      <HqMetricCard
+        icon={<Activity className="size-3.5 shrink-0 text-info" aria-hidden="true" />}
+        label={props.labels.runningMetricLabel}
+        value={formatHqNumber(props.runningAgents, props.formatValue)}
+        tone="primary"
+      />
+      <HqMetricCard
+        icon={
+          <FolderKanban className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+        }
+        label={props.labels.projectsMetricLabel}
+        value={formatHqNumber(props.projectCount, props.formatValue)}
+        tone="neutral"
+      />
+      <HqMetricCard
+        icon={
+          <ShieldAlert
+            className={
+              props.pendingSignOffs > 0
+                ? "size-3.5 shrink-0 text-warning"
+                : "size-3.5 shrink-0 text-muted-foreground"
+            }
+            aria-hidden="true"
+          />
+        }
+        label={props.labels.pendingSignOffMetricLabel}
+        value={formatHqNumber(props.pendingSignOffs, props.formatValue)}
+        tone={props.pendingSignOffs > 0 ? "warning" : "neutral"}
+      />
+    </div>
   </div>
 );
 
 const HqHeaderBar = (props: HqHeaderBarProps) => (
-  <header data-slot="agent-hq-header" className="shrink-0 border-b border-border bg-card">
-    <div className="flex flex-col gap-3 px-4 py-3">
-      <div className="min-w-0">
-        <h2 className="m-0 text-sm font-semibold tracking-[-0.01em] text-foreground">
+  <header data-slot="agent-hq-header" className="shrink-0 bg-card">
+    <div className="flex min-h-10 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5">
+      <div className="flex min-w-0 items-baseline gap-2.5">
+        <h2 className="m-0 truncate text-[13px] font-semibold tracking-[-0.01em] text-foreground">
           {props.title || props.labels.defaultTitle}
         </h2>
         {props.subtitle && (
-          <p className="mt-0.5 mb-0 text-xs text-muted-foreground">{props.subtitle}</p>
+          <p className="m-0 truncate text-xs text-muted-foreground">{props.subtitle}</p>
         )}
       </div>
-      <HqMetricsGrid {...props} />
+      {props.pendingSignOffs > 0 && (
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-[5px] bg-warning/15 px-1.5 py-0.5 font-mono text-[11px] font-medium text-warning tabular-nums">
+          {props.labels.pendingSignOffMetricLabel}{" "}
+          {formatHqNumber(props.pendingSignOffs, props.formatValue)}
+        </span>
+      )}
     </div>
-    <HqLinkageStatusBar
+    <HqMetricsGrid {...props} />
+    <HqLinkageFilterBar
       linkage={props.linkage}
       labels={props.labels}
       formatValue={props.formatValue}
+      searchQuery={props.searchQuery}
+      onSearchQueryChange={props.onSearchQueryChange}
     />
   </header>
 );
@@ -693,9 +746,9 @@ interface HqProjectsColumnProps {
 }
 
 const HqColumnHeading = ({ title, count }: { title: string; count: string }) => (
-  <div className="flex shrink-0 items-center justify-between px-4 pt-3 pb-1.5">
+  <div className="flex shrink-0 items-center justify-between border-b border-border/50 bg-card/85 px-3.5 py-2 backdrop-blur-xs">
     <h2 className="m-0 text-xs font-semibold text-foreground">{title}</h2>
-    <span className="rounded-full bg-card px-2 py-0.5 font-mono text-[11px] font-medium text-muted-foreground tabular-nums shadow-2xs">
+    <span className="rounded-[5px] bg-secondary px-1.5 py-0.5 font-mono text-[11px] font-medium text-muted-foreground tabular-nums">
       {count}
     </span>
   </div>
@@ -724,6 +777,16 @@ const HqAgentCardHeader = ({
   </div>
 );
 
+interface HqAgentCardProps {
+  agent: AgentHqAgent;
+  selected: boolean;
+  linkState: "neutral" | "active" | "dimmed";
+  labels: AgentHqScreenLabels;
+  formatValue?: (value: number) => string;
+  onHighlight: (agentId: string | null) => void;
+  onSelect: () => void;
+}
+
 const HqAgentCard = ({
   agent,
   selected,
@@ -732,15 +795,7 @@ const HqAgentCard = ({
   formatValue,
   onHighlight,
   onSelect,
-}: {
-  agent: AgentHqAgent;
-  selected: boolean;
-  linkState: "neutral" | "active" | "dimmed";
-  labels: AgentHqScreenLabels;
-  formatValue?: (value: number) => string;
-  onHighlight: (agentId: string | null) => void;
-  onSelect: () => void;
-}) => (
+}: HqAgentCardProps) => (
   <button
     type="button"
     data-slot="agent-hq-agent-card"
@@ -753,12 +808,17 @@ const HqAgentCard = ({
     onFocus={() => onHighlight(agent.id)}
     onBlur={() => onHighlight(null)}
     onClick={onSelect}
-    className={agentHqAgentCardVariants({ linkState })}
+    className={cn(
+      agentHqAgentCardVariants({ linkState }),
+      linkState === "neutral" &&
+        agent.status === "needs_review" &&
+        "shadow-[0_0_0_0.5px_var(--ui-border),inset_2px_0_0_var(--ui-warning)]",
+    )}
   >
     <HqAgentCardHeader agent={agent} labels={labels} />
     <p className="m-0 text-xs leading-relaxed text-foreground">{agent.currentActivity}</p>
     <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
-      <span>
+      <span className="font-mono tabular-nums">
         {labels.linkedCountsSummary(
           formatHqNumber(agent.projectIds.length, formatValue),
           formatHqNumber(agent.deliverableIds.length, formatValue),
@@ -778,7 +838,7 @@ const HqAgentsColumn = (props: HqAgentsColumnProps) => {
     <section
       aria-label={props.regionLabel}
       data-slot="agent-hq-agents-column"
-      className="flex min-h-0 flex-col border-b border-border/70 @[680px]:border-r @[680px]:border-b-0"
+      className="flex min-h-0 flex-col border-b border-border/60 @[680px]:border-r @[680px]:border-b-0"
     >
       <HqColumnHeading
         title={props.labels.agentsColumnHeading}
@@ -831,7 +891,7 @@ const HqProjectProgressBar = ({ progressPercent }: { progressPercent?: number })
             key={step}
             className={
               clamped >= step - 5
-                ? "h-1.5 flex-1 rounded-full bg-primary"
+                ? "h-1.5 flex-1 rounded-full bg-signal"
                 : "h-1.5 flex-1 rounded-full bg-secondary"
             }
           />
@@ -856,14 +916,16 @@ const HqProjectFooter = ({
       {agentNames.map((name) => (
         <span
           key={name}
-          className="rounded-md bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-foreground"
+          className="rounded-[5px] bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground"
         >
           {name}
         </span>
       ))}
     </div>
     {updatedAtLabel && (
-      <span className="font-mono text-[10px] text-muted-foreground">{updatedAtLabel}</span>
+      <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
+        {updatedAtLabel}
+      </span>
     )}
   </div>
 );
@@ -892,12 +954,12 @@ const HqProjectCard = ({
         <h3 className="m-0 truncate text-xs font-semibold text-foreground">{project.name}</h3>
       </div>
       {linkState === "linked" ? (
-        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[10px] font-medium text-primary-foreground">
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-[5px] bg-info/12 px-1.5 py-0.5 text-[10px] font-medium text-info">
           <Link2 className="size-2.5" aria-hidden="true" />
           {labels.linkedPathBadge}
         </span>
       ) : (
-        <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+        <span className="shrink-0 rounded-[5px] bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
           {project.stage}
         </span>
       )}
@@ -914,7 +976,7 @@ const HqProjectsColumn = (props: HqProjectsColumnProps) => {
     <section
       aria-label={props.regionLabel}
       data-slot="agent-hq-projects-column"
-      className="flex min-h-0 flex-col border-b border-border/70 @[680px]:border-r @[680px]:border-b-0"
+      className="flex min-h-0 flex-col border-b border-border/60 @[680px]:border-r @[680px]:border-b-0"
     >
       <HqColumnHeading
         title={props.labels.projectsColumnHeading}
@@ -979,13 +1041,13 @@ const HqDeliverableMeta = ({
   linkedBadge: string;
 }) => (
   <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
-    <span className="rounded-md bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-foreground">
+    <span className="rounded-[5px] bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
       {typeLabel}
     </span>
     {agentName && <span>{agentName}</span>}
     {projectName && <span>· {projectName}</span>}
     {isLinked && (
-      <span className="inline-flex items-center gap-0.5 rounded-full bg-info/12 px-1.5 py-0.5 text-[10px] font-medium text-info">
+      <span className="inline-flex items-center gap-0.5 rounded-[5px] bg-info/12 px-1.5 py-0.5 text-[10px] font-medium text-info">
         <Link2 className="size-2.5" aria-hidden="true" />
         {linkedBadge}
       </span>
@@ -1005,7 +1067,9 @@ const HqDeliverableFooter = ({
   onSignOff: () => void;
 }) => (
   <div className="flex items-center justify-between gap-2 pt-0.5">
-    <span className="font-mono text-[10px] text-muted-foreground">{createdAtLabel}</span>
+    <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
+      {createdAtLabel}
+    </span>
     {effectiveStatus === "pending_sign_off" ? (
       <button
         type="button"
@@ -1046,7 +1110,12 @@ const HqDeliverableCard = (props: HqDeliverableCardProps) => {
       data-deliverable-id={deliverable.id}
       data-linked={linkState === "linked" ? "true" : "false"}
       data-dimmed={linkState === "dimmed" ? "true" : "false"}
-      className={agentHqMatrixNodeVariants({ linkState })}
+      className={cn(
+        agentHqMatrixNodeVariants({ linkState }),
+        linkState === "neutral" &&
+          effectiveStatus === "pending_sign_off" &&
+          "shadow-[0_0_0_0.5px_var(--ui-border),inset_2px_0_0_var(--ui-warning)]",
+      )}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1.5">
@@ -1085,11 +1154,11 @@ const HqDeliverablesColumn = (props: HqDeliverablesColumnProps) => {
       data-slot="agent-hq-deliverables-column"
       className="flex min-h-0 flex-col"
     >
-      <div className="flex shrink-0 items-center justify-between px-4 pt-3 pb-1.5">
+      <div className="flex shrink-0 items-center justify-between border-b border-border/50 bg-card/85 px-3.5 py-2 backdrop-blur-xs">
         <h2 className="m-0 text-xs font-semibold text-foreground">
           {props.labels.deliverablesColumnHeading}
         </h2>
-        <span className="rounded-full bg-card px-2 py-0.5 font-mono text-[11px] font-medium text-muted-foreground tabular-nums shadow-2xs">
+        <span className="rounded-[5px] bg-secondary px-1.5 py-0.5 font-mono text-[11px] font-medium text-muted-foreground tabular-nums">
           {formatHqNumber(props.deliverables.length, props.formatValue)}
         </span>
       </div>
@@ -1147,7 +1216,7 @@ const HqDrawerHeader = ({
   labels: AgentHqScreenLabels;
   onClose: () => void;
 }) => (
-  <div className="flex shrink-0 items-start justify-between gap-2 border-b border-border px-4 py-3.5">
+  <div className="flex min-h-10 shrink-0 items-start justify-between gap-2 border-b border-border/60 bg-card px-4 py-2.5">
     <div className="min-w-0">
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="text-[11px] font-medium text-muted-foreground">{labels.drawerTitle}</span>
@@ -1184,13 +1253,14 @@ const HqDrawerLogsSection = ({
       {labels.drawerLogsHeading}
     </h3>
     {logs.length === 0 ? (
-      <p className="m-0 rounded-xl bg-secondary/55 p-3 text-xs text-muted-foreground">
-        {labels.drawerEmptyLogs}
-      </p>
+      <p className="m-0 py-2 text-xs text-muted-foreground">{labels.drawerEmptyLogs}</p>
     ) : (
-      <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+      <ul className="m-0 flex list-none flex-col p-0">
         {logs.map((entry) => (
-          <li key={entry.id} className="flex flex-col gap-1 rounded-lg bg-secondary/55 px-2.5 py-2">
+          <li
+            key={entry.id}
+            className="flex flex-col gap-1 border-b border-border/50 py-2 last:border-b-0"
+          >
             <div className="flex items-center justify-between gap-2">
               <span className={agentHqLogLevelBadgeVariants({ level: entry.level })}>
                 {getHqLogLevelLabel(entry.level, labels)}
@@ -1220,7 +1290,7 @@ const HqDrawerOutputCard = ({
 }) => {
   const status = resolveEffectiveDeliverableStatus(item, signedOffIds);
   return (
-    <div className="flex flex-col gap-2 rounded-xl bg-secondary/55 p-3">
+    <div className="flex flex-col gap-2 rounded-xl bg-card p-3 shadow-[0_0_0_0.5px_var(--ui-border)]">
       <div className="flex items-start justify-between gap-2">
         <span className="text-xs font-semibold text-foreground">{item.title}</span>
         <span className={agentHqDeliverableStatusBadgeVariants({ status })}>
@@ -1261,9 +1331,7 @@ const HqDrawerOutputsSection = ({
   <section className="flex flex-col gap-2">
     <h3 className="m-0 text-xs font-semibold text-foreground">{labels.drawerOutputsHeading}</h3>
     {deliverables.length === 0 ? (
-      <p className="m-0 rounded-xl bg-secondary/55 p-3 text-xs text-muted-foreground">
-        {labels.drawerEmptyOutputs}
-      </p>
+      <p className="m-0 py-2 text-xs text-muted-foreground">{labels.drawerEmptyOutputs}</p>
     ) : (
       <div className="flex flex-col gap-2">
         {deliverables.map((item) => (
@@ -1287,7 +1355,7 @@ const HqDrawerBody = (props: Omit<HqAgentDrawerProps, "onClose">) => (
     className={hqScrollAreaClass}
   >
     <div className="flex flex-col gap-4 p-4">
-      <section className="flex flex-col gap-1.5 rounded-xl bg-secondary/55 p-3">
+      <section className="flex flex-col gap-1.5 rounded-xl bg-secondary/35 p-3 shadow-[0_0_0_0.5px_var(--ui-border)]">
         <h3 className="m-0 text-xs font-semibold text-foreground">
           {props.labels.drawerActivityHeading}
         </h3>
@@ -1306,7 +1374,7 @@ const HqDrawerBody = (props: Omit<HqAgentDrawerProps, "onClose">) => (
             {props.projects.map((project) => (
               <span
                 key={project.id}
-                className="rounded-lg border border-border bg-background px-2 py-1 text-xs font-medium text-foreground"
+                className="rounded-[5px] bg-card px-2 py-0.5 text-xs font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]"
               >
                 {project.name}
               </span>
@@ -1350,7 +1418,7 @@ const HqAgentDrawer = (props: HqAgentDrawerProps) => {
         open
         aria-labelledby={headingId}
         data-slot="agent-hq-drawer"
-        className="static m-0 box-border flex h-full w-full max-w-[400px] flex-col border-0 border-l border-border bg-card p-0 text-foreground shadow-xl"
+        className="static m-0 box-border flex h-full w-full max-w-[400px] flex-col border-0 border-l border-border/60 bg-card p-0 text-foreground shadow-lg"
       >
         <HqDrawerHeader
           headingId={headingId}
@@ -1377,10 +1445,25 @@ const EMPTY_HQ_DATA: AgentHqScreenData = {
   deliverables: [],
 };
 
-const useAgentHqState = <TSource,>(props: AgentHqScreenProps<TSource>) => {
-  const adapted = useAdaptedData<AgentHqScreenData, TSource>(props);
-  const model = adapted ?? EMPTY_HQ_DATA;
-  const labels = useMemo(() => ({ ...DEFAULT_AGENT_HQ_LABELS, ...props.labels }), [props.labels]);
+const filterHqModel = (model: AgentHqScreenData, rawQuery: string): AgentHqScreenData => {
+  const q = rawQuery.trim().toLowerCase();
+  if (!q) return model;
+  return {
+    ...model,
+    agents: model.agents.filter((a) =>
+      `${a.name} ${a.role} ${a.currentActivity}`.toLowerCase().includes(q),
+    ),
+    projects: model.projects.filter((p) =>
+      `${p.name} ${p.summary} ${p.stage}`.toLowerCase().includes(q),
+    ),
+    deliverables: model.deliverables.filter((d) =>
+      `${d.title} ${d.summary} ${d.typeLabel}`.toLowerCase().includes(q),
+    ),
+  };
+};
+
+const useHqSelections = <TSource,>(props: AgentHqScreenProps<TSource>) => {
+  const [searchQuery, setSearchQuery] = useState("");
   const [selectedAgentId, setSelectedAgentId] = useHqControlledState<string | null>(
     props.selectedAgentId,
     props.defaultSelectedAgentId ?? null,
@@ -1395,34 +1478,48 @@ const useAgentHqState = <TSource,>(props: AgentHqScreenProps<TSource>) => {
     props.signedOffIds,
     props.defaultSignedOffIds ?? [],
   );
+  return {
+    searchQuery,
+    setSearchQuery,
+    selectedAgentId,
+    setSelectedAgentId,
+    highlightedAgentId,
+    setHighlightedAgentId,
+    signedOffIds,
+    setSignedOffIds,
+  };
+};
 
-  const activeLinkAgentId = highlightedAgentId ?? selectedAgentId;
+const useAgentHqState = <TSource,>(props: AgentHqScreenProps<TSource>) => {
+  const adapted = useAdaptedData<AgentHqScreenData, TSource>(props);
+  const model = adapted ?? EMPTY_HQ_DATA;
+  const labels = useMemo(() => ({ ...DEFAULT_AGENT_HQ_LABELS, ...props.labels }), [props.labels]);
+  const sel = useHqSelections(props);
+  const filtered = useMemo(() => filterHqModel(model, sel.searchQuery), [model, sel.searchQuery]);
+  const activeLinkAgentId = sel.highlightedAgentId ?? sel.selectedAgentId;
   const linkage = useMemo(
     () => computeHqLinkage(model, activeLinkAgentId),
     [model, activeLinkAgentId],
   );
   const metrics = useMemo(
-    () => computeHqOverviewMetrics(model, signedOffIds),
-    [model, signedOffIds],
+    () => computeHqOverviewMetrics(model, sel.signedOffIds),
+    [model, sel.signedOffIds],
   );
   const sortedDeliverables = useMemo(
-    () => sortHqDeliverables(model.deliverables, signedOffIds),
-    [model.deliverables, signedOffIds],
+    () => sortHqDeliverables(filtered.deliverables, sel.signedOffIds),
+    [filtered.deliverables, sel.signedOffIds],
   );
-  const selectedAgent = selectedAgentId
-    ? (model.agents.find((item) => item.id === selectedAgentId) ?? null)
+  const selectedAgent = sel.selectedAgentId
+    ? (model.agents.find((item) => item.id === sel.selectedAgentId) ?? null)
     : null;
 
   return {
+    ...sel,
     model,
+    filtered,
     labels,
     resolvedStatus: resolveDataStatus(props.status, isAgentHqDataEmpty(adapted)),
-    selectedAgentId,
-    setSelectedAgentId,
     selectedAgent,
-    setHighlightedAgentId,
-    signedOffIds,
-    setSignedOffIds,
     linkage,
     metrics,
     sortedDeliverables,
@@ -1451,7 +1548,7 @@ const HqMatrixGrid = ({
   <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden bg-background bg-[radial-gradient(var(--ui-border)_1px,transparent_1px)] [background-size:16px_16px] @[680px]:grid-cols-3">
     <HqAgentsColumn
       regionLabel={`${state.labels.agentsRegionLabel} (${uid})`}
-      agents={state.model.agents}
+      agents={state.filtered.agents}
       selectedAgentId={state.selectedAgentId}
       linkage={state.linkage}
       labels={state.labels}
@@ -1461,7 +1558,7 @@ const HqMatrixGrid = ({
     />
     <HqProjectsColumn
       regionLabel={`${state.labels.projectsRegionLabel} (${uid})`}
-      projects={state.model.projects}
+      projects={state.filtered.projects}
       agentNameById={agentNameById}
       linkage={state.linkage}
       labels={state.labels}
@@ -1538,6 +1635,8 @@ const HqWorkspace = ({ uid, state, formatValue, onSelectAgent, onSignOff }: HqWo
         runningAgents={state.metrics.runningAgents}
         projectCount={state.metrics.projectCount}
         pendingSignOffs={state.metrics.pendingSignOffs}
+        searchQuery={state.searchQuery}
+        onSearchQueryChange={state.setSearchQuery}
         linkage={state.linkage}
         labels={state.labels}
         formatValue={formatValue}
@@ -1599,7 +1698,7 @@ export const AgentHqScreen = <TSource = AgentHqScreenData,>(props: AgentHqScreen
         emptyState={props.emptyState}
         errorState={props.errorState}
         labels={state.labels}
-        className="flex min-h-full flex-1 flex-col"
+        className="flex min-h-0 flex-1 flex-col"
       >
         <HqWorkspace
           uid={uid}

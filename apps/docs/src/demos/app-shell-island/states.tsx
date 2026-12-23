@@ -1,7 +1,8 @@
 "use client";
 
 import { SegmentedControl } from "@matt-ui/motion";
-import { AppShellIsland, type DataStatus } from "@matt-ui/ui";
+import { AppShellIsland } from "@matt-ui/screens";
+import { type DataStatus } from "@matt-ui/ui";
 import { useState } from "react";
 import { APP_SHELL_SAMPLE_DATA } from "./data";
 

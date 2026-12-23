@@ -32,12 +32,13 @@ import {
 import { type ComponentProps, type ReactNode, useCallback, useId, useMemo, useState } from "react";
 
 export const agentAnalyticsRootVariants = cva(
-  "@container relative box-border flex w-full min-w-0 flex-col bg-background text-sm text-foreground antialiased",
+  "@container relative box-border flex w-full min-w-0 flex-col bg-card text-sm text-foreground antialiased",
   {
     variants: {
       inShell: {
-        true: "min-h-full bg-card",
-        false: "min-h-[680px] overflow-hidden rounded-2xl border border-border",
+        true: "h-full min-h-0 bg-card",
+        false:
+          "min-h-[680px] overflow-hidden rounded-2xl bg-card shadow-[0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { inShell: false },
@@ -45,13 +46,13 @@ export const agentAnalyticsRootVariants = cva(
 );
 
 export const agentAnalyticsDeltaVariants = cva(
-  "inline-flex shrink-0 items-center gap-0.5 rounded-full px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums",
+  "inline-flex shrink-0 items-center gap-0.5 rounded-[5px] px-1.5 py-0.5 font-mono text-[10.5px] font-medium leading-none tabular-nums",
   {
     variants: {
       direction: {
         up: "bg-success/12 text-success",
         down: "bg-destructive/12 text-destructive",
-        flat: "bg-muted text-muted-foreground",
+        flat: "bg-secondary text-muted-foreground",
       },
     },
     defaultVariants: { direction: "flat" },
@@ -59,21 +60,22 @@ export const agentAnalyticsDeltaVariants = cva(
 );
 
 export const agentAnalyticsLegendBtnVariants = cva(
-  "box-border inline-flex cursor-pointer appearance-none items-center gap-2 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border inline-flex h-7 cursor-pointer appearance-none items-center gap-1.5 rounded-lg border-0 px-2.5 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       state: {
-        active: "border-border bg-secondary text-foreground shadow-xs",
-        normal: "border-border bg-background text-foreground hover:bg-accent",
+        active: "bg-secondary text-foreground shadow-[0_0_0_0.5px_var(--ui-ring)]",
+        normal:
+          "bg-card text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] hover:bg-secondary/60",
         dimmed:
-          "border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground",
+          "bg-card text-muted-foreground shadow-[0_0_0_0.5px_var(--ui-border)] hover:bg-secondary/60 hover:text-foreground",
       },
     },
     defaultVariants: { state: "normal" },
   },
 );
 
-export const agentAnalyticsToneDotVariants = cva("inline-block size-2.5 shrink-0 rounded-full", {
+export const agentAnalyticsToneDotVariants = cva("inline-block size-2 shrink-0 rounded-full", {
   variants: {
     tone: {
       primary: "bg-primary",
@@ -87,7 +89,7 @@ export const agentAnalyticsToneDotVariants = cva("inline-block size-2.5 shrink-0
 });
 
 export const agentAnalyticsBarFillVariants = cva(
-  "block h-full rounded-full transition-[width] duration-(--ui-duration-fast)",
+  "block h-full rounded-full transition-[width] duration-(--ui-duration-fast) motion-reduce:transition-none",
   {
     variants: {
       tone: {
@@ -103,12 +105,12 @@ export const agentAnalyticsBarFillVariants = cva(
 );
 
 export const agentAnalyticsRowVariants = cva(
-  "border-b border-border transition-colors duration-(--ui-duration-fast) last:border-b-0",
+  "border-b border-border/50 transition-colors duration-(--ui-duration-fast) last:border-b-0 motion-reduce:transition-none",
   {
     variants: {
       selected: {
-        true: "bg-secondary",
-        false: "bg-transparent hover:bg-accent",
+        true: "bg-secondary/60",
+        false: "bg-card hover:bg-secondary/35",
       },
     },
     defaultVariants: { selected: false },
@@ -116,13 +118,13 @@ export const agentAnalyticsRowVariants = cva(
 );
 
 export const agentAnalyticsTickBtnVariants = cva(
-  "box-border cursor-pointer appearance-none rounded-md border px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
+  "box-border inline-flex h-7 cursor-pointer appearance-none items-center rounded-lg border-0 px-2.5 font-mono text-[11px] font-medium tabular-nums transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       active: {
-        true: "border-transparent bg-primary text-primary-foreground shadow-xs",
+        true: "bg-primary text-primary-foreground",
         false:
-          "border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground",
+          "bg-card text-muted-foreground shadow-[0_0_0_0.5px_var(--ui-border)] hover:bg-secondary/60 hover:text-foreground",
       },
     },
     defaultVariants: { active: false },
@@ -130,19 +132,19 @@ export const agentAnalyticsTickBtnVariants = cva(
 );
 
 export const agentAnalyticsHeaderClass =
-  "box-border flex flex-col gap-4 border-b border-border bg-card px-4 py-4 @[640px]:px-6 @[640px]:py-5";
+  "box-border flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5";
 
 export const agentAnalyticsScrollClass =
-  "flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:p-6";
+  "flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto bg-card p-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const agentAnalyticsCardClass =
-  "box-border flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-4 @[640px]:p-5";
+  "box-border flex min-w-0 flex-col gap-3 rounded-xl bg-card p-4 shadow-[0_0_0_0.5px_var(--ui-border)]";
 
 export const agentAnalyticsSelectClass =
-  "box-border h-9 min-w-[132px] cursor-pointer rounded-lg border border-border shadow-xs bg-background px-2.5 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border h-7 min-w-[116px] cursor-pointer rounded-lg border-0 bg-card px-2 text-xs font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 
 export const agentAnalyticsGhostBtnClass =
-  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-md border border-border bg-background px-2.5 text-[11px] font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-lg border-0 bg-card px-2.5 text-[11px] font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 export type AgentAnalyticsSeriesTone = "primary" | "success" | "warning" | "destructive" | "info";
 export type AgentAnalyticsModelSortKey =
   "sharePercent" | "calls" | "tokens" | "costUsd" | "lastRunAt";
@@ -540,10 +542,10 @@ const AgentAnalyticsMetricCard = ({
   return (
     <article
       data-slot="agent-analytics-kpi"
-      className="box-border flex min-w-0 flex-col gap-2 rounded-xl border border-border bg-background p-3.5"
+      className="box-border flex min-w-0 flex-col gap-2 rounded-xl bg-card p-3.5 shadow-[0_0_0_0.5px_var(--ui-border)]"
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="inline-flex min-w-0 items-center gap-1.5 text-xs font-medium text-muted-foreground">
+        <span className="inline-flex min-w-0 items-center gap-1.5 text-[11.5px] font-medium text-muted-foreground">
           {icon}
           <span className="truncate">{label}</span>
         </span>
@@ -555,7 +557,7 @@ const AgentAnalyticsMetricCard = ({
           </span>
         )}
       </div>
-      <span className="font-mono text-xl font-semibold text-foreground tabular-nums">
+      <span className="font-mono text-xl font-semibold tracking-tight text-foreground tabular-nums">
         {valueText}
       </span>
     </article>
@@ -568,9 +570,7 @@ interface AgentAnalyticsHeaderProps {
   projectName?: string;
   periods: readonly AgentAnalyticsPeriodOption[];
   selectedPeriod: string;
-  summary: AgentAnalyticsSummary;
   labels: AgentAnalyticsScreenLabels;
-  formatValue?: (val: number) => string;
   onPeriodChange: (periodId: string) => void;
 }
 
@@ -583,7 +583,10 @@ const AgentAnalyticsKpiGrid = ({
   labels: AgentAnalyticsScreenLabels;
   formatValue?: (val: number) => string;
 }) => (
-  <section className="grid grid-cols-1 gap-3 @[580px]:grid-cols-2 @[980px]:grid-cols-4">
+  <section
+    aria-label={labels.kpiSectionLabel}
+    className="grid grid-cols-1 gap-3 @[580px]:grid-cols-2 @[960px]:grid-cols-4"
+  >
     <AgentAnalyticsMetricCard
       label={labels.totalRunsLabel}
       valueText={formatAgentAnalyticsCount(summary.totalRuns, formatValue)}
@@ -613,33 +616,24 @@ const AgentAnalyticsKpiGrid = ({
 
 const AgentAnalyticsHeader = (props: AgentAnalyticsHeaderProps) => (
   <header data-slot="agent-analytics-header" className={agentAnalyticsHeaderClass}>
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div className="flex min-w-0 flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="m-0 text-lg font-semibold text-foreground">
-            {props.title ?? props.labels.defaultTitle}
-          </h2>
-          {props.projectName && (
-            <span className="rounded-full bg-secondary px-2.5 py-0.5 font-mono text-[11px] font-medium text-foreground">
-              {props.projectName}
-            </span>
-          )}
-        </div>
-        <p className="m-0 text-xs text-muted-foreground">
-          {props.subtitle ?? props.labels.defaultSubtitle}
-        </p>
-      </div>
-      <AgentAnalyticsPeriodPicker
-        periods={props.periods}
-        selectedPeriod={props.selectedPeriod}
-        label={props.labels.periodFilterLabel}
-        onPeriodChange={props.onPeriodChange}
-      />
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <h2 className="m-0 truncate text-[13px] font-semibold text-foreground">
+        {props.title ?? props.labels.defaultTitle}
+      </h2>
+      {props.projectName && (
+        <span className="rounded-[5px] bg-secondary px-1.5 py-0.5 font-mono text-[10.5px] font-medium leading-none text-foreground">
+          {props.projectName}
+        </span>
+      )}
+      <span className="hidden truncate text-[11px] text-muted-foreground @[760px]:inline">
+        {props.subtitle ?? props.labels.defaultSubtitle}
+      </span>
     </div>
-    <AgentAnalyticsKpiGrid
-      summary={props.summary}
-      labels={props.labels}
-      formatValue={props.formatValue}
+    <AgentAnalyticsPeriodPicker
+      periods={props.periods}
+      selectedPeriod={props.selectedPeriod}
+      label={props.labels.periodFilterLabel}
+      onPeriodChange={props.onPeriodChange}
     />
   </header>
 );
@@ -661,6 +655,7 @@ const AgentAnalyticsChartGrid = ({
           y1={tick.y}
           y2={tick.y}
           stroke="var(--ui-border)"
+          strokeOpacity={0.6}
           strokeWidth={1}
         />
         <text
@@ -780,7 +775,7 @@ const AgentAnalyticsBucketReadout = (p: {
     ? p.models.filter((item) => item.id === p.activeModelId)
     : p.models;
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-lg bg-secondary px-3 py-1.5 text-xs tabular-nums">
+    <div className="flex flex-wrap items-center gap-2 rounded-lg bg-secondary/45 px-2.5 py-1 text-[11.5px] shadow-[0_0_0_0.5px_var(--ui-border)] tabular-nums">
       <span className="font-medium text-muted-foreground">
         {p.labels.focusedBucketPrefix} {p.bucket.label}
       </span>
@@ -879,9 +874,11 @@ const AgentAnalyticsTrendChart = (props: AgentAnalyticsTrendChartProps) => {
 
   return (
     <section data-slot="agent-analytics-trend" className={agentAnalyticsCardClass}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/50 pb-2.5">
         <div className="flex flex-col gap-0.5">
-          <h2 className="m-0 text-sm font-semibold text-foreground">{props.labels.trendHeading}</h2>
+          <h2 className="m-0 text-[13px] font-semibold text-foreground">
+            {props.labels.trendHeading}
+          </h2>
           <p className="m-0 text-[11px] text-muted-foreground">{props.labels.trendSubtitle}</p>
         </div>
         {activeBucket && <AgentAnalyticsBucketReadout bucket={activeBucket} {...props} />}
@@ -921,7 +918,7 @@ const AgentAnalyticsSortHeader = ({
     <th
       scope="col"
       aria-sort={ariaSort}
-      className="px-3 py-2.5 text-right text-[11px] font-medium text-muted-foreground"
+      className="px-3 py-2 text-right text-[11px] font-medium text-muted-foreground"
     >
       <button
         type="button"
@@ -1059,11 +1056,11 @@ const AgentAnalyticsTableHeaderBar = ({
   labels: AgentAnalyticsScreenLabels;
   onClearFilter: () => void;
 }) => (
-  <div className="flex flex-wrap items-center justify-between gap-2">
+  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/50 pb-2.5">
     <div className="flex flex-wrap items-center gap-2">
-      <h2 className="m-0 text-sm font-semibold text-foreground">{labels.tableHeading}</h2>
+      <h2 className="m-0 text-[13px] font-semibold text-foreground">{labels.tableHeading}</h2>
       {activeModelName && (
-        <span className="rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-medium text-foreground">
+        <span className="rounded-[5px] bg-secondary px-2 py-0.5 text-[11px] font-medium leading-none text-foreground">
           {labels.tableFilteredBadge(activeModelName)}
         </span>
       )}
@@ -1074,7 +1071,7 @@ const AgentAnalyticsTableHeaderBar = ({
           {labels.allModelsAction}
         </button>
       )}
-      <span className="font-mono text-xs text-muted-foreground">
+      <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
         {labels.tableCountSummary(String(count))}
       </span>
     </div>
@@ -1100,8 +1097,8 @@ const AgentAnalyticsTableHead = ({
   ];
   return (
     <thead>
-      <tr className="border-b border-border bg-card">
-        <th scope="col" className="px-3 py-2.5 text-[11px] font-medium text-muted-foreground">
+      <tr className="border-b border-border/60 bg-secondary/35">
+        <th scope="col" className="px-3 py-2 text-[11px] font-medium text-muted-foreground">
           {labels.colModel}
         </th>
         {columns.map((col) => (
@@ -1142,14 +1139,14 @@ const AgentAnalyticsModelsTable = (props: AgentAnalyticsModelsTableProps) => (
       onClearFilter={props.onClearFilter}
     />
     {props.models.length === 0 ? (
-      <p className="m-0 rounded-xl border border-border bg-background p-4 text-xs text-muted-foreground">
+      <p className="m-0 rounded-lg bg-secondary/45 p-4 text-xs text-muted-foreground shadow-[0_0_0_0.5px_var(--ui-border)]">
         {props.labels.tableEmptyHint}
       </p>
     ) : (
       <div
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
         tabIndex={0}
-        className="overflow-x-auto rounded-xl border border-border bg-background outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="overflow-x-auto rounded-lg bg-card shadow-[0_0_0_0.5px_var(--ui-border)] outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <table className="w-full min-w-[600px] border-collapse text-left">
           <AgentAnalyticsTableHead
@@ -1304,6 +1301,50 @@ const useAgentAnalyticsState = <TSource,>(props: AgentAnalyticsScreenProps<TSour
   };
 };
 
+const AgentAnalyticsContent = <TSource,>({
+  state,
+  formatValue,
+}: {
+  state: ReturnType<typeof useAgentAnalyticsState<TSource>>;
+  formatValue?: (val: number) => string;
+}) => (
+  <div
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+    tabIndex={0}
+    className={agentAnalyticsScrollClass}
+  >
+    <AgentAnalyticsKpiGrid
+      summary={state.model.summary}
+      labels={state.labels}
+      formatValue={formatValue}
+    />
+    {state.model.trend.length > 0 && state.model.models.length > 0 && (
+      <AgentAnalyticsTrendChart
+        trend={state.model.trend}
+        models={state.model.models}
+        activeModelId={state.activeModelId}
+        labels={state.labels}
+        formatValue={formatValue}
+        onToggleModel={state.handleToggleModelFilter}
+        onClearFilter={state.handleClearModelFilter}
+      />
+    )}
+    <AgentAnalyticsModelsTable
+      models={state.visibleModels}
+      toneIndexById={state.toneIndexById}
+      activeModelName={state.activeModelName}
+      selectedModelId={state.selectedModelId}
+      sortKey={state.sortKey}
+      sortDirection={state.sortDirection}
+      labels={state.labels}
+      formatValue={formatValue}
+      onSort={state.handleSort}
+      onSelectModel={state.handleSelectModel}
+      onClearFilter={state.handleClearModelFilter}
+    />
+  </div>
+);
+
 const AgentAnalyticsBody = <TSource,>({
   state,
   formatValue,
@@ -1318,41 +1359,10 @@ const AgentAnalyticsBody = <TSource,>({
       projectName={state.model.projectName}
       periods={state.periods}
       selectedPeriod={state.selectedPeriod}
-      summary={state.model.summary}
       labels={state.labels}
-      formatValue={formatValue}
       onPeriodChange={state.setSelectedPeriod}
     />
-    <div
-      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-      tabIndex={0}
-      className={agentAnalyticsScrollClass}
-    >
-      {state.model.trend.length > 0 && state.model.models.length > 0 && (
-        <AgentAnalyticsTrendChart
-          trend={state.model.trend}
-          models={state.model.models}
-          activeModelId={state.activeModelId}
-          labels={state.labels}
-          formatValue={formatValue}
-          onToggleModel={state.handleToggleModelFilter}
-          onClearFilter={state.handleClearModelFilter}
-        />
-      )}
-      <AgentAnalyticsModelsTable
-        models={state.visibleModels}
-        toneIndexById={state.toneIndexById}
-        activeModelName={state.activeModelName}
-        selectedModelId={state.selectedModelId}
-        sortKey={state.sortKey}
-        sortDirection={state.sortDirection}
-        labels={state.labels}
-        formatValue={formatValue}
-        onSort={state.handleSort}
-        onSelectModel={state.handleSelectModel}
-        onClearFilter={state.handleClearModelFilter}
-      />
-    </div>
+    <AgentAnalyticsContent state={state} formatValue={formatValue} />
   </div>
 );
 
@@ -1378,7 +1388,7 @@ export const AgentAnalyticsScreen = <TSource = AgentAnalyticsScreenData,>(
         emptyState={props.emptyState}
         errorState={props.errorState}
         labels={state.labels}
-        className="flex min-h-full flex-1 flex-col"
+        className="flex min-h-0 flex-1 flex-col"
       >
         <AgentAnalyticsBody state={state} formatValue={props.formatValue} />
       </DataState>

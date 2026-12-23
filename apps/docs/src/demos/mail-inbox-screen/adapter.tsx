@@ -1,6 +1,6 @@
 "use client";
 
-import { MailInboxScreen, type MailInboxScreenData } from "@matt-ui/ui";
+import { MailInboxScreen, type MailInboxScreenData } from "@matt-ui/screens";
 import { RAW_MAILBOX_SNAPSHOT, type RawMailboxSnapshot } from "./data";
 
 const adaptMailbox = (raw: RawMailboxSnapshot): MailInboxScreenData => ({

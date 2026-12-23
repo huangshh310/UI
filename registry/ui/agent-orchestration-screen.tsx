@@ -44,8 +44,8 @@ export const agentOrchestrationRootVariants = cva(
   {
     variants: {
       embedded: {
-        false: "h-[740px] min-h-[600px] rounded-2xl border border-border shadow-xs",
-        true: "h-full min-h-[600px]",
+        false: "h-[740px] min-h-[600px] rounded-2xl shadow-[0_0_0_0.5px_var(--ui-border)]",
+        true: "h-full min-h-0 bg-card",
       },
     },
     defaultVariants: { embedded: false },
@@ -53,7 +53,7 @@ export const agentOrchestrationRootVariants = cva(
 );
 
 export const agentOrchestrationRunBadgeVariants = cva(
-  "box-border inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium leading-none",
+  "box-border inline-flex shrink-0 items-center gap-1 rounded-[5px] px-1.5 py-0.5 text-[10.5px] font-medium leading-none",
   {
     variants: {
       runState: {
@@ -68,13 +68,13 @@ export const agentOrchestrationRunBadgeVariants = cva(
 );
 
 export const agentOrchestrationStatusBadgeVariants = cva(
-  "box-border inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium leading-none",
+  "box-border inline-flex shrink-0 items-center gap-1 rounded-[5px] px-1.5 py-0.5 text-[10px] font-medium leading-none",
   {
     variants: {
       status: {
         running: "bg-info/12 text-info",
         completed: "bg-success/12 text-success",
-        waiting: "bg-muted text-muted-foreground",
+        waiting: "bg-secondary text-muted-foreground",
         failed: "bg-destructive/12 text-destructive",
       },
     },
@@ -83,37 +83,49 @@ export const agentOrchestrationStatusBadgeVariants = cva(
 );
 
 export const agentOrchestrationNodeVariants = cva(
-  "box-border flex h-[104px] w-[224px] cursor-pointer appearance-none flex-col justify-between rounded-xl border p-3 text-left shadow-xs transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+  "box-border flex h-[104px] w-[224px] cursor-pointer appearance-none flex-col justify-between rounded-xl border-0 bg-card p-2.5 text-left shadow-[0_0_0_0.5px_var(--ui-border),0_1px_2px_rgba(0,0,0,0.03)] transition-shadow duration-(--ui-duration-fast) outline-none hover:shadow-[0_0_0_0.5px_var(--ui-border-strong),0_2px_6px_rgba(0,0,0,0.05)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       selected: {
         false: "",
-        true: "ring-2 ring-ring",
+        true: "ring-1 ring-signal",
       },
       status: {
-        running: "border-border bg-secondary/75 ring-1 ring-ring/45",
-        completed: "border-success bg-card hover:shadow-xs",
-        waiting: "border-border bg-card hover:shadow-xs",
-        failed: "border-destructive bg-destructive/12",
+        running: "ring-1 ring-signal/45",
+        completed: "",
+        waiting: "",
+        failed: "ring-1 ring-destructive/60",
       },
     },
+    compoundVariants: [
+      {
+        selected: true,
+        status: "running",
+        class: "ring-1 ring-signal",
+      },
+      {
+        selected: true,
+        status: "failed",
+        class: "ring-1 ring-signal",
+      },
+    ],
     defaultVariants: { selected: false, status: "waiting" },
   },
 );
 
 export const agentOrchestrationTraceItemVariants = cva(
-  "box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-xs transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none",
+  "box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-3 border-0 border-b border-border/50 bg-card px-4 py-1.5 text-left text-xs transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/45 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       selected: {
-        false: "border-border bg-card hover:bg-accent/40",
-        true: "border-border bg-secondary/75 ring-1 ring-ring/45 ring-1 ring-ring",
+        false: "",
+        true: "bg-signal/[0.04] ring-1 ring-inset ring-signal/35",
       },
       status: {
         running: "",
         completed: "",
         waiting: "",
-        failed: "border-destructive",
+        failed: "bg-destructive/[0.03]",
       },
     },
     defaultVariants: { selected: false, status: "completed" },
@@ -125,7 +137,7 @@ export const agentOrchestrationContextBarVariants = cva(
   {
     variants: {
       level: {
-        normal: "bg-primary",
+        normal: "bg-signal",
         warning: "bg-warning",
         critical: "bg-destructive",
       },
@@ -134,11 +146,39 @@ export const agentOrchestrationContextBarVariants = cva(
   },
 );
 
+export const orchestrationTraceBarVariants = cva(
+  "h-full rounded-full transition-all duration-(--ui-duration-fast) motion-reduce:transition-none",
+  {
+    variants: {
+      status: {
+        running: "bg-signal",
+        completed: "bg-success",
+        waiting: "bg-muted-foreground/45",
+        failed: "bg-destructive",
+      },
+    },
+    defaultVariants: { status: "completed" },
+  },
+);
+
+export const orchestrationDrawerTabVariants = cva(
+  "box-border inline-flex h-6 shrink-0 cursor-pointer appearance-none items-center rounded-md border-0 px-2 text-[11px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none",
+  {
+    variants: {
+      active: {
+        true: "bg-secondary text-foreground",
+        false: "bg-transparent text-muted-foreground hover:bg-secondary/50 hover:text-foreground",
+      },
+    },
+    defaultVariants: { active: false },
+  },
+);
+
 export const orchestrationPrimaryButtonClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-2.5 text-[11.5px] font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground motion-reduce:transition-none";
 
 export const orchestrationSecondaryButtonClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-card px-2.5 text-[11.5px] font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground motion-reduce:transition-none";
 
 export const orchestrationScrollAreaClass =
   "min-h-0 flex-1 overflow-auto outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
@@ -572,33 +612,29 @@ const OrchestrationTitleBlock = (
     | "formatValue"
   >,
 ) => (
-  <div className="flex min-w-0 items-center gap-2.5">
-    <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-secondary text-info">
-      <GitBranch className="size-4" aria-hidden="true" />
-    </span>
-    <div className="min-w-0">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="m-0 truncate text-sm font-semibold text-foreground">{props.title}</h2>
-        {props.runId && (
-          <span className="rounded-md bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-            {props.runId}
-          </span>
-        )}
-        <span
-          data-slot="agent-orchestration-run-badge"
-          className={agentOrchestrationRunBadgeVariants({ runState: props.runState })}
-        >
-          {getOrchestrationRunStateLabel(props.runState, props.labels)}
-        </span>
-      </div>
-      <p className="m-0 truncate text-xs text-muted-foreground">
-        {props.subtitle ? `${props.subtitle} · ` : ""}
-        {props.labels.agentsSummary(
-          formatOrchestrationNumber(props.activeAgents, props.formatValue),
-          formatOrchestrationNumber(props.totalAgents, props.formatValue),
-        )}
-      </p>
+  <div className="flex min-w-0 flex-wrap items-center gap-2">
+    <div className="flex min-w-0 items-center gap-1.5 rounded-md bg-card px-2 py-0.5 shadow-[0_0_0_0.5px_var(--ui-border)]">
+      <GitBranch className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <h2 className="m-0 truncate text-[12px] font-semibold text-foreground">{props.title}</h2>
     </div>
+    {props.runId && (
+      <span className="rounded-[5px] bg-secondary/80 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground tabular-nums">
+        {props.runId}
+      </span>
+    )}
+    <span
+      data-slot="agent-orchestration-run-badge"
+      className={agentOrchestrationRunBadgeVariants({ runState: props.runState })}
+    >
+      {getOrchestrationRunStateLabel(props.runState, props.labels)}
+    </span>
+    <span className="hidden truncate text-[11px] text-muted-foreground tabular-nums @[780px]:inline">
+      {props.subtitle ? `${props.subtitle} · ` : ""}
+      {props.labels.agentsSummary(
+        formatOrchestrationNumber(props.activeAgents, props.formatValue),
+        formatOrchestrationNumber(props.totalAgents, props.formatValue),
+      )}
+    </span>
   </div>
 );
 
@@ -608,12 +644,12 @@ const OrchestrationControlsBlock = (
     "paused" | "tracesCount" | "totalCostUsd" | "labels" | "formatValue" | "onToggleRun"
   >,
 ) => (
-  <div className="flex flex-wrap items-center gap-2">
-    <span className="inline-flex items-center gap-1 rounded-lg bg-secondary px-2 py-1 font-mono text-[11px] font-medium text-foreground">
+  <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+    <span className="inline-flex h-7 items-center gap-1 rounded-lg bg-secondary/70 px-2 font-mono text-[11px] font-medium text-foreground tabular-nums">
       <Activity className="size-3 text-muted-foreground" aria-hidden="true" />
       {props.labels.tracesSummary(formatOrchestrationNumber(props.tracesCount, props.formatValue))}
     </span>
-    <span className="inline-flex items-center gap-1 rounded-lg bg-secondary px-2 py-1 font-mono text-[11px] font-medium text-foreground">
+    <span className="inline-flex h-7 items-center gap-1 rounded-lg bg-secondary/70 px-2 font-mono text-[11px] font-medium text-foreground tabular-nums">
       <Coins className="size-3 text-muted-foreground" aria-hidden="true" />
       {props.labels.costSummary(formatOrchestrationUsd(props.totalCostUsd))}
     </span>
@@ -625,9 +661,9 @@ const OrchestrationControlsBlock = (
       className={props.paused ? orchestrationPrimaryButtonClass : orchestrationSecondaryButtonClass}
     >
       {props.paused ? (
-        <Play className="size-3.5" aria-hidden="true" />
+        <Play className="size-3" aria-hidden="true" />
       ) : (
-        <Pause className="size-3.5" aria-hidden="true" />
+        <Pause className="size-3" aria-hidden="true" />
       )}
       {props.paused ? props.labels.resumeRun : props.labels.pauseRun}
     </button>
@@ -637,7 +673,7 @@ const OrchestrationControlsBlock = (
 const OrchestrationHeaderBar = (props: OrchestrationHeaderProps) => (
   <header
     data-slot="agent-orchestration-header"
-    className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-card px-4 py-3"
+    className="flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5"
   >
     <OrchestrationTitleBlock
       runId={props.runId}
@@ -675,15 +711,15 @@ const resolveFlowStroke = (
   paused: boolean,
 ): { stroke: string; strokeWidth: number; active: boolean } => {
   if (targetStatus === "failed") {
-    return { stroke: "var(--ui-destructive)", strokeWidth: 2.25, active: true };
+    return { stroke: "var(--ui-destructive)", strokeWidth: 1.75, active: true };
   }
   if (targetStatus === "running" && !paused) {
-    return { stroke: "var(--ui-primary)", strokeWidth: 2.5, active: true };
+    return { stroke: "var(--ui-signal)", strokeWidth: 2, active: true };
   }
   if (targetStatus === "completed") {
-    return { stroke: "var(--ui-success)", strokeWidth: 2, active: true };
+    return { stroke: "var(--ui-success)", strokeWidth: 1.75, active: true };
   }
-  return { stroke: "var(--ui-input)", strokeWidth: 1.75, active: false };
+  return { stroke: "var(--ui-border-strong)", strokeWidth: 1.5, active: false };
 };
 
 const OrchestrationStatusIcon = ({
@@ -710,47 +746,58 @@ const OrchestrationStatusIcon = ({
   return <Clock className="size-3 shrink-0" aria-hidden="true" />;
 };
 
-const OrchestrationTreeEdgesSvg = ({
-  positioned,
-  edges,
-  width,
-  height,
-  paused,
-}: {
+const OrchestrationTreeEdge = (p: {
+  source: PositionedOrchestrationAgent;
+  target: PositionedOrchestrationAgent;
+  paused: boolean;
+}) => {
+  const curve = computeOrchestrationTreeCurve(p.source, p.target);
+  const style = resolveFlowStroke(p.target.agent.status, p.paused);
+  return (
+    <g data-edge-active={style.active ? "true" : undefined}>
+      <path
+        d={curve.path}
+        fill="none"
+        stroke={style.stroke}
+        strokeWidth={style.strokeWidth}
+        strokeLinecap="round"
+        strokeDasharray={p.target.agent.status === "waiting" ? "5 4" : undefined}
+      />
+      <circle
+        cx={curve.startX}
+        cy={curve.startY}
+        r={3}
+        fill="var(--ui-card)"
+        stroke={style.stroke}
+        strokeWidth={1.5}
+      />
+      <polygon points={curve.arrowPoints} fill={style.stroke} />
+    </g>
+  );
+};
+
+const OrchestrationTreeEdgesSvg = (p: {
   positioned: readonly PositionedOrchestrationAgent[];
   edges: readonly AgentOrchestrationEdge[];
   width: number;
   height: number;
   paused: boolean;
 }) => {
-  const byId = new Map(positioned.map((item) => [item.agent.id, item]));
+  const byId = new Map(p.positioned.map((item) => [item.agent.id, item]));
   return (
     <svg
-      width={width}
-      height={height}
+      width={p.width}
+      height={p.height}
       aria-hidden="true"
       data-slot="agent-orchestration-edges"
       className="pointer-events-none absolute inset-0 overflow-visible"
     >
-      {edges.map((edge) => {
+      {p.edges.map((edge) => {
         const source = byId.get(edge.sourceId);
         const target = byId.get(edge.targetId);
         if (!source || !target) return null;
-        const curve = computeOrchestrationTreeCurve(source, target);
-        const style = resolveFlowStroke(target.agent.status, paused);
         return (
-          <g key={edge.id} data-edge-active={style.active ? "true" : undefined}>
-            <path
-              d={curve.path}
-              fill="none"
-              stroke={style.stroke}
-              strokeWidth={style.strokeWidth}
-              strokeLinecap="round"
-              strokeDasharray={target.agent.status === "waiting" ? "5 4" : undefined}
-            />
-            <circle cx={curve.startX} cy={curve.startY} r={3.5} fill={style.stroke} />
-            <polygon points={curve.arrowPoints} fill={style.stroke} />
-          </g>
+          <OrchestrationTreeEdge key={edge.id} source={source} target={target} paused={p.paused} />
         );
       })}
     </svg>
@@ -777,7 +824,7 @@ const OrchestrationEdgeLabels = ({
           <span
             key={`${edge.id}-label`}
             style={{ left: curve.midX, top: curve.midY }}
-            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full border border-border bg-card px-2 py-0.5 text-[10px] font-medium text-muted-foreground shadow-xs"
+            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-card px-2 py-0.5 text-[10px] font-medium text-muted-foreground shadow-[0_0_0_0.5px_var(--ui-border)]"
           >
             {edge.label}
           </span>
@@ -797,8 +844,8 @@ const OrchestrationNodeHeader = ({
   labels: AgentOrchestrationLabels;
 }) => (
   <div className="flex w-full items-center justify-between gap-1.5">
-    <span className="inline-flex min-w-0 items-center gap-1 text-[11px] font-medium text-muted-foreground">
-      <Bot className="size-3.5 shrink-0 text-info" aria-hidden="true" />
+    <span className="inline-flex min-w-0 items-center gap-1 rounded-[5px] bg-secondary/80 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+      <Bot className="size-3 shrink-0 text-info" aria-hidden="true" />
       <span className="truncate">{agent.role}</span>
     </span>
     <span className={agentOrchestrationStatusBadgeVariants({ status: agent.status })}>
@@ -808,14 +855,23 @@ const OrchestrationNodeHeader = ({
   </div>
 );
 
-const OrchestrationNodeCard = ({
-  item,
-  selected,
-  paused,
-  labels,
-  formatValue,
-  onSelectAgent,
-}: {
+const formatNodeMetrics = (
+  agent: PositionedOrchestrationAgent["agent"],
+  labels: AgentOrchestrationLabels,
+  formatValue?: (value: number) => string,
+): string => {
+  const cost = formatOrchestrationUsd(agent.costUsd);
+  if (agent.latencyMs !== undefined) {
+    return `${cost} · ${labels.durationLabel(formatOrchestrationNumber(agent.latencyMs, formatValue))}`;
+  }
+  const completed = agent.subtasks.filter((task) => task.status === "completed").length;
+  return `${cost} · ${labels.subtasksRatio(
+    formatOrchestrationNumber(completed, formatValue),
+    formatOrchestrationNumber(agent.subtasks.length, formatValue),
+  )}`;
+};
+
+const OrchestrationNodeCard = (p: {
   item: PositionedOrchestrationAgent;
   selected: boolean;
   paused: boolean;
@@ -823,35 +879,36 @@ const OrchestrationNodeCard = ({
   formatValue?: (value: number) => string;
   onSelectAgent: (agentId: string) => void;
 }) => {
-  const { agent } = item;
-  const completedSubtasks = agent.subtasks.filter((task) => task.status === "completed").length;
+  const { agent } = p.item;
   return (
     <button
       type="button"
-      aria-pressed={selected}
+      aria-pressed={p.selected}
       data-slot="agent-orchestration-node"
       data-agent-id={agent.id}
       data-status={agent.status}
-      onClick={() => onSelectAgent(agent.id)}
-      style={{ left: item.x, top: item.y }}
-      className={cn("absolute", agentOrchestrationNodeVariants({ selected, status: agent.status }))}
+      onClick={() => p.onSelectAgent(agent.id)}
+      style={{ left: p.item.x, top: p.item.y }}
+      className={cn(
+        "absolute",
+        agentOrchestrationNodeVariants({ selected: p.selected, status: agent.status }),
+      )}
     >
-      <OrchestrationNodeHeader agent={agent} paused={paused} labels={labels} />
+      <OrchestrationNodeHeader agent={agent} paused={p.paused} labels={p.labels} />
       <div className="min-w-0">
-        <span className="block truncate text-xs font-semibold text-foreground">{agent.name}</span>
+        <span className="block truncate text-[12px] font-semibold text-foreground">
+          {agent.name}
+        </span>
         {agent.currentTask && (
-          <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
+          <span className="mt-0.5 block truncate text-[10.5px] text-muted-foreground">
             {agent.currentTask}
           </span>
         )}
       </div>
       <div className="flex w-full items-center justify-between gap-2 text-[10px] text-muted-foreground">
         <span className="truncate font-mono">{agent.model}</span>
-        <span className="shrink-0 font-mono">
-          {labels.subtasksRatio(
-            formatOrchestrationNumber(completedSubtasks, formatValue),
-            formatOrchestrationNumber(agent.subtasks.length, formatValue),
-          )}
+        <span className="shrink-0 font-mono tabular-nums">
+          {formatNodeMetrics(agent, p.labels, p.formatValue)}
         </span>
       </div>
     </button>
@@ -864,7 +921,7 @@ const OrchestrationCanvasPane = (props: OrchestrationCanvasPaneProps) => {
     <section
       aria-label={props.regionLabel}
       data-slot="agent-orchestration-canvas"
-      className="relative flex min-h-0 flex-1 flex-col bg-background"
+      className="relative flex min-h-0 flex-1 flex-col bg-background/60"
     >
       <div
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
@@ -876,8 +933,9 @@ const OrchestrationCanvasPane = (props: OrchestrationCanvasPaneProps) => {
           style={{
             width: bounds.width,
             height: bounds.height,
-            backgroundImage: "radial-gradient(circle, var(--ui-border) 1.5px, transparent 1.5px)",
-            backgroundSize: "20px 20px",
+            backgroundImage:
+              "radial-gradient(circle, color-mix(in srgb, var(--ui-border) 85%, transparent) 1px, transparent 1px)",
+            backgroundSize: "16px 16px",
           }}
         >
           <OrchestrationTreeEdgesSvg
@@ -942,22 +1000,27 @@ const InspectorContextSection = ({
   const percent = computeContextPercent(agent.contextUsedTokens, agent.contextLimitTokens);
   const level = resolveContextLevel(percent);
   return (
-    <div className="rounded-xl border border-border bg-background p-3">
+    <div className="rounded-xl bg-card p-3 shadow-[0_0_0_0.5px_var(--ui-border)]">
       <div className="flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
-          <Cpu className="size-3.5 text-info" aria-hidden="true" />
+        <span className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-foreground">
+          <Cpu className="size-3.5 text-muted-foreground" aria-hidden="true" />
           {labels.contextHeading}
         </span>
-        <span className="font-mono text-xs font-semibold text-foreground">{percent}%</span>
+        <span className="font-mono text-[11.5px] font-semibold text-foreground tabular-nums">
+          {percent}%
+        </span>
       </div>
       <progress aria-label={labels.contextHeading} value={percent} max={100} className="sr-only" />
-      <div aria-hidden="true" className="mt-2 h-2 w-full overflow-hidden rounded-full bg-muted">
+      <div
+        aria-hidden="true"
+        className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-secondary"
+      >
         <div
           style={{ width: `${percent}%` }}
           className={agentOrchestrationContextBarVariants({ level })}
         />
       </div>
-      <p className="mt-1.5 mb-0 font-mono text-[11px] text-muted-foreground">
+      <p className="mt-1.5 mb-0 font-mono text-[10.5px] text-muted-foreground tabular-nums">
         {labels.contextUsageSummary(
           formatOrchestrationNumber(agent.contextUsedTokens, formatValue),
           formatOrchestrationNumber(agent.contextLimitTokens, formatValue),
@@ -977,35 +1040,35 @@ const InspectorCostSection = ({
   labels: AgentOrchestrationLabels;
   formatValue?: (value: number) => string;
 }) => (
-  <div className="rounded-xl border border-border bg-background p-3">
-    <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-      <Coins className="size-3.5 text-info" aria-hidden="true" />
+  <div className="rounded-xl bg-card p-3 shadow-[0_0_0_0.5px_var(--ui-border)]">
+    <div className="flex items-center gap-1.5 text-[11.5px] font-semibold text-foreground">
+      <Coins className="size-3.5 text-muted-foreground" aria-hidden="true" />
       {labels.costHeading}
     </div>
-    <dl className="mt-2 mb-0 grid grid-cols-2 gap-2">
-      <div className="rounded-lg border border-border bg-card px-2.5 py-2">
+    <dl className="mt-2 mb-0 grid grid-cols-2 gap-1.5">
+      <div className="rounded-lg bg-secondary/45 px-2.5 py-2">
         <dt className="text-[10px] text-muted-foreground">{labels.costTotalLabel}</dt>
-        <dd className="m-0 mt-0.5 font-mono text-xs font-semibold text-foreground">
+        <dd className="m-0 mt-0.5 font-mono text-xs font-semibold text-foreground tabular-nums">
           {formatOrchestrationUsd(agent.costUsd)}
         </dd>
       </div>
-      <div className="rounded-lg border border-border bg-card px-2.5 py-2">
+      <div className="rounded-lg bg-secondary/45 px-2.5 py-2">
         <dt className="text-[10px] text-muted-foreground">{labels.latencyLabel}</dt>
-        <dd className="m-0 mt-0.5 font-mono text-xs font-semibold text-foreground">
+        <dd className="m-0 mt-0.5 font-mono text-xs font-semibold text-foreground tabular-nums">
           {agent.latencyMs !== undefined
             ? labels.durationLabel(formatOrchestrationNumber(agent.latencyMs, formatValue))
             : "—"}
         </dd>
       </div>
-      <div className="rounded-lg border border-border bg-card px-2.5 py-2">
+      <div className="rounded-lg bg-secondary/45 px-2.5 py-2">
         <dt className="text-[10px] text-muted-foreground">{labels.inputTokensLabel}</dt>
-        <dd className="m-0 mt-0.5 font-mono text-xs font-medium text-foreground">
+        <dd className="m-0 mt-0.5 font-mono text-xs font-medium text-foreground tabular-nums">
           {formatOrchestrationNumber(agent.inputTokens, formatValue)}
         </dd>
       </div>
-      <div className="rounded-lg border border-border bg-card px-2.5 py-2">
+      <div className="rounded-lg bg-secondary/45 px-2.5 py-2">
         <dt className="text-[10px] text-muted-foreground">{labels.outputTokensLabel}</dt>
-        <dd className="m-0 mt-0.5 font-mono text-xs font-medium text-foreground">
+        <dd className="m-0 mt-0.5 font-mono text-xs font-medium text-foreground tabular-nums">
           {formatOrchestrationNumber(agent.outputTokens, formatValue)}
         </dd>
       </div>
@@ -1022,28 +1085,25 @@ const InspectorSubtasksSection = ({
   labels: AgentOrchestrationLabels;
   formatValue?: (value: number) => string;
 }) => (
-  <div className="rounded-xl border border-border bg-background p-3">
-    <div className="flex items-center justify-between gap-2">
-      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
-        <ListChecks className="size-3.5 text-info" aria-hidden="true" />
+  <div className="overflow-hidden rounded-xl bg-card shadow-[0_0_0_0.5px_var(--ui-border)]">
+    <div className="flex items-center justify-between gap-2 border-b border-border/50 px-3 py-2">
+      <span className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-foreground">
+        <ListChecks className="size-3.5 text-muted-foreground" aria-hidden="true" />
         {labels.subtasksHeading}
       </span>
-      <span className="font-mono text-[11px] text-muted-foreground">
+      <span className="font-mono text-[10.5px] text-muted-foreground tabular-nums">
         {formatOrchestrationNumber(agent.subtasks.length, formatValue)}
       </span>
     </div>
-    <ul className="mt-2 mb-0 flex list-none flex-col gap-1.5 p-0">
+    <ul className="m-0 flex list-none flex-col divide-y divide-border/50 p-0">
       {agent.subtasks.map((task) => (
-        <li
-          key={task.id}
-          className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs"
-        >
+        <li key={task.id} className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
           <span className="flex min-w-0 items-center gap-1.5">
             <InspectorSubtaskIcon status={task.status} />
             <span className="truncate text-foreground">{task.title}</span>
           </span>
           {task.durationMs !== undefined && (
-            <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
+            <span className="shrink-0 font-mono text-[10px] text-muted-foreground tabular-nums">
               {labels.durationLabel(formatOrchestrationNumber(task.durationMs, formatValue))}
             </span>
           )}
@@ -1064,15 +1124,15 @@ const InspectorSelectedTraceCard = ({
 }) => (
   <div
     data-slot="agent-orchestration-selected-trace"
-    className="rounded-xl border border-border bg-secondary/75 ring-1 ring-ring/45 p-3"
+    className="rounded-xl bg-signal/[0.04] p-3 ring-1 ring-signal/35"
   >
     <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-info">
       <span>{labels.selectedTraceHeading}</span>
-      <span className="font-mono">
+      <span className="font-mono tabular-nums">
         {labels.durationLabel(formatOrchestrationNumber(trace.durationMs, formatValue))}
       </span>
     </div>
-    <p className="mt-1 mb-0 text-xs font-medium text-foreground">{trace.action}</p>
+    <p className="mt-1 mb-0 font-mono text-xs font-medium text-foreground">{trace.action}</p>
     {trace.summary && (
       <p className="mt-1 mb-0 text-[11px] text-muted-foreground">{trace.summary}</p>
     )}
@@ -1091,13 +1151,13 @@ const InspectorAgentContent = ({
   formatValue?: (value: number) => string;
 }) => (
   <div className="flex flex-col gap-3 p-3.5">
-    <div>
-      <p className="m-0 text-sm font-semibold text-foreground">{agent.name}</p>
-      <p className="mt-0.5 mb-0 text-xs text-muted-foreground">
+    <div className="border-b border-border/50 pb-3">
+      <p className="m-0 text-[13px] font-semibold text-foreground">{agent.name}</p>
+      <p className="mt-0.5 mb-0 text-[11.5px] text-muted-foreground">
         {agent.role} · <span className="font-mono">{agent.model}</span>
       </p>
       {agent.currentTask && (
-        <p className="mt-1.5 mb-0 rounded-lg bg-secondary px-2.5 py-1.5 text-xs text-foreground">
+        <p className="mt-2 mb-0 rounded-lg bg-secondary/55 px-2.5 py-1.5 text-[11.5px] text-foreground">
           {agent.currentTask}
         </p>
       )}
@@ -1121,10 +1181,10 @@ const OrchestrationInspectorPane = ({
   <aside
     aria-label={regionLabel}
     data-slot="agent-orchestration-inspector"
-    className="flex min-h-0 flex-col border-t border-border bg-card @[900px]:border-t-0 @[900px]:border-l"
+    className="flex min-h-0 flex-col border-t border-border/60 bg-card @[900px]:border-t-0 @[900px]:border-l"
   >
-    <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-3.5 py-2.5">
-      <h2 className="m-0 text-xs font-semibold text-foreground">{labels.inspectorTitle}</h2>
+    <div className="flex min-h-10 shrink-0 items-center justify-between gap-2 border-b border-border/60 px-3.5 py-2">
+      <h2 className="m-0 text-[11.5px] font-semibold text-foreground">{labels.inspectorTitle}</h2>
       {agent && (
         <span className={agentOrchestrationStatusBadgeVariants({ status: agent.status })}>
           {getOrchestrationStatusLabel(agent.status, labels)}
@@ -1149,6 +1209,14 @@ const OrchestrationInspectorPane = ({
     </div>
   </aside>
 );
+type DrawerViewMode = "trace" | "tokens" | "events";
+
+const DRAWER_VIEW_TABS: readonly { id: DrawerViewMode; label: string }[] = [
+  { id: "trace", label: "Trace" },
+  { id: "tokens", label: "Tokens" },
+  { id: "events", label: "Events" },
+];
+
 interface OrchestrationTracesPaneProps {
   regionLabel: string;
   traces: readonly AgentOrchestrationTrace[];
@@ -1158,102 +1226,197 @@ interface OrchestrationTracesPaneProps {
   onSelectTrace: (trace: AgentOrchestrationTrace) => void;
 }
 
-const OrchestrationTraceRow = ({
-  trace,
-  selected,
-  labels,
-  formatValue,
-  onSelectTrace,
-}: {
+const computeWaterfallBar = (
+  index: number,
+  total: number,
+  durationMs: number,
+  maxDurationMs: number,
+): { offsetPct: number; widthPct: number } => {
+  const safeMax = Math.max(1, maxDurationMs);
+  const rawWidth = Math.round((durationMs / safeMax) * 70);
+  const widthPct = Math.min(72, Math.max(10, rawWidth));
+  const maxOffset = Math.max(0, 100 - widthPct);
+  const stepRatio = total <= 1 ? 0 : index / (total - 1);
+  return { offsetPct: Math.round(stepRatio * maxOffset * 0.45), widthPct };
+};
+
+interface TraceRowMetaProps {
   trace: AgentOrchestrationTrace;
-  selected: boolean;
+  viewMode: DrawerViewMode;
+  index: number;
+  total: number;
+  maxDurationMs: number;
   labels: AgentOrchestrationLabels;
   formatValue?: (value: number) => string;
+}
+
+const OrchestrationTokensMeta = (
+  p: Pick<TraceRowMetaProps, "trace" | "labels" | "formatValue">,
+) => (
+  <div className="flex shrink-0 items-center gap-2.5 font-mono text-[10.5px] text-muted-foreground tabular-nums">
+    <span>
+      {p.trace.tokensUsed !== undefined
+        ? `${formatOrchestrationNumber(p.trace.tokensUsed, p.formatValue)} tok`
+        : "—"}
+    </span>
+    <span className="w-14 text-right">
+      {p.trace.costUsd !== undefined ? formatOrchestrationUsd(p.trace.costUsd) : "—"}
+    </span>
+    <span className={agentOrchestrationStatusBadgeVariants({ status: p.trace.status })}>
+      {getOrchestrationStatusLabel(p.trace.status, p.labels)}
+    </span>
+  </div>
+);
+
+const OrchestrationTraceRowMeta = (p: TraceRowMetaProps) => {
+  if (p.viewMode === "tokens") {
+    return (
+      <OrchestrationTokensMeta trace={p.trace} labels={p.labels} formatValue={p.formatValue} />
+    );
+  }
+  const bar = computeWaterfallBar(p.index, p.total, p.trace.durationMs, p.maxDurationMs);
+  return (
+    <div className="flex shrink-0 items-center gap-2.5">
+      {p.viewMode === "trace" && (
+        <span
+          aria-hidden="true"
+          className="relative hidden h-1.5 w-20 overflow-hidden rounded-full bg-secondary/80 @[560px]:block @[820px]:w-28"
+        >
+          <span
+            style={{ left: `${bar.offsetPct}%`, width: `${bar.widthPct}%` }}
+            className={`absolute top-0 bottom-0 ${orchestrationTraceBarVariants({ status: p.trace.status })}`}
+          />
+        </span>
+      )}
+      <span className="w-14 shrink-0 text-right font-mono text-[10.5px] text-muted-foreground tabular-nums">
+        {p.labels.durationLabel(formatOrchestrationNumber(p.trace.durationMs, p.formatValue))}
+      </span>
+      <span className={agentOrchestrationStatusBadgeVariants({ status: p.trace.status })}>
+        {getOrchestrationStatusLabel(p.trace.status, p.labels)}
+      </span>
+    </div>
+  );
+};
+
+interface TraceRowProps extends TraceRowMetaProps {
+  selected: boolean;
   onSelectTrace: (trace: AgentOrchestrationTrace) => void;
-}) => (
+}
+
+const OrchestrationTraceRow = (p: TraceRowProps) => (
   <li>
     <button
       type="button"
-      aria-pressed={selected}
+      aria-pressed={p.selected}
       data-slot="agent-orchestration-trace-item"
-      data-trace-id={trace.id}
-      data-status={trace.status}
-      onClick={() => onSelectTrace(trace)}
-      className={agentOrchestrationTraceItemVariants({ selected, status: trace.status })}
+      data-trace-id={p.trace.id}
+      data-status={p.trace.status}
+      onClick={() => p.onSelectTrace(p.trace)}
+      className={agentOrchestrationTraceItemVariants({
+        selected: p.selected,
+        status: p.trace.status,
+      })}
     >
-      <div className="flex min-w-0 items-center gap-2.5">
-        <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
-          {trace.timestamp}
+      <div className="flex min-w-0 items-center gap-2">
+        <span className="w-14 shrink-0 font-mono text-[10.5px] text-muted-foreground tabular-nums">
+          {p.trace.timestamp}
         </span>
-        <span className="shrink-0 rounded-md bg-secondary px-1.5 py-0.5 text-[11px] font-medium text-foreground">
-          {trace.agentName}
+        <span className="shrink-0 rounded-[5px] bg-secondary/80 px-1.5 py-0.5 text-[10.5px] font-medium text-foreground">
+          {p.trace.agentName}
         </span>
-        <span className="truncate font-medium text-foreground">{trace.action}</span>
-        {trace.summary && (
-          <span className="hidden truncate text-[11px] text-muted-foreground @[720px]:inline">
-            {trace.summary}
+        <span className="truncate font-mono text-[11.5px] font-medium text-foreground">
+          {p.trace.action}
+        </span>
+        {p.trace.summary && (
+          <span className="hidden truncate text-[11px] text-muted-foreground @[760px]:inline">
+            {p.trace.summary}
           </span>
         )}
       </div>
-      <div className="flex shrink-0 items-center gap-2">
-        <span className="inline-flex items-center gap-1 font-mono text-[11px] text-muted-foreground">
-          <Clock className="size-3" aria-hidden="true" />
-          {labels.durationLabel(formatOrchestrationNumber(trace.durationMs, formatValue))}
-        </span>
-        <span className={agentOrchestrationStatusBadgeVariants({ status: trace.status })}>
-          {getOrchestrationStatusLabel(trace.status, labels)}
-        </span>
-      </div>
+      <OrchestrationTraceRowMeta {...p} />
     </button>
   </li>
 );
 
-const OrchestrationTracesPane = ({
-  regionLabel,
-  traces,
-  selectedTraceId,
-  labels,
-  formatValue,
-  onSelectTrace,
-}: OrchestrationTracesPaneProps) => (
-  <section
-    aria-label={regionLabel}
-    data-slot="agent-orchestration-traces"
-    className="flex h-[184px] shrink-0 flex-col border-t border-border bg-card"
-  >
-    <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-4 py-2">
-      <h2 className="m-0 inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
-        <Activity className="size-3.5 text-info" aria-hidden="true" />
-        {labels.tracesHeading}
+const OrchestrationTracesHeader = (p: {
+  tracesCount: number;
+  viewMode: DrawerViewMode;
+  labels: AgentOrchestrationLabels;
+  formatValue?: (value: number) => string;
+  onChangeView: (next: DrawerViewMode) => void;
+}) => (
+  <div className="flex min-h-9 shrink-0 items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5">
+    <div className="flex items-center gap-3">
+      <h2 className="m-0 inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-foreground">
+        <Activity className="size-3.5 text-muted-foreground" aria-hidden="true" />
+        {p.labels.tracesHeading}
       </h2>
-      <span className="font-mono text-[11px] text-muted-foreground">
-        {labels.tracesSummary(formatOrchestrationNumber(traces.length, formatValue))}
-      </span>
+      <div className="flex items-center gap-0.5">
+        {DRAWER_VIEW_TABS.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            aria-pressed={p.viewMode === tab.id}
+            onClick={() => p.onChangeView(tab.id)}
+            className={orchestrationDrawerTabVariants({ active: p.viewMode === tab.id })}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
     </div>
-    <div
-      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-      tabIndex={0}
-      className={orchestrationScrollAreaClass}
-    >
-      {traces.length === 0 ? (
-        <p className="m-0 p-4 text-xs text-muted-foreground">{labels.tracesEmptyHint}</p>
-      ) : (
-        <ol className="m-0 flex list-none flex-col gap-1.5 p-2.5">
-          {traces.map((trace) => (
-            <OrchestrationTraceRow
-              key={trace.id}
-              trace={trace}
-              selected={trace.id === selectedTraceId}
-              labels={labels}
-              formatValue={formatValue}
-              onSelectTrace={onSelectTrace}
-            />
-          ))}
-        </ol>
-      )}
-    </div>
-  </section>
+    <span className="font-mono text-[10.5px] text-muted-foreground tabular-nums">
+      {p.labels.tracesSummary(formatOrchestrationNumber(p.tracesCount, p.formatValue))}
+    </span>
+  </div>
 );
+
+const OrchestrationTracesPane = (p: OrchestrationTracesPaneProps) => {
+  const [viewMode, setViewMode] = useState<DrawerViewMode>("trace");
+  const maxDurationMs = p.traces.reduce((acc, item) => Math.max(acc, item.durationMs), 1);
+
+  return (
+    <section
+      aria-label={p.regionLabel}
+      data-slot="agent-orchestration-traces"
+      className="flex h-[188px] shrink-0 flex-col border-t border-border/60 bg-card"
+    >
+      <OrchestrationTracesHeader
+        tracesCount={p.traces.length}
+        viewMode={viewMode}
+        labels={p.labels}
+        formatValue={p.formatValue}
+        onChangeView={setViewMode}
+      />
+      <div
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+        tabIndex={0}
+        className={orchestrationScrollAreaClass}
+      >
+        {p.traces.length === 0 ? (
+          <p className="m-0 p-4 text-xs text-muted-foreground">{p.labels.tracesEmptyHint}</p>
+        ) : (
+          <ol className="m-0 flex list-none flex-col p-0">
+            {p.traces.map((trace, index) => (
+              <OrchestrationTraceRow
+                key={trace.id}
+                trace={trace}
+                selected={trace.id === p.selectedTraceId}
+                viewMode={viewMode}
+                index={index}
+                total={p.traces.length}
+                maxDurationMs={maxDurationMs}
+                labels={p.labels}
+                formatValue={p.formatValue}
+                onSelectTrace={p.onSelectTrace}
+              />
+            ))}
+          </ol>
+        )}
+      </div>
+    </section>
+  );
+};
 const EMPTY_ORCHESTRATION_DATA: AgentOrchestrationData = {
   title: "",
   runState: "running",
@@ -1445,7 +1608,7 @@ export const AgentOrchestrationScreen = <TSource = AgentOrchestrationData,>(
         emptyState={props.emptyState}
         errorState={props.errorState}
         labels={state.labels}
-        className="min-h-full flex-1"
+        className="min-h-0 flex-1"
       >
         <OrchestrationWorkspace
           uid={uid}

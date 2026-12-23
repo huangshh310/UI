@@ -1,6 +1,6 @@
 "use client";
 
-import { AgentGuardrailsScreen, type AgentGuardrailsData } from "@matt-ui/ui";
+import { AgentGuardrailsScreen, type AgentGuardrailsData } from "@matt-ui/screens";
 import { RAW_GUARDRAIL_TELEMETRY, type RawGuardrailTelemetry } from "./data";
 
 const adaptGuardrailTelemetry = (raw: RawGuardrailTelemetry): AgentGuardrailsData => ({

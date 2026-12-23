@@ -309,6 +309,8 @@ test.describe("组件详情页", () => {
     const sidebar = page.getByRole("navigation", { name: "组件导航" });
     await expect(sidebar).toBeVisible();
     expect(await sidebar.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+    const searchBox = await sidebar.getByRole("searchbox", { name: "筛选导航列表" }).boundingBox();
+    expect(searchBox?.height ?? 0).toBeGreaterThanOrEqual(34);
 
     // 等待侧边栏初始自动定位到 Tree（位于导航与布局分组中段），再点击紧邻的 Sortable 验证滚动位置不变
     await expect.poll(() => sidebar.evaluate((el) => el.scrollTop)).toBeGreaterThan(200);

@@ -18,25 +18,24 @@ import {
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
 import {
-  CheckCircle2,
+  Check,
   ExternalLink,
-  Plug,
+  Plus,
   Search,
   SearchX,
   Settings2,
   ShieldAlert,
-  Unplug,
   X,
 } from "lucide-react";
 import { type ComponentProps, type ReactNode, useCallback, useMemo, useState } from "react";
 
 export const integrationsRootVariants = cva(
-  "@container relative box-border flex w-full min-w-0 flex-col bg-background text-sm text-foreground antialiased",
+  "@container relative box-border flex w-full min-w-0 flex-col bg-card text-sm text-foreground antialiased",
   {
     variants: {
       inShell: {
-        true: "min-h-full bg-card",
-        false: "min-h-[640px] overflow-hidden rounded-2xl border border-border",
+        true: "h-full min-h-0 bg-card",
+        false: "h-[740px] min-h-[580px] overflow-hidden rounded-2xl border border-border shadow-xs",
       },
     },
     defaultVariants: { inShell: false },
@@ -47,15 +46,15 @@ export const integrationsScrollClass =
   "flex min-h-0 flex-1 flex-col overflow-y-auto outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const integrationsStickyBarClass =
-  "sticky top-0 z-(--ui-z-sticky) flex flex-col gap-3 border-b border-border bg-card px-4 py-4 @[640px]:px-6";
+  "sticky top-0 z-(--ui-z-sticky) bg-card/95 px-6 pt-6 pb-4 backdrop-blur-xs @[720px]:px-8 @[720px]:pt-7";
 
 export const integrationsCategoryPillVariants = cva(
-  "box-border inline-flex cursor-pointer appearance-none items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border inline-flex h-7 cursor-pointer appearance-none items-center gap-1 rounded-lg border-0 px-2.5 text-[12px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
   {
     variants: {
       active: {
-        true: "border-border bg-secondary shadow-xs text-foreground",
-        false: "border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground",
+        true: "bg-secondary text-foreground",
+        false: "bg-transparent text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
       },
     },
     defaultVariants: { active: false },
@@ -63,13 +62,13 @@ export const integrationsCategoryPillVariants = cva(
 );
 
 export const integrationsStatusBadgeVariants = cva(
-  "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium",
+  "inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium leading-none",
   {
     variants: {
       status: {
         connected: "bg-success/12 text-success",
-        disconnected: "bg-muted text-muted-foreground",
-        attention: "bg-warning/14 text-warning",
+        disconnected: "bg-secondary text-muted-foreground",
+        attention: "bg-warning/16 text-warning",
       },
     },
     defaultVariants: { status: "disconnected" },
@@ -77,16 +76,16 @@ export const integrationsStatusBadgeVariants = cva(
 );
 
 export const integrationsToneVariants = cva(
-  "inline-flex size-10 shrink-0 items-center justify-center rounded-xl font-mono text-xs font-semibold",
+  "inline-flex size-9 shrink-0 items-center justify-center rounded-xl font-mono text-[11px] font-semibold shadow-[0_0_0_0.5px_var(--ui-border)]",
   {
     variants: {
       tone: {
-        primary: "bg-info/12 text-info",
-        info: "bg-info/12 text-info",
-        success: "bg-success/12 text-success",
-        warning: "bg-warning/14 text-warning",
-        signal: "bg-info/12 text-info",
-        neutral: "bg-muted text-muted-foreground",
+        primary: "bg-palette-blue/12 text-palette-blue",
+        info: "bg-palette-cyan/12 text-palette-cyan",
+        success: "bg-palette-green/12 text-palette-green",
+        warning: "bg-palette-amber/14 text-palette-amber",
+        signal: "bg-palette-purple/12 text-palette-purple",
+        neutral: "bg-secondary text-foreground",
       },
     },
     defaultVariants: { tone: "primary" },
@@ -94,16 +93,16 @@ export const integrationsToneVariants = cva(
 );
 
 export const integrationsCardClass =
-  "box-border flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-card p-4 transition-colors duration-(--ui-duration-fast) hover:shadow-xs";
+  "group box-border flex min-w-0 items-center justify-between gap-3 rounded-xl px-2.5 py-2.5 transition-colors duration-(--ui-duration-fast) hover:bg-secondary/45";
 
 export const integrationsPrimaryBtnClass =
-  "box-border inline-flex h-8 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-lg border-0 bg-card px-2.5 text-[11.5px] font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const integrationsSecondaryBtnClass =
-  "box-border inline-flex h-8 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-lg border-0 bg-card px-2 text-[11.5px] font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const integrationsDangerBtnClass =
-  "box-border inline-flex h-8 cursor-pointer appearance-none items-center justify-center gap-1 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-destructive transition-colors duration-(--ui-duration-fast) outline-none hover:border-destructive/40 hover:bg-destructive/12 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-lg border-0 bg-primary px-2.5 text-[11.5px] font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 export type IntegrationConnectionStatus = "connected" | "disconnected" | "attention";
 export type IntegrationTone = "primary" | "info" | "success" | "warning" | "signal" | "neutral";
 
@@ -371,31 +370,27 @@ const stripIntegrationsProps = (
   } = props;
   return domProps;
 };
-const IntegrationsSearchField = ({
-  query,
-  labels,
-  onChange,
-}: {
+const IntegrationsSearchField = (p: {
   query: string;
   labels: IntegrationsScreenLabels;
   onChange: (value: string) => void;
 }) => (
-  <div className="box-border flex h-9 min-w-52 flex-1 items-center gap-2 rounded-lg border border-border bg-background px-2.5 transition-colors duration-(--ui-duration-fast) focus-within:border-ring/50 focus-within:ring-2 focus-within:ring-ring/20 @[680px]:max-w-72">
+  <div className="box-border flex h-8 min-w-44 flex-1 items-center gap-1.5 rounded-lg bg-card px-2.5 shadow-[0_0_0_0.5px_var(--ui-border)] transition-shadow duration-(--ui-duration-fast) focus-within:shadow-[0_0_0_1px_var(--ui-ring)] @[680px]:max-w-60">
     <Search className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
     <input
       type="search"
-      value={query}
-      onChange={(event) => onChange(event.target.value)}
-      placeholder={labels.searchPlaceholder}
-      aria-label={labels.searchAriaLabel}
-      className="box-border min-w-0 flex-1 border-0 bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground"
+      value={p.query}
+      onChange={(event) => p.onChange(event.target.value)}
+      placeholder={p.labels.searchPlaceholder}
+      aria-label={p.labels.searchAriaLabel}
+      className="box-border min-w-0 flex-1 border-0 bg-transparent text-[12px] text-foreground outline-none placeholder:text-muted-foreground"
     />
-    {query.length > 0 && (
+    {p.query.length > 0 && (
       <button
         type="button"
-        aria-label={labels.clearSearchLabel}
-        onClick={() => onChange("")}
-        className="box-border inline-flex size-5 cursor-pointer appearance-none items-center justify-center rounded border-0 bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
+        aria-label={p.labels.clearSearchLabel}
+        onClick={() => p.onChange("")}
+        className="box-border inline-flex size-4 cursor-pointer appearance-none items-center justify-center rounded border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
       >
         <X className="size-3" aria-hidden="true" />
       </button>
@@ -418,14 +413,7 @@ interface IntegrationsToolbarProps {
   onCategoryChange: (categoryId: string) => void;
 }
 
-const IntegrationsCategoryPills = ({
-  categories,
-  activeCategory,
-  allItems,
-  labels,
-  formatValue,
-  onCategoryChange,
-}: {
+const IntegrationsCategoryPills = (p: {
   categories: readonly IntegrationCategoryOption[];
   activeCategory: string;
   allItems: readonly IntegrationAppItem[];
@@ -435,23 +423,23 @@ const IntegrationsCategoryPills = ({
 }) => (
   <fieldset
     data-slot="integrations-categories"
-    className="m-0 flex flex-wrap items-center gap-1.5 border-0 p-0"
+    className="m-0 flex flex-wrap items-center gap-1 border-0 p-0"
   >
-    <legend className="sr-only">{labels.categoryGroupLabel}</legend>
-    {categories.map((cat) => {
-      const active = activeCategory === cat.id;
-      const count = countIntegrationsByCategory(allItems, cat.id);
+    <legend className="sr-only">{p.labels.categoryGroupLabel}</legend>
+    {p.categories.map((cat) => {
+      const active = p.activeCategory === cat.id;
+      const count = countIntegrationsByCategory(p.allItems, cat.id);
       return (
         <button
           key={cat.id}
           type="button"
           aria-pressed={active}
-          onClick={() => onCategoryChange(cat.id)}
+          onClick={() => p.onCategoryChange(cat.id)}
           className={integrationsCategoryPillVariants({ active })}
         >
           <span>{cat.label}</span>
-          <span className="font-mono text-[11px] text-muted-foreground">
-            {formatIntegrationsNumber(count, formatValue)}
+          <span className="font-mono text-[10.5px] text-muted-foreground tabular-nums">
+            {formatIntegrationsNumber(count, p.formatValue)}
           </span>
         </button>
       );
@@ -461,62 +449,57 @@ const IntegrationsCategoryPills = ({
 
 const IntegrationsToolbar = (p: IntegrationsToolbarProps) => (
   <header data-slot="integrations-toolbar" className={integrationsStickyBarClass}>
-    <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="mx-auto flex w-full max-w-[820px] flex-col gap-4">
       <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="m-0 text-lg font-semibold text-foreground">
+        <div className="flex flex-wrap items-baseline gap-2.5">
+          <h2 className="m-0 text-[19px] font-semibold tracking-tight text-foreground">
             {p.title ?? p.labels.defaultTitle}
           </h2>
           <span
             data-slot="integrations-connected-count"
-            className="inline-flex items-center gap-1 rounded-full bg-success/12 px-2.5 py-0.5 font-mono text-[11px] font-medium text-success"
+            className="font-mono text-[11.5px] text-muted-foreground tabular-nums"
           >
-            <CheckCircle2 className="size-3" aria-hidden="true" />
-            <span>
-              {p.labels.connectedSummary(
-                formatIntegrationsNumber(p.connectedCount, p.formatValue),
-                formatIntegrationsNumber(p.totalCount, p.formatValue),
-              )}
-            </span>
+            {p.labels.connectedSummary(
+              formatIntegrationsNumber(p.connectedCount, p.formatValue),
+              formatIntegrationsNumber(p.totalCount, p.formatValue),
+            )}
           </span>
         </div>
-        {p.subtitle && <p className="m-0 mt-1 text-xs text-muted-foreground">{p.subtitle}</p>}
+        {p.subtitle && <p className="m-0 mt-1 text-[12.5px] text-muted-foreground">{p.subtitle}</p>}
       </div>
-      <IntegrationsSearchField
-        query={p.searchQuery}
-        labels={p.labels}
-        onChange={p.onSearchChange}
-      />
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <IntegrationsCategoryPills
+          categories={p.categories}
+          activeCategory={p.activeCategory}
+          allItems={p.allItems}
+          labels={p.labels}
+          formatValue={p.formatValue}
+          onCategoryChange={p.onCategoryChange}
+        />
+        <IntegrationsSearchField
+          query={p.searchQuery}
+          labels={p.labels}
+          onChange={p.onSearchChange}
+        />
+      </div>
     </div>
-    <IntegrationsCategoryPills
-      categories={p.categories}
-      activeCategory={p.activeCategory}
-      allItems={p.allItems}
-      labels={p.labels}
-      formatValue={p.formatValue}
-      onCategoryChange={p.onCategoryChange}
-    />
   </header>
 );
-const IntegrationDocsLink = ({
-  item,
-  labels,
-  onOpenDocs,
-}: {
+const IntegrationDocsInline = (p: {
   item: ResolvedIntegrationItem;
   labels: IntegrationsScreenLabels;
   onOpenDocs?: (item: IntegrationAppItem, url: string) => void;
 }) => {
-  if (!item.docsUrl) return null;
-  const safeUrl = isSafeIntegrationDocsUrl(item.docsUrl) ? item.docsUrl.trim() : undefined;
+  if (!p.item.docsUrl) return null;
+  const safeUrl = isSafeIntegrationDocsUrl(p.item.docsUrl) ? p.item.docsUrl.trim() : undefined;
   if (!safeUrl) {
     return (
       <span
         data-slot="integrations-blocked-link"
-        className="inline-flex items-center gap-1 text-[11px] font-medium text-warning"
+        className="inline-flex items-center gap-0.5 text-[10.5px] font-medium text-warning"
       >
-        <ShieldAlert className="size-3.5" aria-hidden="true" />
-        <span>{labels.blockedDocsNotice}</span>
+        <ShieldAlert className="size-3" aria-hidden="true" />
+        <span>{p.labels.blockedDocsNotice}</span>
       </span>
     );
   }
@@ -526,121 +509,122 @@ const IntegrationDocsLink = ({
       target="_blank"
       rel="noopener noreferrer"
       data-slot="integrations-docs-link"
-      onClick={() => onOpenDocs?.(item, safeUrl)}
-      className="inline-flex items-center gap-1 rounded text-xs font-medium text-info no-underline transition-colors duration-(--ui-duration-fast) outline-none hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
+      onClick={() => p.onOpenDocs?.(p.item, safeUrl)}
+      className="inline-flex items-center gap-0.5 rounded text-[11px] text-muted-foreground no-underline transition-colors duration-(--ui-duration-fast) outline-none hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
-      <span>{item.docsLabel ?? labels.docsLinkLabel}</span>
-      <ExternalLink className="size-3" aria-hidden="true" />
+      <span>{p.item.docsLabel ?? p.labels.docsLinkLabel}</span>
+      <ExternalLink className="size-2.5" aria-hidden="true" />
     </a>
   );
 };
 
-const IntegrationCardActions = ({
-  item,
-  labels,
-  onConnect,
-  onConfigure,
-  onDisconnect,
-}: {
+const IntegrationCardActions = (p: {
   item: ResolvedIntegrationItem;
   labels: IntegrationsScreenLabels;
   onConnect: (item: IntegrationAppItem) => void;
   onConfigure: (item: IntegrationAppItem) => void;
   onDisconnect: (item: IntegrationAppItem) => void;
 }) => {
-  if (item.effectiveStatus === "disconnected") {
+  if (p.item.effectiveStatus === "disconnected") {
     return (
       <button
         type="button"
         data-slot="integrations-connect-btn"
-        onClick={() => onConnect(item)}
+        onClick={() => p.onConnect(p.item)}
         className={integrationsPrimaryBtnClass}
       >
-        <Plug className="size-3.5" aria-hidden="true" />
-        <span>{labels.connectAction}</span>
+        <Plus className="size-3.5" aria-hidden="true" />
+        <span>{p.labels.connectAction}</span>
       </button>
     );
   }
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex shrink-0 items-center gap-1.5">
       <button
         type="button"
         data-slot="integrations-configure-btn"
-        onClick={() => onConfigure(item)}
+        onClick={() => p.onConfigure(p.item)}
         className={integrationsSecondaryBtnClass}
       >
-        <Settings2 className="size-3.5" aria-hidden="true" />
-        <span>{labels.configureAction}</span>
+        <Settings2 className="size-3" aria-hidden="true" />
+        <span>{p.labels.configureAction}</span>
       </button>
       <button
         type="button"
         data-slot="integrations-disconnect-btn"
-        onClick={() => onDisconnect(item)}
+        onClick={() => p.onDisconnect(p.item)}
         className={integrationsDangerBtnClass}
       >
-        <Unplug className="size-3.5" aria-hidden="true" />
-        <span>{labels.disconnectAction}</span>
+        <Check className="size-3" aria-hidden="true" />
+        <span>{p.labels.disconnectAction}</span>
       </button>
     </div>
   );
 };
 
-interface IntegrationAppCardProps {
+const IntegrationAppRow = (p: {
   item: ResolvedIntegrationItem;
   labels: IntegrationsScreenLabels;
   onConnect: (item: IntegrationAppItem) => void;
   onConfigure: (item: IntegrationAppItem) => void;
   onDisconnect: (item: IntegrationAppItem) => void;
   onOpenDocs?: (item: IntegrationAppItem, url: string) => void;
-}
-
-const IntegrationAppCard = (p: IntegrationAppCardProps) => (
+}) => (
   <article
     data-slot="integrations-card"
     data-integration-id={p.item.id}
     data-connection-status={p.item.effectiveStatus}
     className={integrationsCardClass}
   >
-    <div className="flex items-start justify-between gap-3">
-      <div className="flex min-w-0 items-center gap-3">
-        <span
-          className={integrationsToneVariants({ tone: p.item.tone ?? "primary" })}
-          aria-hidden="true"
-        >
-          {p.item.icon ?? getIntegrationMonogram(p.item)}
-        </span>
-        <div className="min-w-0">
-          <h2 className="m-0 truncate text-sm font-semibold text-foreground">{p.item.name}</h2>
-          <span className="mt-0.5 inline-flex items-center rounded-md bg-secondary px-1.5 py-0.5 text-[11px] font-medium text-secondary-foreground">
-            {p.item.categoryLabel}
-          </span>
-        </div>
-      </div>
-      <span className={integrationsStatusBadgeVariants({ status: p.item.effectiveStatus })}>
-        {getIntegrationStatusLabel(p.item.effectiveStatus, p.labels)}
+    <div className="flex min-w-0 flex-1 items-center gap-3">
+      <span
+        className={integrationsToneVariants({ tone: p.item.tone ?? "primary" })}
+        aria-hidden="true"
+      >
+        {p.item.icon ?? getIntegrationMonogram(p.item)}
       </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <h3 className="m-0 truncate text-[12.5px] font-semibold text-foreground">
+            {p.item.name}
+          </h3>
+          {p.item.effectiveStatus !== "disconnected" && (
+            <span className={integrationsStatusBadgeVariants({ status: p.item.effectiveStatus })}>
+              {getIntegrationStatusLabel(p.item.effectiveStatus, p.labels)}
+            </span>
+          )}
+          <IntegrationDocsInline item={p.item} labels={p.labels} onOpenDocs={p.onOpenDocs} />
+        </div>
+        <p className="m-0 mt-0.5 truncate text-[11.5px] text-muted-foreground">
+          {p.item.accountHint && p.item.effectiveStatus !== "disconnected"
+            ? `${p.item.accountHint} · ${p.item.description}`
+            : p.item.description}
+        </p>
+      </div>
     </div>
-    <p className="m-0 line-clamp-2 text-xs text-muted-foreground">{p.item.description}</p>
-    {p.item.accountHint && p.item.effectiveStatus !== "disconnected" && (
-      <p className="m-0 truncate font-mono text-[11px] text-muted-foreground">
-        {p.item.accountHint}
-      </p>
-    )}
-    <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
-      <IntegrationDocsLink item={p.item} labels={p.labels} onOpenDocs={p.onOpenDocs} />
-      <IntegrationCardActions
-        item={p.item}
-        labels={p.labels}
-        onConnect={p.onConnect}
-        onConfigure={p.onConfigure}
-        onDisconnect={p.onDisconnect}
-      />
-    </div>
+    <IntegrationCardActions
+      item={p.item}
+      labels={p.labels}
+      onConnect={p.onConnect}
+      onConfigure={p.onConfigure}
+      onDisconnect={p.onDisconnect}
+    />
   </article>
 );
 
+const groupByCategory = (items: readonly ResolvedIntegrationItem[]) => {
+  const map = new Map<string, { label: string; items: ResolvedIntegrationItem[] }>();
+  for (const item of items) {
+    const existing = map.get(item.categoryId);
+    if (existing) existing.items.push(item);
+    else map.set(item.categoryId, { label: item.categoryLabel, items: [item] });
+  }
+  return [...map.entries()];
+};
+
 interface IntegrationsGridProps {
   items: readonly ResolvedIntegrationItem[];
+  grouped?: boolean;
   labels: IntegrationsScreenLabels;
   onConnect: (item: IntegrationAppItem) => void;
   onConfigure: (item: IntegrationAppItem) => void;
@@ -649,48 +633,61 @@ interface IntegrationsGridProps {
   onResetFilters: () => void;
 }
 
+const IntegrationsFilteredEmpty = (p: {
+  labels: IntegrationsScreenLabels;
+  onResetFilters: () => void;
+}) => (
+  <div className="mx-auto w-full max-w-[820px] px-6 py-4 @[720px]:px-8">
+    <div
+      data-slot="integrations-filtered-empty"
+      className="box-border flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-secondary/25 px-4 py-12 text-center"
+    >
+      <span className="inline-flex size-10 items-center justify-center rounded-xl bg-secondary text-muted-foreground">
+        <SearchX className="size-5" aria-hidden="true" />
+      </span>
+      <p className="m-0 text-[13px] font-semibold text-foreground">{p.labels.filteredEmptyTitle}</p>
+      <p className="m-0 max-w-sm text-[12px] text-muted-foreground">
+        {p.labels.filteredEmptyDescription}
+      </p>
+      <button type="button" onClick={p.onResetFilters} className={integrationsSecondaryBtnClass}>
+        {p.labels.resetFiltersAction}
+      </button>
+    </div>
+  </div>
+);
+
 const IntegrationsGrid = (p: IntegrationsGridProps) => {
   if (p.items.length === 0) {
-    return (
-      <div className="p-4 @[640px]:p-6">
-        <div
-          data-slot="integrations-filtered-empty"
-          className="box-border flex flex-col items-center justify-center gap-2.5 rounded-2xl border border-dashed border-border bg-muted/30 px-4 py-12 text-center"
-        >
-          <span className="inline-flex size-10 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-            <SearchX className="size-5" aria-hidden="true" />
-          </span>
-          <p className="m-0 text-sm font-semibold text-foreground">{p.labels.filteredEmptyTitle}</p>
-          <p className="m-0 max-w-sm text-xs text-muted-foreground">
-            {p.labels.filteredEmptyDescription}
-          </p>
-          <button
-            type="button"
-            onClick={p.onResetFilters}
-            className={integrationsSecondaryBtnClass}
-          >
-            {p.labels.resetFiltersAction}
-          </button>
-        </div>
-      </div>
-    );
+    return <IntegrationsFilteredEmpty labels={p.labels} onResetFilters={p.onResetFilters} />;
   }
+  const sections = p.grouped
+    ? groupByCategory(p.items)
+    : ([["filtered", { label: "", items: [...p.items] }]] as const);
 
   return (
     <div
       data-slot="integrations-grid"
-      className="grid grid-cols-1 gap-3.5 p-4 @[560px]:grid-cols-2 @[640px]:p-6 @[920px]:grid-cols-3"
+      className="mx-auto flex w-full max-w-[820px] flex-col gap-6 px-6 pt-2 pb-8 @[720px]:px-8"
     >
-      {p.items.map((item) => (
-        <IntegrationAppCard
-          key={item.id}
-          item={item}
-          labels={p.labels}
-          onConnect={p.onConnect}
-          onConfigure={p.onConfigure}
-          onDisconnect={p.onDisconnect}
-          onOpenDocs={p.onOpenDocs}
-        />
+      {sections.map(([groupId, group]) => (
+        <section key={groupId} className="flex flex-col gap-2">
+          {group.label && (
+            <h2 className="m-0 px-2.5 text-[12px] font-semibold text-foreground">{group.label}</h2>
+          )}
+          <div className="grid grid-cols-1 gap-x-6 gap-y-1 @[640px]:grid-cols-2">
+            {group.items.map((item) => (
+              <IntegrationAppRow
+                key={item.id}
+                item={item}
+                labels={p.labels}
+                onConnect={p.onConnect}
+                onConfigure={p.onConfigure}
+                onDisconnect={p.onDisconnect}
+                onOpenDocs={p.onOpenDocs}
+              />
+            ))}
+          </div>
+        </section>
       ))}
     </div>
   );
@@ -848,6 +845,7 @@ const IntegrationsBody = <TSource,>({
     />
     <IntegrationsGrid
       items={state.visibleItems}
+      grouped={state.activeCategory === INTEGRATIONS_ALL_CATEGORY && !state.searchQuery.trim()}
       labels={state.labels}
       onConnect={state.handleConnect}
       onConfigure={state.handleConfigure}

@@ -1,6 +1,6 @@
 "use client";
 
-import { AiChatConnectionScreen, type AiChatConnectionData } from "@matt-ui/ui";
+import { AiChatConnectionScreen, type AiChatConnectionData } from "@matt-ui/screens";
 import { RAW_CONNECTOR_HEALTH, type RawConnectorHealth } from "./data";
 
 const adaptConnectorHealth = (raw: RawConnectorHealth): AiChatConnectionData => ({

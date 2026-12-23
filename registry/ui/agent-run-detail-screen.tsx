@@ -25,6 +25,7 @@ import {
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
 import {
+  Activity,
   AlertTriangle,
   Bot,
   Brain,
@@ -32,6 +33,8 @@ import {
   Coins,
   Cpu,
   Layers,
+  Pause,
+  Play,
   RefreshCw,
   Wrench,
 } from "lucide-react";
@@ -42,8 +45,8 @@ export const agentRunDetailRootVariants = cva(
   {
     variants: {
       inShell: {
-        false: "h-[760px] min-h-[620px] rounded-2xl border border-border shadow-xs",
-        true: "h-full min-h-[620px]",
+        false: "h-[760px] min-h-[620px] rounded-2xl shadow-[0_0_0_0.5px_var(--ui-border)]",
+        true: "h-full min-h-0 bg-card",
       },
     },
     defaultVariants: { inShell: false },
@@ -51,13 +54,13 @@ export const agentRunDetailRootVariants = cva(
 );
 
 export const agentRunDetailStatusBadgeVariants = cva(
-  "box-border inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium leading-none",
+  "box-border inline-flex shrink-0 items-center gap-1 rounded-[5px] px-1.5 py-0.5 text-[10.5px] font-medium leading-none",
   {
     variants: {
       status: {
         running: "bg-info/12 text-info",
         succeeded: "bg-success/12 text-success",
-        partial_failed: "bg-warning/14 text-warning",
+        partial_failed: "bg-warning/15 text-warning",
         failed: "bg-destructive/12 text-destructive",
       },
     },
@@ -66,12 +69,13 @@ export const agentRunDetailStatusBadgeVariants = cva(
 );
 
 export const agentRunSpanFilterChipVariants = cva(
-  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-md border-0 px-2 text-[11.5px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       active: {
-        false: "border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground",
-        true: "border-info/30 bg-info/12 text-info",
+        false:
+          "bg-card text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] hover:bg-secondary/60",
+        true: "bg-primary text-primary-foreground",
       },
     },
     defaultVariants: { active: false },
@@ -79,13 +83,13 @@ export const agentRunSpanFilterChipVariants = cva(
 );
 
 export const agentRunSpanKindBadgeVariants = cva(
-  "box-border inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium leading-none",
+  "box-border inline-flex shrink-0 items-center gap-1 rounded-[5px] px-1.5 py-0.5 text-[10px] font-medium leading-none",
   {
     variants: {
       kind: {
         thinking: "bg-info/12 text-info",
         tool_call: "bg-success/12 text-success",
-        sub_agent: "bg-warning/14 text-warning",
+        sub_agent: "bg-warning/15 text-warning",
         failure: "bg-destructive/12 text-destructive",
       },
     },
@@ -94,12 +98,12 @@ export const agentRunSpanKindBadgeVariants = cva(
 );
 
 export const agentRunSpanRowVariants = cva(
-  "box-border grid w-full cursor-pointer appearance-none grid-cols-[minmax(168px,230px)_minmax(200px,1fr)_68px] items-center gap-3 border-0 border-b border-border px-4 py-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+  "box-border grid w-full cursor-pointer appearance-none grid-cols-[minmax(168px,230px)_minmax(200px,1fr)_68px] items-center gap-3 border-0 border-b border-border/50 px-4 py-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       selected: {
-        false: "bg-card hover:bg-accent",
-        true: "bg-info/12",
+        false: "bg-card hover:bg-secondary/35",
+        true: "bg-signal/[0.04] ring-1 ring-inset ring-signal/35",
       },
     },
     defaultVariants: { selected: false },
@@ -107,18 +111,18 @@ export const agentRunSpanRowVariants = cva(
 );
 
 export const agentRunSpanBarVariants = cva(
-  "box-border absolute top-1.5 bottom-1.5 flex items-center overflow-hidden rounded-md border px-1.5 transition-colors duration-(--ui-duration-fast) motion-reduce:transition-none",
+  "box-border absolute top-1.5 bottom-1.5 flex items-center overflow-hidden rounded-md px-1.5 transition-colors duration-(--ui-duration-fast) motion-reduce:transition-none",
   {
     variants: {
       kind: {
-        thinking: "border-info/30 bg-info/12 text-info",
-        tool_call: "border-success bg-success/12 text-success",
-        sub_agent: "border-warning bg-warning/14 text-warning",
-        failure: "border-destructive bg-destructive/12 text-destructive",
+        thinking: "bg-info/12 text-info shadow-[0_0_0_0.5px_var(--ui-info)]",
+        tool_call: "bg-success/12 text-success shadow-[0_0_0_0.5px_var(--ui-success)]",
+        sub_agent: "bg-warning/15 text-warning shadow-[0_0_0_0.5px_var(--ui-warning)]",
+        failure: "bg-destructive/12 text-destructive shadow-[0_0_0_0.5px_var(--ui-destructive)]",
       },
       selected: {
         false: "",
-        true: "ring-2 ring-ring",
+        true: "ring-1 ring-signal",
       },
     },
     defaultVariants: { kind: "thinking", selected: false },
@@ -126,13 +130,13 @@ export const agentRunSpanBarVariants = cva(
 );
 
 export const runDetailPrimaryButtonClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-md border-0 bg-primary px-2.5 text-[11.5px] font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground motion-reduce:transition-none";
 
 export const runDetailSecondaryButtonClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-md border-0 bg-card px-2.5 text-[11.5px] font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground motion-reduce:transition-none";
 
 export const runDetailScrollAreaClass =
-  "min-h-0 flex-1 overflow-auto outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "min-h-0 flex-1 overflow-auto bg-card outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 /** 单次智能体运行整体状态 */
 export type AgentRunDetailStatus = "running" | "succeeded" | "partial_failed" | "failed";
 
@@ -478,9 +482,12 @@ interface RunDetailSummaryBandProps {
   spans: readonly AgentRunSpan[];
   kindFilter: AgentRunSpanFilter;
   kindCounts: Readonly<Record<AgentRunSpanFilter, number>>;
+  paused?: boolean;
   labels: AgentRunDetailLabels;
   formatValue?: (value: number) => string;
   onKindFilterChange: (filter: AgentRunSpanFilter) => void;
+  onTogglePause?: () => void;
+  onHeaderRetry?: () => void;
 }
 
 const RunDetailMetricCard = ({
@@ -494,25 +501,19 @@ const RunDetailMetricCard = ({
   value: ReactNode;
   hint?: string;
 }) => (
-  <div className="box-border flex flex-col gap-1 rounded-xl border border-border bg-background px-3 py-2">
+  <div className="box-border flex flex-col gap-1 rounded-xl bg-card px-3 py-2 shadow-[0_0_0_0.5px_var(--ui-border)]">
     <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
       {icon}
       <span>{label}</span>
     </div>
     <div className="font-mono text-sm font-semibold text-foreground tabular-nums">{value}</div>
-    {hint && <div className="text-[11px] text-muted-foreground">{hint}</div>}
+    {hint && (
+      <div className="font-mono text-[10.5px] text-muted-foreground tabular-nums">{hint}</div>
+    )}
   </div>
 );
 
-const RunDetailMetricsGrid = ({
-  summary,
-  labels,
-  formatValue,
-}: {
-  summary: AgentRunDetailSummary;
-  labels: AgentRunDetailLabels;
-  formatValue?: (value: number) => string;
-}) => {
+const RunDetailMetricsGrid = ({ summary, labels, formatValue }: RunDetailSummaryBandProps) => {
   const tokensHint =
     summary.inputTokens !== undefined && summary.outputTokens !== undefined
       ? labels.tokensBreakdown(
@@ -566,7 +567,7 @@ const RunDetailDistributionSvg = ({
         aria-hidden="true"
         viewBox="0 0 100 6"
         preserveAspectRatio="none"
-        className="block h-1.5 w-full overflow-hidden rounded-full bg-muted"
+        className="block h-1.5 w-full overflow-hidden rounded-full bg-secondary"
       >
         {segments.map((seg) =>
           seg.width > 0 ? (
@@ -591,13 +592,7 @@ const RunDetailKindFilterBar = ({
   labels,
   formatValue,
   onKindFilterChange,
-}: {
-  kindFilter: AgentRunSpanFilter;
-  kindCounts: Readonly<Record<AgentRunSpanFilter, number>>;
-  labels: AgentRunDetailLabels;
-  formatValue?: (value: number) => string;
-  onKindFilterChange: (filter: AgentRunSpanFilter) => void;
-}) => {
+}: RunDetailSummaryBandProps) => {
   const options: readonly AgentRunSpanFilter[] = ["all", ...RUN_DETAIL_SPAN_KINDS];
   return (
     <fieldset className="m-0 flex flex-wrap items-center gap-1.5 border-0 p-0">
@@ -632,43 +627,81 @@ const RunDetailKindFilterBar = ({
   );
 };
 
-const RunDetailTitleRow = (
-  props: Pick<
-    RunDetailSummaryBandProps,
-    "runId" | "title" | "subtitle" | "agentName" | "modelName" | "startedAtLabel" | "labels"
-  >,
-) => (
-  <div className="flex flex-wrap items-start justify-between gap-2">
-    <div className="min-w-0">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="m-0 text-base font-semibold tracking-tight text-foreground">
+const RunDetailTopBarActions = ({
+  summary,
+  paused,
+  labels,
+  onTogglePause,
+  onHeaderRetry,
+}: RunDetailSummaryBandProps) => {
+  if (summary.status === "running" && onTogglePause) {
+    const Icon = paused ? Play : Pause;
+    return (
+      <button
+        type="button"
+        aria-pressed={Boolean(paused)}
+        onClick={onTogglePause}
+        className={runDetailSecondaryButtonClass}
+      >
+        <Icon className="size-3" aria-hidden="true" />
+        <span>{paused ? "继续" : "暂停"}</span>
+      </button>
+    );
+  }
+  if ((summary.status === "failed" || summary.status === "partial_failed") && onHeaderRetry) {
+    return (
+      <button type="button" onClick={onHeaderRetry} className={runDetailPrimaryButtonClass}>
+        <RefreshCw className="size-3" aria-hidden="true" />
+        <span>{labels.retry}</span>
+      </button>
+    );
+  }
+  return null;
+};
+
+const RunDetailTitleMeta = (props: RunDetailSummaryBandProps) => (
+  <div className="flex shrink-0 flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+    {props.agentName && (
+      <span className="rounded-[5px] bg-secondary/80 px-1.5 py-0.5 font-medium text-foreground">
+        {props.agentName}
+      </span>
+    )}
+    {props.modelName && (
+      <span className="rounded-[5px] bg-card px-1.5 py-0.5 font-mono text-[10.5px] text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]">
+        {props.modelName}
+      </span>
+    )}
+    {props.startedAtLabel && (
+      <span className="font-mono text-[11px] tabular-nums">{props.startedAtLabel}</span>
+    )}
+    <RunDetailTopBarActions {...props} />
+  </div>
+);
+
+const RunDetailTitleRow = (props: RunDetailSummaryBandProps) => (
+  <div className="box-border flex min-h-10 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5">
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <div className="flex min-w-0 items-center gap-1.5 rounded-md bg-card px-2 py-0.5 shadow-[0_0_0_0.5px_var(--ui-border)]">
+        <Activity className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <h2 className="m-0 truncate text-[12px] font-semibold text-foreground">
           {props.title || props.labels.defaultTitle}
         </h2>
-        {props.runId && (
-          <span className="rounded-md bg-secondary px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
-            {props.runId}
-          </span>
-        )}
       </div>
+      {props.runId && (
+        <span className="rounded-[5px] bg-secondary/80 px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-muted-foreground tabular-nums">
+          {props.runId}
+        </span>
+      )}
+      <span className={agentRunDetailStatusBadgeVariants({ status: props.summary.status })}>
+        {getRunDetailStatusLabel(props.summary.status, props.labels)}
+      </span>
       {props.subtitle && (
-        <p className="mt-0.5 mb-0 text-xs text-muted-foreground">{props.subtitle}</p>
+        <p className="m-0 hidden truncate text-[11px] text-muted-foreground @[900px]:inline">
+          {props.subtitle}
+        </p>
       )}
     </div>
-    <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-      {props.agentName && (
-        <span className="rounded-md bg-secondary px-2 py-0.5 font-medium text-foreground">
-          {props.agentName}
-        </span>
-      )}
-      {props.modelName && (
-        <span className="rounded-md border border-border bg-background px-2 py-0.5 font-mono text-[11px] text-foreground">
-          {props.modelName}
-        </span>
-      )}
-      {props.startedAtLabel && (
-        <span className="font-mono text-[11px]">{props.startedAtLabel}</span>
-      )}
-    </div>
+    <RunDetailTitleMeta {...props} />
   </div>
 );
 
@@ -676,30 +709,19 @@ const RunDetailSummaryBand = (props: RunDetailSummaryBandProps) => (
   <header
     aria-label={props.regionLabel}
     data-slot="agent-run-detail-summary"
-    className="flex shrink-0 flex-col gap-3 border-b border-border bg-card px-4 py-3.5"
+    className="flex shrink-0 flex-col bg-card"
   >
-    <RunDetailTitleRow
-      runId={props.runId}
-      title={props.title}
-      subtitle={props.subtitle}
-      agentName={props.agentName}
-      modelName={props.modelName}
-      startedAtLabel={props.startedAtLabel}
-      labels={props.labels}
-    />
-    <RunDetailMetricsGrid
-      summary={props.summary}
-      labels={props.labels}
-      formatValue={props.formatValue}
-    />
-    <RunDetailDistributionSvg spans={props.spans} ariaLabel={props.labels.distributionChartLabel} />
-    <RunDetailKindFilterBar
-      kindFilter={props.kindFilter}
-      kindCounts={props.kindCounts}
-      labels={props.labels}
-      formatValue={props.formatValue}
-      onKindFilterChange={props.onKindFilterChange}
-    />
+    <RunDetailTitleRow {...props} />
+    <div className="flex flex-col gap-2.5 border-b border-border/60 bg-card px-4 py-3">
+      <RunDetailMetricsGrid {...props} />
+      <RunDetailDistributionSvg
+        spans={props.spans}
+        ariaLabel={props.labels.distributionChartLabel}
+      />
+    </div>
+    <div className="box-border flex min-h-10 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5">
+      <RunDetailKindFilterBar {...props} />
+    </div>
   </header>
 );
 interface RunDetailWaterfallProps {
@@ -732,7 +754,7 @@ const RunDetailAxisHeader = ({
   labels: AgentRunDetailLabels;
   formatValue?: (value: number) => string;
 }) => (
-  <div className="sticky top-0 z-10 grid grid-cols-[minmax(168px,230px)_minmax(200px,1fr)_68px] items-center gap-3 border-b border-border bg-background px-4 py-2 text-[11px] font-semibold text-muted-foreground">
+  <div className="sticky top-0 z-10 grid min-w-[480px] grid-cols-[minmax(168px,230px)_minmax(200px,1fr)_68px] items-center gap-3 border-b border-border/60 bg-card px-4 py-2 text-[11px] font-medium text-muted-foreground">
     <span>{labels.timelineHeaderSpan}</span>
     <div className="relative flex items-center justify-between">
       <span className="sr-only">{labels.timelineHeaderTrack}</span>
@@ -760,17 +782,17 @@ const RunDetailSpanIdentity = ({
     <span style={{ paddingLeft: `${indentPx}px` }} className="flex min-w-0 flex-col gap-0.5">
       <span className="flex min-w-0 items-center gap-1.5">
         <RunDetailSpanKindIcon kind={span.kind} />
-        <span className="truncate text-xs font-semibold text-foreground">{span.name}</span>
+        <span className="truncate text-xs font-medium text-foreground">{span.name}</span>
       </span>
       <span className="flex flex-wrap items-center gap-1.5">
         <span className={agentRunSpanKindBadgeVariants({ kind: span.kind })}>
           {getRunDetailSpanKindLabel(span.kind, labels)}
         </span>
         {span.actorName && (
-          <span className="truncate text-[10px] text-muted-foreground">{span.actorName}</span>
+          <span className="truncate text-[10.5px] text-muted-foreground">{span.actorName}</span>
         )}
         {retried && (
-          <span className="rounded-md bg-info/12 px-1.5 py-0.5 text-[10px] font-medium text-info">
+          <span className="rounded-[5px] bg-info/12 px-1.5 py-0.5 text-[10px] font-medium text-info">
             {labels.retriedSpanTag}
           </span>
         )}
@@ -794,13 +816,13 @@ const RunDetailSpanTrack = ({
 }) => {
   const bar = computeSpanBarGeometry(span, totalMs);
   return (
-    <span className="relative block h-8 w-full rounded-lg bg-background">
+    <span className="relative block h-8 w-full rounded-md bg-secondary/40">
       {ticks.map((tick) => (
         <span
           key={tick.pct}
           aria-hidden="true"
           style={{ left: `${tick.pct}%` }}
-          className="pointer-events-none absolute top-0 bottom-0 w-px bg-border"
+          className="pointer-events-none absolute top-0 bottom-0 w-px bg-border/50"
         />
       ))}
       <span
@@ -808,7 +830,7 @@ const RunDetailSpanTrack = ({
         style={{ left: `${bar.leftPct}%`, width: `${bar.widthPct}%` }}
         className={agentRunSpanBarVariants({ kind: span.kind, selected })}
       >
-        <span className="truncate font-mono text-[10px] font-semibold tabular-nums">
+        <span className="truncate font-mono text-[10px] font-medium tabular-nums">
           {formatRunDetailDuration(span.durationMs, formatValue)}
         </span>
       </span>
@@ -874,7 +896,7 @@ const RunDetailWaterfallPane = (props: RunDetailWaterfallProps) => {
           {props.labels.emptySpansHint}
         </div>
       ) : (
-        <div className="flex min-w-[480px] flex-col">
+        <div className="flex min-w-[480px] flex-col bg-card">
           {props.spans.map((span) => (
             <RunDetailSpanRow
               key={span.id}
@@ -904,11 +926,11 @@ interface RunDetailInspectorProps {
 
 const RunDetailPayloadBlock = ({ heading, content }: { heading: string; content: string }) => (
   <div className="flex flex-col gap-1.5">
-    <h3 className="m-0 text-xs font-semibold text-foreground">{heading}</h3>
+    <h3 className="m-0 text-[11.5px] font-semibold text-foreground">{heading}</h3>
     <pre
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
-      className="m-0 max-h-44 overflow-auto rounded-xl border border-border bg-background p-3 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-foreground outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      className="m-0 max-h-44 overflow-auto rounded-lg bg-secondary/45 p-3 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
       {content}
     </pre>
@@ -925,30 +947,30 @@ const RunDetailInspectorMeta = ({
   formatValue?: (value: number) => string;
 }) => (
   <div className="grid grid-cols-2 gap-2">
-    <div className="rounded-lg border border-border bg-background px-2.5 py-2">
-      <div className="text-[11px] text-muted-foreground">{labels.inspectorStartOffsetLabel}</div>
-      <div className="font-mono text-xs font-semibold text-foreground tabular-nums">
+    <div className="rounded-xl bg-card px-2.5 py-2 shadow-[0_0_0_0.5px_var(--ui-border)]">
+      <div className="text-[10.5px] text-muted-foreground">{labels.inspectorStartOffsetLabel}</div>
+      <div className="mt-0.5 font-mono text-xs font-semibold text-foreground tabular-nums">
         +{formatRunDetailDuration(span.startMs, formatValue)}
       </div>
     </div>
-    <div className="rounded-lg border border-border bg-background px-2.5 py-2">
-      <div className="text-[11px] text-muted-foreground">{labels.inspectorDurationLabel}</div>
-      <div className="font-mono text-xs font-semibold text-foreground tabular-nums">
+    <div className="rounded-xl bg-card px-2.5 py-2 shadow-[0_0_0_0.5px_var(--ui-border)]">
+      <div className="text-[10.5px] text-muted-foreground">{labels.inspectorDurationLabel}</div>
+      <div className="mt-0.5 font-mono text-xs font-semibold text-foreground tabular-nums">
         {formatRunDetailDuration(span.durationMs, formatValue)}
       </div>
     </div>
     {span.tokens !== undefined && (
-      <div className="rounded-lg border border-border bg-background px-2.5 py-2">
-        <div className="text-[11px] text-muted-foreground">{labels.inspectorTokensLabel}</div>
-        <div className="font-mono text-xs font-semibold text-foreground tabular-nums">
+      <div className="rounded-xl bg-card px-2.5 py-2 shadow-[0_0_0_0.5px_var(--ui-border)]">
+        <div className="text-[10.5px] text-muted-foreground">{labels.inspectorTokensLabel}</div>
+        <div className="mt-0.5 font-mono text-xs font-semibold text-foreground tabular-nums">
           {formatRunDetailNumber(span.tokens, formatValue)}
         </div>
       </div>
     )}
     {span.costUsd !== undefined && (
-      <div className="rounded-lg border border-border bg-background px-2.5 py-2">
-        <div className="text-[11px] text-muted-foreground">{labels.inspectorCostLabel}</div>
-        <div className="font-mono text-xs font-semibold text-foreground tabular-nums">
+      <div className="rounded-xl bg-card px-2.5 py-2 shadow-[0_0_0_0.5px_var(--ui-border)]">
+        <div className="text-[10.5px] text-muted-foreground">{labels.inspectorCostLabel}</div>
+        <div className="mt-0.5 font-mono text-xs font-semibold text-foreground tabular-nums">
           {formatRunDetailCost(span.costUsd)}
         </div>
       </div>
@@ -967,7 +989,7 @@ const RunDetailInspectorHeader = ({
   labels: AgentRunDetailLabels;
   onRetrySpan: (span: AgentRunSpan) => void;
 }) => (
-  <div className="flex shrink-0 items-start justify-between gap-2 border-b border-border px-4 py-3">
+  <div className="flex min-h-10 shrink-0 items-start justify-between gap-2 border-b border-border/60 bg-card px-4 py-2.5">
     <div className="min-w-0">
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="text-[11px] font-medium text-muted-foreground">
@@ -977,9 +999,9 @@ const RunDetailInspectorHeader = ({
           {getRunDetailSpanKindLabel(span.kind, labels)}
         </span>
       </div>
-      <h2 className="m-0 mt-1 text-sm font-semibold text-foreground">{span.name}</h2>
+      <h2 className="m-0 mt-1 text-xs font-semibold text-foreground">{span.name}</h2>
       {span.actorName && (
-        <p className="mt-0.5 mb-0 text-xs text-muted-foreground">{span.actorName}</p>
+        <p className="mt-0.5 mb-0 text-[11px] text-muted-foreground">{span.actorName}</p>
       )}
     </div>
     <button
@@ -990,7 +1012,7 @@ const RunDetailInspectorHeader = ({
         span.kind === "failure" ? runDetailPrimaryButtonClass : runDetailSecondaryButtonClass
       }
     >
-      <RefreshCw className="size-3.5" aria-hidden="true" />
+      <RefreshCw className="size-3" aria-hidden="true" />
       {retried ? labels.retriedSpanTag : labels.retrySpanAction}
     </button>
   </div>
@@ -1015,7 +1037,7 @@ const RunDetailInspectorBody = ({
       {span.errorMessage && (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-xl border border-destructive bg-destructive/12 p-3 text-xs text-destructive"
+          className="flex items-start gap-2 rounded-xl bg-destructive/10 p-3 text-xs text-destructive shadow-[0_0_0_0.5px_var(--ui-destructive)]"
         >
           <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <div className="min-w-0">
@@ -1037,7 +1059,7 @@ const RunDetailInspectorPane = (props: RunDetailInspectorProps) => {
       <aside
         aria-label={props.regionLabel}
         data-slot="agent-run-detail-inspector"
-        className="flex min-h-[200px] items-center justify-center border-t border-border bg-card p-6 text-xs text-muted-foreground @[920px]:border-t-0 @[920px]:border-l"
+        className="flex min-h-[200px] items-center justify-center border-t border-border/60 bg-card p-6 text-xs text-muted-foreground @[920px]:border-t-0 @[920px]:border-l"
       >
         {labels.inspectorEmptyHint}
       </aside>
@@ -1049,7 +1071,7 @@ const RunDetailInspectorPane = (props: RunDetailInspectorProps) => {
       aria-label={props.regionLabel}
       data-slot="agent-run-detail-inspector"
       data-span-id={span.id}
-      className="flex min-h-0 flex-col border-t border-border bg-card @[920px]:border-t-0 @[920px]:border-l"
+      className="flex min-h-0 flex-col border-t border-border/60 bg-card @[920px]:border-t-0 @[920px]:border-l"
     >
       <RunDetailInspectorHeader
         span={span}
@@ -1085,6 +1107,7 @@ const useAgentRunDetailState = <TSource,>(props: AgentRunDetailScreenProps<TSour
     props.defaultSelectedSpanId ?? model.spans[0]?.id ?? "",
   );
   const [retriedSpanIds, setRetriedSpanIds] = useState<readonly string[]>([]);
+  const [paused, setPaused] = useState(false);
 
   const kindCounts = useMemo(() => countRunDetailSpanKinds(model.spans), [model.spans]);
   const visibleSpans = useMemo(
@@ -1111,6 +1134,8 @@ const useAgentRunDetailState = <TSource,>(props: AgentRunDetailScreenProps<TSour
     retriedSpanIds,
     setRetriedSpanIds,
     setSelectedSpanId,
+    paused,
+    setPaused,
   };
 };
 
@@ -1151,27 +1176,39 @@ const RunDetailSplitBody = ({
   </div>
 );
 
-const RunDetailWorkspace = ({
-  uid,
-  state,
-  formatValue,
-  onSelectSpan,
-  onRetrySpan,
-}: {
+interface RunDetailWorkspaceProps {
   uid: string;
   state: RunDetailState;
   formatValue?: (value: number) => string;
+  onRetry?: () => void;
   onSelectSpan?: (span: AgentRunSpan) => void;
   onRetrySpan?: (span: AgentRunSpan) => void;
-}) => {
+}
+
+const createRunDetailHandlers = (props: RunDetailWorkspaceProps) => {
   const handleSelectSpan = (span: AgentRunSpan) => {
-    state.setSelectedSpanId(span.id);
-    onSelectSpan?.(span);
+    props.state.setSelectedSpanId(span.id);
+    props.onSelectSpan?.(span);
   };
   const handleRetrySpan = (span: AgentRunSpan) => {
-    state.setRetriedSpanIds((prev) => (prev.includes(span.id) ? prev : [...prev, span.id]));
-    onRetrySpan?.(span);
+    props.state.setRetriedSpanIds((prev) => (prev.includes(span.id) ? prev : [...prev, span.id]));
+    props.onRetrySpan?.(span);
   };
+  const handleHeaderRetry = () => {
+    if (props.onRetry) {
+      props.onRetry();
+      return;
+    }
+    const target =
+      props.state.model.spans.find((item) => item.kind === "failure") ?? props.state.selectedSpan;
+    if (target) handleRetrySpan(target);
+  };
+  return { handleSelectSpan, handleRetrySpan, handleHeaderRetry };
+};
+
+const RunDetailWorkspace = (props: RunDetailWorkspaceProps) => {
+  const { uid, state, formatValue } = props;
+  const { handleSelectSpan, handleRetrySpan, handleHeaderRetry } = createRunDetailHandlers(props);
 
   return (
     <>
@@ -1187,9 +1224,12 @@ const RunDetailWorkspace = ({
         spans={state.model.spans}
         kindFilter={state.kindFilter}
         kindCounts={state.kindCounts}
+        paused={state.paused}
         labels={state.labels}
         formatValue={formatValue}
         onKindFilterChange={state.setKindFilter}
+        onTogglePause={() => state.setPaused((prev) => !prev)}
+        onHeaderRetry={handleHeaderRetry}
       />
       <RunDetailSplitBody
         uid={uid}
@@ -1247,12 +1287,13 @@ export const AgentRunDetailScreen = <TSource = AgentRunDetailData,>(
         emptyState={props.emptyState}
         errorState={props.errorState}
         labels={state.labels}
-        className="flex min-h-full flex-1 flex-col"
+        className="flex min-h-0 flex-1 flex-col"
       >
         <RunDetailWorkspace
           uid={uid}
           state={state}
           formatValue={props.formatValue}
+          onRetry={props.onRetry}
           onSelectSpan={props.onSelectSpan}
           onRetrySpan={props.onRetrySpan}
         />

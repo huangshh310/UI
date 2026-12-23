@@ -23,14 +23,16 @@ import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
 import {
   ArrowUp,
-  BookOpen,
   Check,
+  CheckCircle2,
   ChevronDown,
   Compass,
   ExternalLink,
+  FileText,
   FolderKanban,
   Globe,
   MessageSquare,
+  Mic,
   PanelLeft,
   PanelRight,
   Pin,
@@ -38,6 +40,7 @@ import {
   Search,
   ShieldAlert,
   Sparkles,
+  SquarePen,
   X,
 } from "lucide-react";
 import {
@@ -51,12 +54,12 @@ import {
 } from "react";
 
 export const agentChatRailRootVariants = cva(
-  "@container relative box-border flex w-full min-w-0 overflow-hidden text-sm text-foreground antialiased",
+  "@container relative box-border flex w-full min-w-0 overflow-hidden bg-background text-sm text-foreground antialiased",
   {
     variants: {
       inShell: {
-        false: "h-[680px] min-h-[540px] rounded-2xl border border-border bg-card shadow-xs",
-        true: "h-[660px] min-h-[520px] bg-card",
+        false: "h-[740px] min-h-[580px] rounded-xl shadow-[0_0_0_0.5px_var(--ui-border)]",
+        true: "h-full min-h-[580px]",
       },
     },
     defaultVariants: { inShell: false },
@@ -68,9 +71,10 @@ export const agentChatRailPaneVariants = cva(
   {
     variants: {
       pane: {
-        rail: "w-12 border-r border-border bg-background/80 py-2.5",
-        sidebar: "hidden w-60 border-r border-border bg-background/40 @[760px]:flex",
-        findings: "hidden w-76 border-l border-border bg-background/40 @[1020px]:flex",
+        rail: "w-[50px] bg-background py-3",
+        sidebar: "hidden w-[228px] bg-background @[760px]:flex",
+        findings:
+          "hidden w-[340px] my-2 mr-2 rounded-xl bg-card shadow-[0_0_0_0.5px_var(--ui-border),0_1px_2px_rgba(0,0,0,0.03)] @[1020px]:flex",
       },
     },
     defaultVariants: { pane: "sidebar" },
@@ -78,12 +82,12 @@ export const agentChatRailPaneVariants = cva(
 );
 
 export const agentChatRailBadgeVariants = cva(
-  "box-border inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium leading-none",
+  "box-border inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-medium leading-none",
   {
     variants: {
       tone: {
         neutral: "bg-secondary text-foreground",
-        primary: "bg-info/12 text-info",
+        primary: "bg-signal/10 text-signal",
         success: "bg-success/12 text-success",
         warning: "bg-warning/14 text-warning",
         destructive: "bg-destructive/12 text-destructive",
@@ -93,29 +97,51 @@ export const agentChatRailBadgeVariants = cva(
   },
 );
 
+export const railInsetCenterCardClass =
+  "my-2 mr-2 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl bg-card shadow-[0_0_0_0.5px_var(--ui-border),0_1px_2px_rgba(0,0,0,0.03)]";
+
+export const railHairlineCardClass =
+  "rounded-xl bg-card shadow-[0_0_0_0.5px_var(--ui-border),0_1px_2px_rgba(0,0,0,0.025)]";
+
+export const railComposerCardClass =
+  "rounded-2xl bg-card px-3.5 pt-2.5 pb-2 shadow-[0_0_0_0.5px_var(--ui-border),0_1px_3px_rgba(0,0,0,0.03)] transition-shadow duration-(--ui-duration-fast) focus-within:shadow-[0_0_0_1px_var(--ui-ring),0_2px_8px_rgba(0,0,0,0.04)]";
+
 export const railIconButtonClass =
-  "box-border inline-flex size-8 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring aria-[current=page]:bg-secondary aria-[current=page]:text-foreground";
+  "box-border inline-flex size-8 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-transparent p-0 text-muted-foreground transition-all duration-(--ui-duration-fast) outline-none hover:bg-foreground/[0.05] hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring aria-[current=page]:bg-card aria-[current=page]:text-foreground aria-[current=page]:shadow-[0_0_0_0.5px_var(--ui-border),0_1px_2px_rgba(0,0,0,0.04)]";
 
 export const railCompactButtonClass =
-  "box-border inline-flex size-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex size-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-foreground/[0.05] hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const railSessionRowClass =
-  "box-border flex min-w-0 flex-1 cursor-pointer appearance-none flex-col gap-0.5 rounded-lg border-0 bg-transparent px-2.5 py-2 text-left text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring aria-[current=page]:bg-secondary";
+  "box-border flex min-w-0 flex-1 cursor-pointer appearance-none flex-col gap-0.5 rounded-lg border-0 bg-transparent px-2.5 py-1.5 text-left text-foreground/85 transition-colors duration-(--ui-duration-fast) outline-none hover:bg-foreground/[0.04] hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring aria-[current=page]:bg-secondary/90 aria-[current=page]:font-medium aria-[current=page]:text-foreground";
 
 export const railCitationPillClass =
-  "box-border inline-flex max-w-full cursor-pointer appearance-none items-center gap-1 rounded-full border border-border bg-background px-2 py-0.5 text-[11px] font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
+  "box-border inline-flex max-w-full cursor-pointer appearance-none items-center gap-1.5 rounded-lg border-0 bg-card px-2 py-1 text-[11px] font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/70 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
 
 export const railScrollContainerClass =
   "min-h-0 flex-1 overflow-y-auto outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const railSearchInputClass =
-  "box-border h-8 w-full rounded-lg border border-border bg-card pr-2.5 pl-8 text-xs text-foreground transition-colors duration-(--ui-duration-fast) outline-none placeholder:text-muted-foreground focus:border-ring/50 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
+  "box-border h-8 w-full rounded-lg border-0 bg-card pr-2.5 pl-8 text-[12px] text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-shadow duration-(--ui-duration-fast) outline-none placeholder:text-muted-foreground focus:shadow-[0_0_0_1px_var(--ui-ring)]";
 
 export const railComposerTextareaClass =
-  "box-border max-h-32 min-h-[44px] w-full resize-none border-0 bg-transparent px-1 py-1 text-[13px] leading-relaxed text-foreground outline-none placeholder:text-muted-foreground";
+  "box-border max-h-28 min-h-[42px] w-full resize-none border-0 bg-transparent text-[13px] leading-relaxed text-foreground outline-none placeholder:text-muted-foreground";
 
 export const railSendButtonClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-lg border-0 bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
+  "box-border inline-flex size-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-primary text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground";
+
+export const railWebSearchToggleVariants = cva(
+  "box-border inline-flex h-7 cursor-pointer appearance-none items-center gap-1.5 rounded-lg border-0 px-2 text-[11.5px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
+  {
+    variants: {
+      active: {
+        true: "bg-signal/10 text-signal",
+        false: "bg-transparent text-muted-foreground hover:bg-secondary hover:text-foreground",
+      },
+    },
+    defaultVariants: { active: false },
+  },
+);
 /** 最左侧图标导轨项 */
 export interface AgentChatRailNavItem {
   id: string;
@@ -463,6 +489,7 @@ const stripRailScreenProps = (
   return domProps;
 };
 interface RailIconStripProps {
+  workspaceName?: string;
   items: readonly AgentChatRailNavItem[];
   activeRailId: string;
   sidebarOpen: boolean;
@@ -472,42 +499,75 @@ interface RailIconStripProps {
   onToggleSidebar: () => void;
 }
 
-const RailIconStrip = (p: RailIconStripProps) => (
-  <nav
-    aria-label={p.navAriaLabel}
-    data-slot="agent-chat-rail-strip"
-    className={cn(agentChatRailPaneVariants({ pane: "rail" }), "items-center justify-between")}
+const RailNavButton = ({
+  item,
+  active,
+  onSelect,
+}: {
+  item: AgentChatRailNavItem;
+  active: boolean;
+  onSelect: (id: string) => void;
+}) => (
+  <button
+    type="button"
+    aria-label={item.label}
+    title={item.label}
+    aria-current={active ? "page" : undefined}
+    onClick={() => onSelect(item.id)}
+    className={cn(railIconButtonClass, "relative")}
   >
-    <div className="flex flex-col items-center gap-1.5">
-      {p.items.map((item) => (
-        <button
-          key={item.id}
-          type="button"
-          aria-label={item.label}
-          title={item.label}
-          aria-current={p.activeRailId === item.id ? "page" : undefined}
-          onClick={() => p.onSelectRail(item.id)}
-          className={cn(railIconButtonClass, "relative")}
-        >
-          {item.icon ?? <Compass className="size-4" aria-hidden="true" />}
-          {Boolean(item.badgeCount) && (
-            <span className="absolute top-1 right-1 size-1.5 rounded-full bg-primary" />
-          )}
-        </button>
-      ))}
-    </div>
-    <button
-      type="button"
-      aria-label={p.labels.toggleSidebarLabel}
-      aria-pressed={p.sidebarOpen}
-      title={p.labels.toggleSidebarLabel}
-      onClick={p.onToggleSidebar}
-      className={railIconButtonClass}
-    >
-      <PanelLeft className="size-4" aria-hidden="true" />
-    </button>
-  </nav>
+    {item.icon ?? <Compass className="size-4" aria-hidden="true" />}
+    {Boolean(item.badgeCount) && (
+      <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-signal" />
+    )}
+  </button>
 );
+
+const RailIconStrip = (p: RailIconStripProps) => {
+  const monogram = getRailMonogram(p.workspaceName ?? "N").slice(0, 1);
+  return (
+    <nav
+      aria-label={p.navAriaLabel}
+      data-slot="agent-chat-rail-strip"
+      className={cn(agentChatRailPaneVariants({ pane: "rail" }), "items-center justify-between")}
+    >
+      <div className="flex flex-col items-center gap-2">
+        <span
+          aria-hidden="true"
+          className="mb-1 inline-flex size-7 items-center justify-center rounded-[8px] bg-primary text-[11px] font-semibold text-primary-foreground"
+        >
+          {monogram}
+        </span>
+        {p.items.map((item) => (
+          <RailNavButton
+            key={item.id}
+            item={item}
+            active={p.activeRailId === item.id}
+            onSelect={p.onSelectRail}
+          />
+        ))}
+      </div>
+      <div className="flex flex-col items-center gap-2">
+        <button
+          type="button"
+          aria-label={p.labels.toggleSidebarLabel}
+          aria-pressed={p.sidebarOpen}
+          title={p.labels.toggleSidebarLabel}
+          onClick={p.onToggleSidebar}
+          className={railIconButtonClass}
+        >
+          <PanelLeft className="size-4" aria-hidden="true" />
+        </button>
+        <span
+          aria-hidden="true"
+          className="inline-flex size-7 items-center justify-center rounded-full bg-signal/12 text-[10.5px] font-semibold text-signal"
+        >
+          LC
+        </span>
+      </div>
+    </nav>
+  );
+};
 
 const RailProjectDropdown = ({
   projects,
@@ -522,14 +582,14 @@ const RailProjectDropdown = ({
 }) => (
   <div
     data-slot="agent-chat-rail-project-menu"
-    className="absolute inset-x-2.5 top-full z-(--ui-z-dropdown) mt-1 box-border overflow-hidden rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-md"
+    className="absolute inset-x-2 top-full z-(--ui-z-dropdown) mt-1 box-border overflow-hidden rounded-xl bg-popover p-1 text-popover-foreground shadow-[0_0_0_0.5px_var(--ui-border),0_8px_24px_rgba(0,0,0,0.08)]"
   >
     {projects.map((project) => (
       <button
         key={project.id}
         type="button"
         onClick={() => onPick(project.id)}
-        className="box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border-0 bg-transparent px-2.5 py-1.5 text-left text-xs text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
+        className="box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border-0 bg-transparent px-2.5 py-1.5 text-left text-xs text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
       >
         <span className="flex min-w-0 items-center gap-2">
           <FolderKanban className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -542,7 +602,7 @@ const RailProjectDropdown = ({
             </span>
           )}
           {project.id === activeProjectId && (
-            <Check className="size-3.5 text-info" aria-hidden="true" />
+            <Check className="size-3.5 text-signal" aria-hidden="true" />
           )}
         </span>
       </button>
@@ -556,6 +616,7 @@ interface RailProjectSwitcherProps {
   labels: AgentChatRailLabels;
   formatValue?: (value: number) => string;
   onSelectProject: (projectId: string) => void;
+  onNewSession: () => void;
 }
 
 const RailProjectSwitcher = (p: RailProjectSwitcherProps) => {
@@ -564,30 +625,25 @@ const RailProjectSwitcher = (p: RailProjectSwitcherProps) => {
   const displayName = current?.name ?? p.labels.allProjectsFallback;
 
   return (
-    <div className="relative border-b border-border p-2.5">
+    <div className="relative flex h-12 shrink-0 items-center justify-between gap-1 px-2.5">
       <button
         type="button"
         aria-label={p.labels.projectSwitcherLabel}
         aria-expanded={menuOpen}
         onClick={() => setMenuOpen((prev) => !prev)}
-        className="box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border border-border bg-card px-2.5 py-2 text-left transition-colors duration-(--ui-duration-fast) outline-none hover:shadow-xs focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
+        className="box-border flex min-w-0 cursor-pointer appearance-none items-center gap-1.5 rounded-lg border-0 bg-transparent px-2 py-1.5 text-left transition-colors duration-(--ui-duration-fast) outline-none hover:bg-foreground/[0.04] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
       >
-        <span className="flex min-w-0 items-center gap-2">
-          <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-info/12 text-[11px] font-semibold text-info">
-            {current?.monogram ?? getRailMonogram(displayName)}
-          </span>
-          <span className="min-w-0">
-            <span className="block truncate text-xs font-semibold text-foreground">
-              {displayName}
-            </span>
-            {current?.summary && (
-              <span className="block truncate text-[11px] text-muted-foreground">
-                {current.summary}
-              </span>
-            )}
-          </span>
-        </span>
+        <span className="truncate text-[13px] font-semibold text-foreground">{displayName}</span>
         <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        aria-label={p.labels.newSessionAction}
+        title={p.labels.newSessionAction}
+        onClick={p.onNewSession}
+        className={railCompactButtonClass}
+      >
+        <Plus className="size-4" aria-hidden="true" />
       </button>
       {menuOpen && p.projects.length > 0 && (
         <RailProjectDropdown
@@ -607,35 +663,19 @@ interface RailSessionRowProps {
   session: AgentChatRailSession;
   active: boolean;
   labels: AgentChatRailLabels;
-  formatValue?: (value: number) => string;
   onSelect: (id: string) => void;
   onTogglePin: (id: string, nextPinned: boolean) => void;
 }
 
 const RailSessionRow = (p: RailSessionRowProps) => (
-  <li className="group flex items-start gap-1">
+  <li className="group flex items-center gap-0.5">
     <button
       type="button"
       aria-current={p.active ? "page" : undefined}
       onClick={() => p.onSelect(p.session.id)}
       className={railSessionRowClass}
     >
-      <span className="flex w-full items-center justify-between gap-1.5">
-        <span className="truncate text-xs font-medium text-foreground">{p.session.title}</span>
-        {p.session.updatedAt && (
-          <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
-            {p.session.updatedAt}
-          </span>
-        )}
-      </span>
-      {p.session.preview && (
-        <span className="line-clamp-1 text-[11px] text-muted-foreground">{p.session.preview}</span>
-      )}
-      {p.session.citationCount !== undefined && (
-        <span className="mt-0.5 font-mono text-[10px] text-muted-foreground">
-          {p.labels.citationsCountLabel(formatRailNumber(p.session.citationCount, p.formatValue))}
-        </span>
-      )}
+      <span className="truncate text-[12.5px] leading-snug">{p.session.title}</span>
     </button>
     <button
       type="button"
@@ -644,11 +684,12 @@ const RailSessionRow = (p: RailSessionRowProps) => (
       onClick={() => p.onTogglePin(p.session.id, !p.session.pinned)}
       className={cn(
         railCompactButtonClass,
-        "mt-1",
-        p.session.pinned ? "text-info" : "opacity-60 hover:opacity-100",
+        p.session.pinned
+          ? "text-signal opacity-90"
+          : "opacity-0 group-hover:opacity-70 hover:opacity-100 focus-visible:opacity-100",
       )}
     >
-      <Pin className="size-3.5" aria-hidden="true" />
+      <Pin className="size-3" aria-hidden="true" />
     </button>
   </li>
 );
@@ -658,7 +699,6 @@ interface RailSessionGroupProps {
   sessions: readonly AgentChatRailSession[];
   activeSessionId: string;
   labels: AgentChatRailLabels;
-  formatValue?: (value: number) => string;
   onSelect: (id: string) => void;
   onTogglePin: (id: string, nextPinned: boolean) => void;
 }
@@ -675,7 +715,6 @@ const RailSessionGroup = (p: RailSessionGroupProps) => {
             session={session}
             active={session.id === p.activeSessionId}
             labels={p.labels}
-            formatValue={p.formatValue}
             onSelect={p.onSelect}
             onTogglePin={p.onTogglePin}
           />
@@ -696,8 +735,8 @@ const RailSessionSearchToolbar = ({
   onSearchChange: (value: string) => void;
   onNewSession: () => void;
 }) => (
-  <div className="flex items-center gap-1.5 border-b border-border p-2.5">
-    <div className="relative min-w-0 flex-1">
+  <div className="space-y-2 px-2.5 pb-2">
+    <div className="relative">
       <Search
         className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
         aria-hidden="true"
@@ -713,12 +752,11 @@ const RailSessionSearchToolbar = ({
     </div>
     <button
       type="button"
-      aria-label={labels.newSessionAction}
-      title={labels.newSessionAction}
       onClick={onNewSession}
-      className="box-border inline-flex size-8 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border border-border bg-card p-0 text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
+      className="box-border flex h-8 w-full cursor-pointer appearance-none items-center gap-2 rounded-lg border-0 bg-transparent px-2 text-left text-[12.5px] font-medium text-foreground/85 transition-colors duration-(--ui-duration-fast) outline-none hover:bg-foreground/[0.04] hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
     >
-      <Plus className="size-4" aria-hidden="true" />
+      <SquarePen className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <span>{labels.newSessionAction}</span>
     </button>
   </div>
 );
@@ -745,7 +783,6 @@ const RailSessionGroupsBody = (p: {
   recent: readonly AgentChatRailSession[];
   activeSessionId: string;
   labels: AgentChatRailLabels;
-  formatValue?: (value: number) => string;
   onSelectSession: (sessionId: string) => void;
   onTogglePinSession: (sessionId: string, nextPinned: boolean) => void;
 }) => {
@@ -764,7 +801,6 @@ const RailSessionGroupsBody = (p: {
         sessions={p.pinned}
         activeSessionId={p.activeSessionId}
         labels={p.labels}
-        formatValue={p.formatValue}
         onSelect={p.onSelectSession}
         onTogglePin={p.onTogglePinSession}
       />
@@ -773,7 +809,6 @@ const RailSessionGroupsBody = (p: {
         sessions={p.recent}
         activeSessionId={p.activeSessionId}
         labels={p.labels}
-        formatValue={p.formatValue}
         onSelect={p.onSelectSession}
         onTogglePin={p.onTogglePinSession}
       />
@@ -796,6 +831,7 @@ const RailSessionSidebar = (p: RailSessionSidebarProps) => {
         labels={p.labels}
         formatValue={p.formatValue}
         onSelectProject={p.onSelectProject}
+        onNewSession={p.onNewSession}
       />
       <RailSessionSearchToolbar
         query={p.searchQuery}
@@ -806,14 +842,13 @@ const RailSessionSidebar = (p: RailSessionSidebarProps) => {
       <div
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
         tabIndex={0}
-        className={cn(railScrollContainerClass, "space-y-4 p-2")}
+        className={cn(railScrollContainerClass, "space-y-4 px-2 pb-3")}
       >
         <RailSessionGroupsBody
           pinned={pinned}
           recent={recent}
           activeSessionId={p.activeSessionId}
           labels={p.labels}
-          formatValue={p.formatValue}
           onSelectSession={p.onSelectSession}
           onTogglePinSession={p.onTogglePinSession}
         />
@@ -842,18 +877,20 @@ const RailChatHeader = ({
 }: RailChatHeaderProps) => (
   <header
     data-slot="agent-chat-rail-header"
-    className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border px-4"
+    className="flex h-11 shrink-0 items-center justify-between gap-2 px-4"
   >
-    <div className="flex min-w-0 items-center gap-2">
-      <h2 className="m-0 truncate text-[13px] font-semibold text-foreground">{title}</h2>
+    <div className="flex min-w-0 items-center gap-1.5 text-[12.5px]">
+      {projectName && <span className="shrink-0 text-muted-foreground">{projectName}</span>}
       {projectName && (
-        <span className={agentChatRailBadgeVariants({ tone: "neutral" })}>{projectName}</span>
+        <span className="shrink-0 text-muted-foreground/60" aria-hidden="true">
+          /
+        </span>
       )}
+      <h2 className="m-0 truncate text-[13px] font-medium text-foreground">{title}</h2>
     </div>
     <div className="flex shrink-0 items-center gap-2">
       {sourceCount > 0 && (
-        <span className={agentChatRailBadgeVariants({ tone: "primary" })}>
-          <BookOpen className="size-3" aria-hidden="true" />
+        <span className="text-[11px] text-muted-foreground tabular-nums">
           {labels.citationsCountLabel(formatRailNumber(sourceCount, formatValue))}
         </span>
       )}
@@ -888,11 +925,14 @@ const RailCitationBar = ({
           type="button"
           aria-pressed={selected}
           onClick={() => onSelectSource(citation.sourceId)}
-          className={cn(railCitationPillClass, selected && "border-info/30 bg-info/12 text-info")}
+          className={cn(
+            railCitationPillClass,
+            selected && "bg-signal/10 text-signal shadow-[0_0_0_0.5px_var(--ui-signal)]",
+          )}
         >
+          <FileText className="size-3 shrink-0 text-signal" aria-hidden="true" />
           <span className="font-mono text-[10px]">[{citation.index}]</span>
           <span className="max-w-44 truncate">{citation.label}</span>
-          {citation.domain && <span className="text-muted-foreground">· {citation.domain}</span>}
         </button>
       );
     })}
@@ -910,28 +950,32 @@ const RailMessageItem = ({
   labels: AgentChatRailLabels;
   onSelectSource: (sourceId: string) => void;
 }) => {
-  const isUser = message.role === "user";
+  if (message.role === "user") {
+    return (
+      <article data-role="user" className="flex flex-col items-end">
+        <div className="box-border max-w-[78%] rounded-2xl bg-secondary px-3.5 py-2 text-[13px] leading-relaxed text-foreground">
+          <p className="m-0 whitespace-pre-line">{message.content}</p>
+        </div>
+      </article>
+    );
+  }
+  const hasCitations = Boolean(message.citations && message.citations.length > 0);
   return (
-    <article
-      data-role={message.role}
-      className={cn("flex flex-col gap-1", isUser ? "items-end" : "items-start")}
-    >
-      <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-        <span className="font-medium text-foreground">
-          {isUser ? labels.userRoleLabel : labels.assistantRoleLabel}
-        </span>
-        {message.timestamp && <span className="font-mono">{message.timestamp}</span>}
+    <article data-role="assistant" className="flex flex-col items-start gap-2">
+      <div className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
+        <Sparkles className="size-3.5 text-muted-foreground" aria-hidden="true" />
+        <span className="font-medium text-foreground">{labels.assistantRoleLabel}</span>
+        {message.timestamp && <span className="text-[11px] tabular-nums">{message.timestamp}</span>}
       </div>
-      <div
-        className={cn(
-          "box-border max-w-[92%] rounded-xl px-3.5 py-2.5 text-[13px] leading-relaxed",
-          isUser
-            ? "bg-secondary text-foreground"
-            : "border border-border bg-background/60 text-foreground",
-        )}
-      >
+      {hasCitations && (
+        <div className="flex items-center gap-1.5 text-[11.5px] text-muted-foreground">
+          <CheckCircle2 className="size-3.5 text-success" aria-hidden="true" />
+          <span>已完成联网检索 · 引用 {message.citations?.length ?? 0} 份来源</span>
+        </div>
+      )}
+      <div className="w-full text-[13px] leading-[1.65] text-foreground">
         <p className="m-0 whitespace-pre-line">{message.content}</p>
-        {!isUser && message.citations && message.citations.length > 0 && (
+        {hasCitations && message.citations && (
           <RailCitationBar
             citations={message.citations}
             selectedSourceId={selectedSourceId}
@@ -964,9 +1008,9 @@ const RailMessageList = ({
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
     tabIndex={0}
     data-slot="agent-chat-rail-messages"
-    className={cn(railScrollContainerClass, "px-4 py-4")}
+    className={cn(railScrollContainerClass, "px-6 py-3")}
   >
-    <div className="mx-auto flex max-w-2xl flex-col gap-4">
+    <div className="mx-auto flex max-w-[580px] flex-col gap-5">
       {messages.map((message) => (
         <RailMessageItem
           key={message.id}
@@ -983,7 +1027,7 @@ const RailMessageList = ({
               key={prompt}
               type="button"
               onClick={() => onPickPrompt(prompt)}
-              className="box-border cursor-pointer appearance-none rounded-lg border border-border bg-card px-2.5 py-1 text-left text-xs text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
+              className="box-border cursor-pointer appearance-none rounded-lg border-0 bg-card px-2.5 py-1 text-left text-[11.5px] text-muted-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/70 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
             >
               {prompt}
             </button>
@@ -1003,36 +1047,52 @@ interface RailComposerProps {
   onSubmit: () => void;
 }
 
-const RailComposerFooter = ({
-  webSearch,
-  canSubmit,
-  labels,
-  onToggleWebSearch,
-}: {
+interface RailComposerFooterProps {
   webSearch: boolean;
   canSubmit: boolean;
   labels: AgentChatRailLabels;
   onToggleWebSearch: () => void;
-}) => (
-  <div className="mt-1.5 flex items-center justify-between gap-2">
-    <button
-      type="button"
-      aria-pressed={webSearch}
-      onClick={onToggleWebSearch}
-      className={cn(
-        "box-border inline-flex h-7 cursor-pointer appearance-none items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
-        webSearch
-          ? "border-info/30 bg-info/12 text-info"
-          : "border-border bg-card text-muted-foreground hover:text-foreground",
-      )}
-    >
-      <Globe className="size-3.5" aria-hidden="true" />
-      <span>{labels.webSearchToggle}</span>
-    </button>
-    <button type="submit" disabled={!canSubmit} className={railSendButtonClass}>
-      <span>{labels.sendAction}</span>
-      <ArrowUp className="size-3.5" aria-hidden="true" />
-    </button>
+}
+
+const RailComposerFooter = (p: RailComposerFooterProps) => (
+  <div className="mt-2 flex items-center justify-between gap-2">
+    <div className="flex items-center gap-1">
+      <span
+        className="inline-flex size-7 items-center justify-center text-muted-foreground"
+        aria-hidden="true"
+      >
+        <Plus className="size-3.5" />
+      </span>
+      <button
+        type="button"
+        aria-pressed={p.webSearch}
+        onClick={p.onToggleWebSearch}
+        className={railWebSearchToggleVariants({ active: p.webSearch })}
+      >
+        <Globe className="size-3.5" aria-hidden="true" />
+        <span>{p.labels.webSearchToggle}</span>
+      </button>
+    </div>
+    <div className="flex items-center gap-1.5">
+      <span className="inline-flex items-center gap-1 px-1.5 text-[11.5px] text-muted-foreground">
+        <span>Auto</span>
+        <ChevronDown className="size-3" aria-hidden="true" />
+      </span>
+      <span
+        className="inline-flex size-7 items-center justify-center text-muted-foreground"
+        aria-hidden="true"
+      >
+        <Mic className="size-3.5" />
+      </span>
+      <button
+        type="submit"
+        disabled={!p.canSubmit}
+        aria-label={p.labels.sendAction}
+        className={railSendButtonClass}
+      >
+        <ArrowUp className="size-3.5" aria-hidden="true" />
+      </button>
+    </div>
   </div>
 );
 
@@ -1051,9 +1111,9 @@ const RailComposer = (p: RailComposerProps) => {
         p.onSubmit();
       }}
       data-slot="agent-chat-rail-composer"
-      className="shrink-0 border-t border-border bg-card px-4 py-3"
+      className="shrink-0 bg-card px-6 pt-1 pb-4"
     >
-      <div className="mx-auto max-w-2xl rounded-xl border border-border bg-background/60 p-2 focus-within:border-ring/50">
+      <div className={cn("mx-auto max-w-[580px]", railComposerCardClass)}>
         <textarea
           rows={2}
           value={p.value}
@@ -1091,7 +1151,7 @@ const RailSourceLink = ({
         target="_blank"
         rel="noopener noreferrer"
         onClick={() => onOpenLink?.(source.id, safeHref)}
-        className="inline-flex items-center gap-1 text-xs font-medium text-info underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="inline-flex items-center gap-1 text-[11.5px] font-medium text-signal underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <span>{labels.openExternalSource}</span>
         <ExternalLink className="size-3" aria-hidden="true" />
@@ -1114,20 +1174,22 @@ const RailSourceDetailCard = (p: {
 }) => (
   <section
     data-slot="agent-chat-rail-excerpt"
-    className="space-y-2 rounded-xl border border-border bg-card p-3"
+    className="space-y-2 rounded-xl bg-secondary/40 p-3 shadow-[0_0_0_0.5px_var(--ui-border)]"
   >
     <div className="flex items-center justify-between gap-2">
-      <span className="text-[11px] font-semibold text-foreground">{p.labels.excerptHeading}</span>
+      <span className="text-[11px] font-medium text-muted-foreground">
+        {p.labels.excerptHeading}
+      </span>
       {p.source.relevanceScore !== undefined && (
         <span className={agentChatRailBadgeVariants({ tone: "success" })}>
           {p.labels.relevanceLabel(formatRailNumber(p.source.relevanceScore, p.formatValue))}
         </span>
       )}
     </div>
-    <p className="m-0 text-xs font-medium text-foreground">
+    <p className="m-0 text-[12px] font-medium text-foreground">
       [{p.source.index}] {p.source.title}
     </p>
-    <blockquote className="m-0 border-l-2 border-signal/50 pl-2.5 text-xs leading-relaxed text-muted-foreground">
+    <blockquote className="m-0 border-l-2 border-signal pl-2.5 text-[11.5px] leading-relaxed text-muted-foreground">
       {p.source.excerpt}
     </blockquote>
     {p.source.highlights && p.source.highlights.length > 0 && (
@@ -1153,14 +1215,16 @@ const RailFindingCard = ({
   const inner = (
     <>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-medium text-foreground">{finding.title}</span>
+        <span className="text-[12px] font-medium text-foreground">{finding.title}</span>
         {finding.tag && (
           <span className={agentChatRailBadgeVariants({ tone: finding.tone ?? "neutral" })}>
             {finding.tag}
           </span>
         )}
       </div>
-      <p className="m-0 mt-1 text-xs leading-relaxed text-muted-foreground">{finding.summary}</p>
+      <p className="m-0 mt-1 text-[11.5px] leading-relaxed text-muted-foreground">
+        {finding.summary}
+      </p>
     </>
   );
 
@@ -1170,13 +1234,16 @@ const RailFindingCard = ({
       <button
         type="button"
         onClick={() => onSelectSource(linkedId)}
-        className="box-border block w-full cursor-pointer appearance-none rounded-xl border border-border bg-card p-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent/50 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
+        className={cn(
+          railHairlineCardClass,
+          "box-border block w-full cursor-pointer appearance-none border-0 p-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/45 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
+        )}
       >
         {inner}
       </button>
     );
   }
-  return <div className="rounded-xl border border-border bg-card p-2.5">{inner}</div>;
+  return <div className={cn(railHairlineCardClass, "p-2.5")}>{inner}</div>;
 };
 
 const RailSourceButton = ({
@@ -1193,15 +1260,15 @@ const RailSourceButton = ({
     aria-pressed={selected}
     onClick={() => onSelect(source.id)}
     className={cn(
-      "box-border flex w-full cursor-pointer appearance-none flex-col gap-1 rounded-xl border p-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
+      "box-border flex w-full cursor-pointer appearance-none flex-col gap-1 rounded-xl border-0 p-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
       selected
-        ? "border-border bg-secondary/75 ring-1 ring-ring/45"
-        : "border-border bg-card hover:bg-accent/50",
+        ? "bg-secondary/75 shadow-[0_0_0_0.5px_var(--ui-signal)]"
+        : "bg-card shadow-[0_0_0_0.5px_var(--ui-border)] hover:bg-secondary/40",
     )}
   >
     <span className="flex w-full items-center justify-between gap-2">
-      <span className="truncate text-xs font-medium text-foreground">
-        <span className="mr-1 font-mono text-[11px] text-info">[{source.index}]</span>
+      <span className="truncate text-[12px] font-medium text-foreground">
+        <span className="mr-1 font-mono text-[11px] text-signal">[{source.index}]</span>
         {source.title}
       </span>
     </span>
@@ -1209,7 +1276,7 @@ const RailSourceButton = ({
       <Globe className="size-3 shrink-0" aria-hidden="true" />
       <span className="truncate">{source.domain}</span>
       {source.publishedAt && (
-        <span className="ml-auto shrink-0 font-mono">{source.publishedAt}</span>
+        <span className="ml-auto shrink-0 font-mono text-[10.5px]">{source.publishedAt}</span>
       )}
     </span>
   </button>
@@ -1217,16 +1284,23 @@ const RailSourceButton = ({
 
 const RailFindingsHeader = ({
   labels,
+  sourceCount,
   onClose,
 }: {
   labels: AgentChatRailLabels;
+  sourceCount: number;
   onClose: () => void;
 }) => (
-  <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border px-3.5">
-    <span className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-      <Sparkles className="size-3.5 text-info" aria-hidden="true" />
-      <span>{labels.findingsHeading}</span>
-    </span>
+  <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border/60 bg-background/60 px-2.5">
+    <div className="flex min-w-0 items-center gap-1">
+      <span className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-card px-2.5 text-[11.5px] font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border),0_1px_2px_rgba(0,0,0,0.03)]">
+        <FileText className="size-3 text-signal" aria-hidden="true" />
+        <span className="truncate">{labels.findingsHeading}</span>
+      </span>
+      <span className="inline-flex h-7 items-center px-2 text-[11.5px] text-muted-foreground">
+        {labels.sourcesHeading} ({sourceCount})
+      </span>
+    </div>
     <button
       type="button"
       aria-label={labels.closeFindingsLabel}
@@ -1292,11 +1366,11 @@ const RailFindingsPanel = (p: RailFindingsPanelProps) => {
       data-slot="agent-chat-rail-findings"
       className={agentChatRailPaneVariants({ pane: "findings" })}
     >
-      <RailFindingsHeader labels={p.labels} onClose={p.onClose} />
+      <RailFindingsHeader labels={p.labels} sourceCount={p.sources.length} onClose={p.onClose} />
       <div
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
         tabIndex={0}
-        className={cn(railScrollContainerClass, "space-y-4 p-3")}
+        className={cn(railScrollContainerClass, "space-y-3.5 bg-card p-3.5")}
       >
         {p.findings.length > 0 && (
           <div className="space-y-2">
@@ -1479,7 +1553,7 @@ const RailCenterColumn = <TSource,>({
 }) => {
   const activeProject = b.model.projects?.find((item) => item.id === b.activeProjectId);
   return (
-    <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-card">
+    <section className={railInsetCenterCardClass}>
       <RailChatHeader
         title={resolveRailChatTitle(b)}
         projectName={activeProject?.name}
@@ -1528,6 +1602,7 @@ const RailLeftPanes = <TSource,>({
 }) => (
   <>
     <RailIconStrip
+      workspaceName={b.model.workspaceName}
       items={b.model.railItems ?? []}
       activeRailId={b.activeRailId}
       sidebarOpen={b.sidebarOpen}

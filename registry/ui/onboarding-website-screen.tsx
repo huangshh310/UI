@@ -30,12 +30,12 @@ import {
 import { type ComponentProps, useCallback, useId, useMemo, useRef, useState } from "react";
 
 export const onboardingWebsiteRootVariants = cva(
-  "@container relative box-border flex w-full min-w-0 flex-col bg-background text-sm text-foreground antialiased",
+  "@container relative box-border flex w-full min-w-0 flex-col overflow-hidden bg-card text-sm text-foreground antialiased",
   {
     variants: {
       inShell: {
-        true: "min-h-full bg-card",
-        false: "min-h-[640px] overflow-hidden rounded-2xl border border-border",
+        true: "h-full min-h-0 bg-card",
+        false: "min-h-[640px] rounded-2xl bg-card shadow-[0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { inShell: false },
@@ -43,15 +43,15 @@ export const onboardingWebsiteRootVariants = cva(
 );
 
 export const onboardingWebsiteScrollClass =
-  "flex min-h-0 flex-1 flex-col overflow-auto outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "flex min-h-0 flex-1 flex-col overflow-auto bg-card outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const onboardingWebsiteCategoryPillVariants = cva(
-  "box-border inline-flex cursor-pointer appearance-none items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border inline-flex cursor-pointer appearance-none items-center gap-1.5 rounded-lg border-0 px-3 py-1.5 text-xs font-medium transition-all duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       active: {
-        true: "border-border bg-secondary shadow-xs text-foreground",
-        false: "border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground",
+        true: "bg-card text-foreground shadow-[0_0_0_0.5px_var(--ui-border),0_1px_3px_rgba(0,0,0,0.06)] ring-1 ring-signal/80",
+        false: "bg-secondary/35 text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
       },
     },
     defaultVariants: { active: false },
@@ -59,13 +59,13 @@ export const onboardingWebsiteCategoryPillVariants = cva(
 );
 
 export const onboardingWebsiteStatusBadgeVariants = cva(
-  "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium",
+  "inline-flex shrink-0 items-center gap-1 rounded-[5px] px-2 py-0.5 text-[11px] font-medium leading-none",
   {
     variants: {
       status: {
         indexed: "bg-success/12 text-success",
         indexing: "bg-warning/14 text-warning",
-        queued: "bg-muted text-muted-foreground",
+        queued: "bg-secondary text-muted-foreground",
       },
     },
     defaultVariants: { status: "queued" },
@@ -73,16 +73,16 @@ export const onboardingWebsiteStatusBadgeVariants = cva(
 );
 
 export const onboardingWebsiteInputClass =
-  "box-border h-9 min-w-0 flex-1 rounded-lg border border-border shadow-xs bg-background px-3 text-xs text-foreground transition-colors duration-(--ui-duration-fast) outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border h-10 min-w-0 flex-1 rounded-lg border-0 bg-card px-3.5 text-sm text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-shadow duration-(--ui-duration-fast) outline-none placeholder:text-muted-foreground focus-visible:shadow-[0_0_0_1px_var(--ui-ring)] motion-reduce:transition-none";
 
 export const onboardingWebsitePrimaryBtnClass =
-  "box-border inline-flex h-9 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3.5 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex h-10 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-4 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 
 export const onboardingWebsiteSecondaryBtnClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-card px-2.5 text-xs font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 
 export const onboardingWebsiteChipClass =
-  "box-border inline-flex max-w-full items-center gap-1.5 rounded-full border border-border bg-secondary px-2.5 py-1 text-xs font-medium text-secondary-foreground";
+  "box-border inline-flex max-w-full items-center gap-1.5 rounded-full border-0 bg-card px-2.5 py-1 text-xs font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]";
 export type OnboardingWebsiteCategory = "website" | "docs" | "help" | "blog" | "other";
 
 export type OnboardingWebsiteCrawlStatus = "indexed" | "indexing" | "queued";
@@ -341,7 +341,7 @@ const WebsiteCategorySelector = ({
   onSelect: (next: OnboardingWebsiteCategory) => void;
 }) => (
   <fieldset className="m-0 flex flex-wrap items-center gap-1.5 border-0 p-0">
-    <legend className="mb-1.5 text-xs font-medium text-foreground">
+    <legend className="mb-2 text-xs font-medium text-foreground">
       {labels.categoryGroupLabel}
     </legend>
     {WEBSITE_CATEGORY_OPTIONS.map((item) => {
@@ -410,7 +410,7 @@ const WebsiteSourceChips = ({
   <div data-slot="onboarding-website-chips" className="flex flex-col gap-2">
     <p className="m-0 text-xs font-medium text-foreground">{labels.chipsHeading}</p>
     {sources.length === 0 ? (
-      <p className="m-0 rounded-xl border border-dashed border-border bg-muted px-3 py-3 text-xs text-muted-foreground">
+      <p className="m-0 rounded-xl bg-secondary/30 px-3.5 py-3 text-xs text-muted-foreground shadow-[0_0_0_0.5px_var(--ui-border)]">
         {labels.chipsEmptyHint}
       </p>
     ) : (
@@ -423,7 +423,7 @@ const WebsiteSourceChips = ({
               type="button"
               aria-label={labels.removeSourceLabel(item.url)}
               onClick={() => onRemove(item)}
-              className="box-border inline-flex size-4 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-full border-0 bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
+              className="box-border inline-flex size-4 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-full border-0 bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring motion-reduce:transition-none"
             >
               <X className="size-3" aria-hidden="true" />
             </button>
@@ -480,7 +480,7 @@ const WebsiteUrlInputRow = ({
           aria-invalid={errorMessage ? true : undefined}
           className={onboardingWebsiteInputClass}
         />
-        <button type="submit" className={onboardingWebsitePrimaryBtnClass}>
+        <button type="submit" className={`${onboardingWebsiteSecondaryBtnClass} h-10 px-3.5`}>
           <Plus className="size-3.5" aria-hidden="true" />
           <span>{labels.addSourceAction}</span>
         </button>
@@ -511,7 +511,7 @@ const WebsiteUrlAddForm = ({
       event.preventDefault();
       onSubmitUrl();
     }}
-    className="flex flex-col gap-3"
+    className="flex flex-col gap-4"
   >
     <WebsiteCategorySelector category={category} labels={labels} onSelect={onCategoryChange} />
     <WebsiteUrlInputRow
@@ -531,42 +531,60 @@ const WebsiteUrlAddForm = ({
   </form>
 );
 
+const WebsiteStepIndicator = ({ badge }: { badge: string }) => (
+  <div className="flex flex-col gap-2.5">
+    <div aria-hidden="true" className="grid grid-cols-2 gap-1.5">
+      <span className="h-[3px] rounded-full bg-primary" />
+      <span className="h-[3px] rounded-full bg-secondary" />
+    </div>
+    <span className="text-[11px] font-medium text-muted-foreground">{badge}</span>
+  </div>
+);
+
 const OnboardingWebsiteFormPane = (p: OnboardingWebsiteFormPaneProps) => (
   <section
     data-slot="onboarding-website-form-pane"
-    className="box-border flex min-w-0 flex-col gap-5 border-b border-border bg-card p-5 @[880px]:border-r @[880px]:border-b-0 @[880px]:p-6"
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+    tabIndex={0}
+    className="box-border flex min-h-0 min-w-0 flex-col justify-center overflow-y-auto bg-card p-6 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[880px]:border-r @[880px]:border-border/50 @[880px]:p-10"
   >
-    <header className="flex flex-col gap-1.5">
-      <span className="w-fit rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-medium text-secondary-foreground">
-        {p.stepBadge ?? p.labels.defaultStepBadge}
-      </span>
-      <h2 className="m-0 text-lg font-semibold text-foreground">
-        {p.title ?? p.labels.defaultTitle}
-      </h2>
-      {p.subtitle && <p className="m-0 text-xs text-muted-foreground">{p.subtitle}</p>}
-    </header>
-    <WebsiteUrlAddForm
-      urlInput={p.urlInput}
-      category={p.category}
-      errorMessage={p.errorMessage}
-      labels={p.labels}
-      onUrlInputChange={p.onUrlInputChange}
-      onCategoryChange={p.onCategoryChange}
-      onSubmitUrl={p.onSubmitUrl}
-    />
-    <WebsiteSuggestedList
-      suggestedUrls={p.suggestedUrls}
-      sources={p.sources}
-      labels={p.labels}
-      onQuickAdd={p.onQuickAdd}
-    />
-    <WebsiteSourceChips sources={p.sources} labels={p.labels} onRemove={p.onRemoveSource} />
-    <footer className="mt-auto border-t border-border pt-4">
-      <button type="button" onClick={p.onContinue} className={onboardingWebsitePrimaryBtnClass}>
-        <span>{p.labels.continueAction}</span>
-        <ArrowRight className="size-3.5" aria-hidden="true" />
-      </button>
-    </footer>
+    <div className="mx-auto flex w-full max-w-[440px] flex-col gap-6">
+      <header className="flex flex-col gap-2">
+        <WebsiteStepIndicator badge={p.stepBadge ?? p.labels.defaultStepBadge} />
+        <h2 className="m-0 text-xl font-semibold tracking-tight text-foreground">
+          {p.title ?? p.labels.defaultTitle}
+        </h2>
+        {p.subtitle && (
+          <p className="m-0 text-xs leading-relaxed text-muted-foreground">{p.subtitle}</p>
+        )}
+      </header>
+      <WebsiteUrlAddForm
+        urlInput={p.urlInput}
+        category={p.category}
+        errorMessage={p.errorMessage}
+        labels={p.labels}
+        onUrlInputChange={p.onUrlInputChange}
+        onCategoryChange={p.onCategoryChange}
+        onSubmitUrl={p.onSubmitUrl}
+      />
+      <WebsiteSuggestedList
+        suggestedUrls={p.suggestedUrls}
+        sources={p.sources}
+        labels={p.labels}
+        onQuickAdd={p.onQuickAdd}
+      />
+      <WebsiteSourceChips sources={p.sources} labels={p.labels} onRemove={p.onRemoveSource} />
+      <footer className="pt-2">
+        <button
+          type="button"
+          onClick={p.onContinue}
+          className={`${onboardingWebsitePrimaryBtnClass} w-full`}
+        >
+          <span>{p.labels.continueAction}</span>
+          <ArrowRight className="size-3.5" aria-hidden="true" />
+        </button>
+      </footer>
+    </div>
   </section>
 );
 const WebsiteSourceUrlCell = ({
@@ -582,7 +600,7 @@ const WebsiteSourceUrlCell = ({
       <span className="inline-flex items-center gap-1 text-xs text-warning">
         <ShieldAlert className="size-3.5 shrink-0" aria-hidden="true" />
         <span className="truncate">{item.hostname ?? item.url}</span>
-        <span className="rounded bg-warning/14 px-1.5 py-0.5 text-[10px] font-medium text-warning">
+        <span className="rounded-[5px] bg-warning/14 px-1.5 py-0.5 text-[10px] font-medium text-warning">
           {labels.blockedUrlBadge}
         </span>
       </span>
@@ -593,7 +611,7 @@ const WebsiteSourceUrlCell = ({
       href={safe.href}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex max-w-full items-center gap-1 rounded text-xs font-medium text-foreground no-underline transition-colors duration-(--ui-duration-fast) outline-none hover:text-info hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="inline-flex max-w-full items-center gap-1 rounded text-xs font-medium text-foreground no-underline transition-colors duration-(--ui-duration-fast) outline-none hover:text-info hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
     >
       <span className="truncate">{getWebsiteDisplayLabel(item)}</span>
       <ExternalLink className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -615,13 +633,13 @@ const WebsiteTableRow = ({
   <tr
     data-source-id={item.id}
     data-crawl-status={item.status}
-    className="border-b border-border last:border-b-0"
+    className="border-b border-border/50 transition-colors duration-(--ui-duration-fast) last:border-b-0 hover:bg-secondary/25 motion-reduce:transition-none"
   >
-    <td className="max-w-56 px-3.5 py-2.5 align-middle">
+    <td className="max-w-56 px-4 py-2.5 align-middle">
       <WebsiteSourceUrlCell item={item} labels={labels} />
     </td>
     <td className="px-3 py-2.5 align-middle">
-      <span className="inline-flex rounded-md bg-secondary px-2 py-0.5 text-[11px] font-medium text-secondary-foreground">
+      <span className="inline-flex rounded-[5px] bg-secondary/70 px-2 py-0.5 text-[11px] font-medium text-foreground">
         {item.categoryLabel ?? getWebsiteCategoryLabel(item.category, labels)}
       </span>
     </td>
@@ -630,7 +648,7 @@ const WebsiteTableRow = ({
         {getWebsiteStatusLabel(item.status, labels)}
       </span>
     </td>
-    <td className="px-3 py-2.5 text-right align-middle font-mono text-xs text-foreground">
+    <td className="px-3 py-2.5 text-right align-middle font-mono text-xs text-foreground tabular-nums">
       {formatWebsiteNumber(item.pageCount, formatValue)}
     </td>
     <td className="px-3 py-2.5 text-right align-middle">
@@ -638,7 +656,7 @@ const WebsiteTableRow = ({
         type="button"
         aria-label={labels.removeSourceLabel(item.url)}
         onClick={() => onRemove(item)}
-        className="box-border inline-flex size-7 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-transparent text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/12 hover:text-destructive focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
+        className="box-border inline-flex size-7 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-transparent text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/12 hover:text-destructive focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring motion-reduce:transition-none"
       >
         <Trash2 className="size-3.5" aria-hidden="true" />
       </button>
@@ -658,10 +676,10 @@ interface OnboardingWebsiteTablePaneProps {
 const WebsiteTableEmptyState = ({ labels }: { labels: OnboardingWebsiteScreenLabels }) => (
   <div
     data-slot="onboarding-website-table-empty"
-    className="box-border flex flex-1 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-card px-4 py-12 text-center"
+    className="box-border flex flex-1 flex-col items-center justify-center gap-2 bg-card px-5 py-14 text-center"
   >
-    <span className="inline-flex size-10 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-      <Database className="size-5" aria-hidden="true" />
+    <span className="inline-flex size-9 items-center justify-center rounded-xl bg-secondary/60 text-muted-foreground">
+      <Database className="size-4" aria-hidden="true" />
     </span>
     <p className="m-0 text-sm font-semibold text-foreground">{labels.tableEmptyTitle}</p>
     <p className="m-0 max-w-xs text-xs text-muted-foreground">{labels.tableEmptyDescription}</p>
@@ -670,8 +688,8 @@ const WebsiteTableEmptyState = ({ labels }: { labels: OnboardingWebsiteScreenLab
 
 const WebsiteKnowledgeTableHead = ({ labels }: { labels: OnboardingWebsiteScreenLabels }) => (
   <thead>
-    <tr className="border-b border-border bg-muted text-[11px] font-medium text-muted-foreground">
-      <th scope="col" className="px-3.5 py-2.5 font-medium">
+    <tr className="border-b border-border/50 bg-secondary/25 text-[11px] font-medium text-muted-foreground">
+      <th scope="col" className="px-4 py-2.5 font-medium">
         {labels.colSource}
       </th>
       <th scope="col" className="px-3 py-2.5 font-medium">
@@ -706,7 +724,7 @@ const WebsiteKnowledgeTableBody = ({
     <div
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
-      className={`${onboardingWebsiteScrollClass} rounded-xl border border-border bg-card`}
+      className={onboardingWebsiteScrollClass}
     >
       <table data-slot="onboarding-website-table" className="w-full border-collapse text-left">
         <WebsiteKnowledgeTableHead labels={labels} />
@@ -732,39 +750,43 @@ const OnboardingWebsiteTablePane = (p: OnboardingWebsiteTablePaneProps) => {
   return (
     <section
       data-slot="onboarding-website-table-pane"
-      className="box-border flex min-h-0 min-w-0 flex-1 flex-col gap-4 bg-muted p-5 @[880px]:p-6"
+      className="box-border flex min-h-0 min-w-0 flex-1 flex-col bg-card p-6 @[880px]:p-8"
     >
-      <header className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <h2 className="m-0 text-base font-semibold text-foreground">
-            {p.tableTitle ?? p.labels.defaultTableTitle}
-          </h2>
-          {p.tableSubtitle && (
-            <p className="m-0 mt-0.5 text-xs text-muted-foreground">{p.tableSubtitle}</p>
-          )}
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span
-            data-slot="onboarding-website-source-count"
-            className="rounded-full bg-card px-2.5 py-1 font-mono text-[11px] font-medium text-foreground"
-          >
-            {p.labels.summarySources(formatWebsiteNumber(p.sources.length, p.formatValue))}
-          </span>
-          <span
-            data-slot="onboarding-website-page-count"
-            className="rounded-full bg-success/12 px-2.5 py-1 font-mono text-[11px] font-medium text-success"
-          >
-            {p.labels.summaryPages(formatWebsiteNumber(totalPages, p.formatValue))}
-          </span>
-        </div>
-      </header>
+      <div className="box-border flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl bg-secondary/20 p-3.5 shadow-[0_0_0_0.5px_var(--ui-border)] @[880px]:p-5">
+        <div className="box-border flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl bg-card shadow-[0_0_0_0.5px_var(--ui-border),0_1px_4px_rgba(0,0,0,0.03)]">
+          <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border/50 px-4 py-3">
+            <div className="min-w-0">
+              <h2 className="m-0 text-sm font-semibold text-foreground">
+                {p.tableTitle ?? p.labels.defaultTableTitle}
+              </h2>
+              {p.tableSubtitle && (
+                <p className="m-0 mt-0.5 text-[11px] text-muted-foreground">{p.tableSubtitle}</p>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span
+                data-slot="onboarding-website-source-count"
+                className="rounded-[5px] bg-secondary/70 px-2 py-0.5 font-mono text-[11px] font-medium text-foreground tabular-nums"
+              >
+                {p.labels.summarySources(formatWebsiteNumber(p.sources.length, p.formatValue))}
+              </span>
+              <span
+                data-slot="onboarding-website-page-count"
+                className="rounded-[5px] bg-success/12 px-2 py-0.5 font-mono text-[11px] font-medium text-success tabular-nums"
+              >
+                {p.labels.summaryPages(formatWebsiteNumber(totalPages, p.formatValue))}
+              </span>
+            </div>
+          </header>
 
-      <WebsiteKnowledgeTableBody
-        sources={p.sources}
-        labels={p.labels}
-        formatValue={p.formatValue}
-        onRemoveSource={p.onRemoveSource}
-      />
+          <WebsiteKnowledgeTableBody
+            sources={p.sources}
+            labels={p.labels}
+            formatValue={p.formatValue}
+            onRemoveSource={p.onRemoveSource}
+          />
+        </div>
+      </div>
     </section>
   );
 };
@@ -875,7 +897,7 @@ const OnboardingWebsiteBody = <TSource,>({
   state: ReturnType<typeof useOnboardingWebsiteState<TSource>>;
   formatValue?: (value: number) => string;
 }) => (
-  <div className="grid min-h-0 flex-1 grid-cols-1 @[880px]:grid-cols-[minmax(320px,42%)_minmax(0,1fr)]">
+  <div className="grid min-h-0 flex-1 grid-cols-1 bg-card @[880px]:grid-cols-2">
     <OnboardingWebsiteFormPane
       stepBadge={state.model.stepBadge}
       title={state.model.title}
@@ -929,7 +951,7 @@ export const OnboardingWebsiteScreen = <TSource = OnboardingWebsiteScreenData,>(
         emptyState={props.emptyState}
         errorState={props.errorState}
         labels={s.labels}
-        className="flex min-h-full flex-1 flex-col"
+        className="flex min-h-0 flex-1 flex-col"
       >
         <OnboardingWebsiteBody state={s} formatValue={props.formatValue} />
       </DataState>

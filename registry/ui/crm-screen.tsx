@@ -27,14 +27,24 @@ import {
   ArrowDown,
   ArrowDownWideNarrow,
   ArrowUp,
-  ArrowUpDown,
   ArrowUpNarrowWide,
+  Building2,
   Calendar,
+  CalendarClock,
+  CircleDot,
+  Folder,
+  Gauge,
+  Hash,
+  Layers,
+  LayoutGrid,
   Mail,
   Pencil,
   Plus,
   RotateCcw,
   Search,
+  Sparkles,
+  Table2,
+  Tag,
   User,
   X,
 } from "lucide-react";
@@ -50,12 +60,12 @@ import {
 } from "react";
 
 export const crmScreenRootVariants = cva(
-  "@container relative box-border flex w-full min-w-0 flex-col overflow-hidden bg-background text-sm text-foreground antialiased",
+  "@container relative box-border flex w-full min-w-0 flex-col overflow-hidden bg-card text-sm text-foreground antialiased",
   {
     variants: {
       embedded: {
-        false: "h-[700px] min-h-[560px] rounded-2xl shadow-sm",
-        true: "h-full min-h-[560px]",
+        false: "h-[700px] min-h-[560px] rounded-2xl shadow-[0_0_0_0.5px_var(--ui-border)]",
+        true: "h-full min-h-0",
       },
     },
     defaultVariants: { embedded: false },
@@ -63,13 +73,13 @@ export const crmScreenRootVariants = cva(
 );
 
 export const crmStageBadgeVariants = cva(
-  "box-border inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium leading-none",
+  "box-border inline-flex shrink-0 items-center gap-1 rounded-[5px] px-1.5 py-0.5 text-[11px] font-medium leading-tight",
   {
     variants: {
       tone: {
         neutral: "bg-secondary text-muted-foreground",
         primary: "bg-info/12 text-info",
-        warning: "bg-warning/14 text-warning",
+        warning: "bg-warning/15 text-warning",
         success: "bg-success/12 text-success",
         destructive: "bg-destructive/12 text-destructive",
       },
@@ -78,7 +88,39 @@ export const crmStageBadgeVariants = cva(
   },
 );
 
-export const crmStageDotVariants = cva("inline-block size-2 shrink-0 rounded-full", {
+export const crmIndustryBadgeVariants = cva(
+  "box-border inline-flex max-w-full shrink-0 items-center truncate rounded-[5px] px-1.5 py-0.5 text-[11px] font-medium leading-tight",
+  {
+    variants: {
+      tone: {
+        neutral: "bg-secondary text-muted-foreground",
+        primary: "bg-info/12 text-info",
+        warning: "bg-warning/15 text-warning",
+        success: "bg-success/12 text-success",
+        destructive: "bg-destructive/12 text-destructive",
+      },
+    },
+    defaultVariants: { tone: "neutral" },
+  },
+);
+
+export const crmMonogramVariants = cva(
+  "inline-flex size-[18px] shrink-0 items-center justify-center rounded-[5px] text-[10px] font-semibold leading-none",
+  {
+    variants: {
+      tone: {
+        neutral: "bg-secondary text-foreground",
+        primary: "bg-info/14 text-info",
+        warning: "bg-warning/18 text-warning",
+        success: "bg-success/14 text-success",
+        destructive: "bg-destructive/12 text-destructive",
+      },
+    },
+    defaultVariants: { tone: "neutral" },
+  },
+);
+
+export const crmStageDotVariants = cva("inline-block size-1.5 shrink-0 rounded-full", {
   variants: {
     tone: {
       neutral: "bg-muted-foreground",
@@ -108,12 +150,12 @@ export const crmStageBarVariants = cva(
 );
 
 export const crmPipelineCardVariants = cva(
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center gap-2 rounded-full border-0 px-3 text-left text-xs transition-all duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+  "box-border inline-flex h-6.5 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-md border-0 px-2 text-left text-[11px] transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       selected: {
-        false: "bg-card text-foreground shadow-xs hover:bg-accent",
-        true: "bg-card text-foreground shadow-sm ring-1 ring-ring",
+        false: "bg-transparent text-muted-foreground hover:bg-secondary/70 hover:text-foreground",
+        true: "bg-signal/10 text-foreground shadow-[0_0_0_1px_var(--ui-signal)]",
       },
     },
     defaultVariants: { selected: false },
@@ -121,12 +163,12 @@ export const crmPipelineCardVariants = cva(
 );
 
 export const crmViewTabVariants = cva(
-  "box-border inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border-0 px-2.5 text-xs font-medium transition-all duration-(--ui-duration-fast) motion-reduce:transition-none",
+  "box-border inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border-0 px-2 text-xs font-medium transition-colors duration-(--ui-duration-fast) motion-reduce:transition-none",
   {
     variants: {
       active: {
-        false: "bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
-        true: "bg-card text-foreground shadow-xs",
+        false: "bg-transparent text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
+        true: "bg-secondary/80 text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { active: false },
@@ -134,22 +176,22 @@ export const crmViewTabVariants = cva(
 );
 
 export const crmPrimaryButtonClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3 text-xs font-medium text-primary-foreground shadow-xs transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none motion-reduce:transition-none";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-md border-0 bg-primary px-2.5 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
 
 export const crmSecondaryButtonClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-card px-2.5 text-xs font-medium text-foreground shadow-xs transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-md border-0 bg-card px-2 text-xs font-medium text-muted-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
 
 export const crmIconButtonClass =
-  "box-border inline-flex size-5 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none";
+  "box-border inline-flex size-4.5 shrink-0 cursor-pointer appearance-none items-center justify-center rounded border-0 bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none";
 
 export const crmInputClass =
-  "box-border h-8 rounded-lg border-0 bg-card px-2.5 text-xs text-foreground shadow-xs outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
+  "box-border h-7 rounded-md border-0 bg-secondary/45 px-2 text-xs text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] outline-none placeholder:text-muted-foreground focus-visible:bg-card focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
 
 export const crmSelectClass =
-  "box-border h-8 cursor-pointer rounded-lg border-0 bg-card px-2.5 text-xs text-foreground shadow-xs outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
+  "box-border h-7 cursor-pointer rounded-md border-0 bg-card px-2 text-xs text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] outline-none hover:bg-secondary/45 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
 
 export const crmCellButtonClass =
-  "group/cell box-border inline-flex max-w-full cursor-pointer appearance-none items-center gap-1.5 rounded-md border-0 bg-transparent px-1.5 py-1 text-left text-xs text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent/70 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none";
+  "group/cell box-border inline-flex max-w-full cursor-pointer appearance-none items-center gap-1 rounded border-0 bg-transparent px-1 py-0.5 text-left text-xs text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none";
 
 export const crmScrollAreaClass =
   "min-h-0 flex-1 overflow-auto outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
@@ -730,6 +772,9 @@ const CrmCreateCompanyDialog = ({
     </div>
   );
 };
+const VIEW_TAB_ICONS = [Table2, Sparkles, CalendarClock, Layers] as const;
+const VIEW_TAB_TONES: readonly CrmStageTone[] = ["warning", "primary", "success", "neutral"];
+
 interface CrmHeaderBarProps {
   title: string;
   subtitle?: string;
@@ -751,20 +796,24 @@ const CrmHeaderBar = ({
 }: CrmHeaderBarProps) => (
   <header
     data-slot="crm-header"
-    className="flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-card px-4 py-2"
+    className="flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5"
   >
-    <div className="min-w-0">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="m-0 truncate text-sm font-semibold tracking-[-0.01em] text-foreground">
-          {title}
-        </h2>
-        <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-medium text-muted-foreground tabular-nums">
-          {labels.companiesCount(formatCrmCount(totalCount))}
-        </span>
-      </div>
-      {subtitle && <p className="m-0 truncate text-xs text-muted-foreground">{subtitle}</p>}
+    <div className="flex min-w-0 items-center gap-1.5 text-xs">
+      <Folder className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <span className="hidden truncate text-muted-foreground @[640px]:inline">
+        {subtitle ?? labels.pipelineRegionLabel}
+      </span>
+      <span className="hidden text-muted-foreground/50 @[640px]:inline" aria-hidden="true">
+        /
+      </span>
+      <h2 className="m-0 truncate text-[13px] font-semibold tracking-[-0.01em] text-foreground">
+        {title}
+      </h2>
+      <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground tabular-nums">
+        {labels.companiesCount(formatCrmCount(totalCount))}
+      </span>
     </div>
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="flex shrink-0 items-center gap-3">
       <div className="hidden items-baseline gap-1.5 @[640px]:flex">
         <span className="text-[11px] text-muted-foreground">{labels.totalPipelineLabel}</span>
         <span className="font-mono text-xs font-semibold text-foreground tabular-nums">
@@ -781,6 +830,7 @@ const CrmHeaderBar = ({
 
 const CrmViewTabItem = ({
   view,
+  index,
   active,
   canClose,
   labels,
@@ -788,33 +838,41 @@ const CrmViewTabItem = ({
   onClose,
 }: {
   view: CrmViewTab;
+  index: number;
   active: boolean;
   canClose: boolean;
   labels: CrmScreenLabels;
   onSelect: (viewId: string) => void;
   onClose: (viewId: string) => void;
-}) => (
-  <div className={crmViewTabVariants({ active })}>
-    <button
-      type="button"
-      aria-current={active ? "page" : undefined}
-      onClick={() => onSelect(view.id)}
-      className="box-border cursor-pointer appearance-none border-0 bg-transparent p-0 text-xs font-medium text-inherit outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
-    >
-      {view.label}
-    </button>
-    {canClose && view.closable !== false && (
+}) => {
+  const TabIcon = VIEW_TAB_ICONS[index % VIEW_TAB_ICONS.length] ?? Table2;
+  const tone = VIEW_TAB_TONES[index % VIEW_TAB_TONES.length] ?? "neutral";
+  return (
+    <div className={crmViewTabVariants({ active })}>
+      <span className={crmMonogramVariants({ tone })} aria-hidden="true">
+        <TabIcon className="size-2.5" />
+      </span>
       <button
         type="button"
-        aria-label={labels.closeViewLabel(view.label)}
-        onClick={() => onClose(view.id)}
-        className={crmIconButtonClass}
+        aria-current={active ? "page" : undefined}
+        onClick={() => onSelect(view.id)}
+        className="box-border cursor-pointer appearance-none border-0 bg-transparent p-0 text-xs font-medium text-inherit outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
-        <X className="size-3" aria-hidden="true" />
+        {view.label}
       </button>
-    )}
-  </div>
-);
+      {canClose && view.closable !== false && (
+        <button
+          type="button"
+          aria-label={labels.closeViewLabel(view.label)}
+          onClick={() => onClose(view.id)}
+          className={crmIconButtonClass}
+        >
+          <X className="size-3" aria-hidden="true" />
+        </button>
+      )}
+    </div>
+  );
+};
 
 interface CrmViewTabsBarProps {
   views: readonly CrmViewTab[];
@@ -840,12 +898,19 @@ const CrmViewTabsBar = ({
     <nav
       aria-label={`${labels.viewsNavLabel} (${navId})`}
       data-slot="crm-view-tabs"
-      className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-border bg-background px-4 py-1.5"
+      className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-border/60 bg-card px-4 py-1.5"
     >
-      {views.map((view) => (
+      <span
+        className="mr-1 inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-signal/10 text-signal"
+        aria-hidden="true"
+      >
+        <LayoutGrid className="size-3.5" />
+      </span>
+      {views.map((view, index) => (
         <CrmViewTabItem
           key={view.id}
           view={view}
+          index={index}
           active={view.id === activeViewId}
           canClose={canClose}
           labels={labels}
@@ -856,7 +921,7 @@ const CrmViewTabsBar = ({
       <button
         type="button"
         onClick={onCreateView}
-        className="box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-lg border-0 bg-transparent px-2 text-xs font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none"
+        className="box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-md border-0 bg-transparent px-2 text-xs font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none"
       >
         <Plus className="size-3" aria-hidden="true" />
         {labels.newViewAction}
@@ -881,7 +946,6 @@ interface CrmPipelineStageCardProps {
 }
 
 const CrmPipelineStageCard = (p: CrmPipelineStageCardProps) => {
-  const labelId = useId();
   const countText = p.labels.companiesCount(formatCrmCount(p.metric.count));
   const amountText = formatCrmAmount(p.metric.totalAmount, p.formatValue);
 
@@ -889,21 +953,16 @@ const CrmPipelineStageCard = (p: CrmPipelineStageCardProps) => {
     <button
       type="button"
       aria-pressed={p.selected}
-      aria-labelledby={labelId}
       data-slot="crm-stage-card"
       data-stage-id={p.metric.stage.id}
       onClick={p.onSelect}
       className={crmPipelineCardVariants({ selected: p.selected })}
     >
-      <span id={labelId} className="inline-flex items-center gap-2">
-        <span className={crmStageDotVariants({ tone: p.metric.stage.tone })} aria-hidden="true" />
-        <span className="font-medium text-foreground">{p.metric.stage.label}</span>
-        <span className="font-mono text-[11px] font-medium text-muted-foreground tabular-nums">
-          {amountText}
-        </span>
-        <span className="rounded-full bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground tabular-nums">
-          {countText}
-        </span>
+      <span className={crmStageDotVariants({ tone: p.metric.stage.tone })} aria-hidden="true" />
+      <span className="font-medium text-foreground">{p.metric.stage.label}</span>
+      <span className="font-mono text-[11px] text-muted-foreground tabular-nums">{amountText}</span>
+      <span className="rounded bg-secondary px-1 py-px text-[10px] font-medium text-muted-foreground tabular-nums">
+        {countText}
       </span>
     </button>
   );
@@ -921,7 +980,7 @@ const CrmPipelineStrip = ({
     <section
       aria-label={`${labels.pipelineRegionLabel} (${regionId})`}
       data-slot="crm-pipeline-strip"
-      className="flex shrink-0 items-center gap-2 overflow-x-auto border-b border-border bg-background px-4 py-2"
+      className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-border/50 bg-card px-4 py-1"
     >
       {metrics.map((metric) => {
         const selected = selectedStageId === metric.stage.id;
@@ -953,7 +1012,7 @@ const CrmSearchInput = ({
   return (
     <div className="relative flex items-center">
       <Search
-        className="pointer-events-none absolute left-2.5 size-3.5 text-muted-foreground"
+        className="pointer-events-none absolute left-2 size-3.5 text-muted-foreground"
         aria-hidden="true"
       />
       <input
@@ -963,14 +1022,14 @@ const CrmSearchInput = ({
         placeholder={labels.searchPlaceholder}
         value={query}
         onChange={(event) => onQueryChange(event.target.value)}
-        className={`${crmInputClass} w-52 pl-8 pr-7`}
+        className={`${crmInputClass} w-48 pl-7 pr-6`}
       />
       {query && (
         <button
           type="button"
           aria-label={labels.clearSearchLabel}
           onClick={() => onQueryChange("")}
-          className={`${crmIconButtonClass} absolute right-1.5`}
+          className={`${crmIconButtonClass} absolute right-1`}
         >
           <X className="size-3" aria-hidden="true" />
         </button>
@@ -994,7 +1053,7 @@ const CrmSortControls = ({
 }) => {
   const SortIcon = sortDirection === "asc" ? ArrowUpNarrowWide : ArrowDownWideNarrow;
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex items-center gap-1">
       <select
         aria-label={labels.sortLabel}
         value={sortField}
@@ -1038,9 +1097,9 @@ interface CrmToolbarProps {
 const CrmToolbar = (props: CrmToolbarProps) => (
   <div
     data-slot="crm-toolbar"
-    className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-background px-4 py-2"
+    className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5"
   >
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-1.5">
       <CrmSearchInput
         query={props.query}
         labels={props.labels}
@@ -1068,7 +1127,7 @@ const CrmToolbar = (props: CrmToolbarProps) => (
       />
     </div>
     <div className="flex items-center gap-2">
-      <span className="text-xs text-muted-foreground tabular-nums">
+      <span className="text-[11px] text-muted-foreground tabular-nums">
         {props.labels.filteredSummary(
           formatCrmCount(props.matchedCount),
           formatCrmCount(props.totalCount),
@@ -1091,33 +1150,36 @@ interface CrmEditingCell {
 const CrmSortHeaderCell = ({
   field,
   label,
+  icon,
   activeField,
   direction,
   onSort,
 }: {
   field: CrmSortField;
   label: string;
+  icon?: ReactNode;
   activeField: CrmSortField;
   direction: CrmSortDirection;
   onSort: (field: CrmSortField) => void;
 }) => {
   const isActive = activeField === field;
   const ariaSort = isActive ? (direction === "asc" ? "ascending" : "descending") : "none";
-  const Icon = isActive ? (direction === "asc" ? ArrowUp : ArrowDown) : ArrowUpDown;
+  const SortIcon = direction === "asc" ? ArrowUp : ArrowDown;
 
   return (
     <th
       scope="col"
       aria-sort={ariaSort}
-      className="border-b border-border bg-background px-3 py-2 text-left text-[11px] font-semibold text-muted-foreground"
+      className="border-b border-r border-border/50 bg-card px-2.5 py-2 text-left text-[11px] font-medium text-muted-foreground last:border-r-0"
     >
       <button
         type="button"
         onClick={() => onSort(field)}
-        className="box-border inline-flex cursor-pointer appearance-none items-center gap-1 border-0 bg-transparent p-0 text-[11px] font-semibold text-muted-foreground outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="box-border inline-flex cursor-pointer appearance-none items-center gap-1.5 border-0 bg-transparent p-0 text-[11px] font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
-        {label}
-        <Icon className="size-3 shrink-0" aria-hidden="true" />
+        {icon}
+        <span>{label}</span>
+        {isActive && <SortIcon className="size-3 shrink-0 text-foreground" aria-hidden="true" />}
       </button>
     </th>
   );
@@ -1146,7 +1208,7 @@ const CrmStageCell = (props: CrmStageCellProps) => {
         onKeyDown={(event) => {
           if (event.key === "Escape") props.onCancel();
         }}
-        className={`${crmSelectClass} h-7`}
+        className={`${crmSelectClass} h-6.5`}
       >
         {props.stages.map((item) => (
           <option key={item.id} value={item.id}>
@@ -1166,7 +1228,6 @@ const CrmStageCell = (props: CrmStageCellProps) => {
     >
       <span className="sr-only">{ariaLabel}</span>
       <span className={crmStageBadgeVariants({ tone })}>
-        <span className={crmStageDotVariants({ tone })} aria-hidden="true" />
         {props.stage?.label ?? props.company.stageId}
       </span>
     </button>
@@ -1202,11 +1263,11 @@ const CrmInlineTextCell = (props: CrmInlineTextCellProps) => {
         className={crmCellButtonClass}
       >
         <span className="sr-only">{ariaLabel}</span>
-        <span className={props.inputType === "number" ? "font-mono font-medium tabular-nums" : ""}>
+        <span className={props.inputType === "number" ? "font-mono tabular-nums" : ""}>
           {props.displayText}
         </span>
         <Pencil
-          className="size-3 shrink-0 text-muted-foreground opacity-0 transition-opacity duration-(--ui-duration-fast) group-hover/cell:opacity-100 group-focus-visible/cell:opacity-100"
+          className="size-2.5 shrink-0 text-muted-foreground opacity-0 transition-opacity duration-(--ui-duration-fast) group-hover/cell:opacity-100 group-focus-visible/cell:opacity-100"
           aria-hidden="true"
         />
       </button>
@@ -1231,7 +1292,7 @@ const CrmInlineTextCell = (props: CrmInlineTextCellProps) => {
       onChange={(event) => setDraft(event.target.value)}
       onBlur={() => props.onCommit(draft)}
       onKeyDown={handleKeyDown}
-      className={`${crmInputClass} h-7 w-28`}
+      className={`${crmInputClass} h-6.5 w-24 bg-card`}
     />
   );
 };
@@ -1247,16 +1308,16 @@ const CrmDetailStrip = (props: {
   return (
     <footer
       data-slot="crm-detail-strip"
-      className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border bg-background px-4 py-2.5 text-xs"
+      className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border/60 bg-card px-4 py-2 text-xs"
     >
-      <div className="flex min-w-0 flex-wrap items-center gap-3">
-        <span className="font-semibold text-foreground">
+      <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+        <span className="font-medium text-foreground">
           {labels.detailHeading}：{company.name}
         </span>
         {stage && (
           <span className={crmStageBadgeVariants({ tone: stage.tone })}>{stage.label}</span>
         )}
-        <span className="font-mono font-medium text-foreground">
+        <span className="font-mono font-medium text-foreground tabular-nums">
           {formatCrmAmount(company.amount, formatValue)}
         </span>
         {company.contactName && (
@@ -1282,6 +1343,22 @@ const CrmDetailStrip = (props: {
     </footer>
   );
 };
+const TONE_CYCLE: readonly CrmStageTone[] = [
+  "neutral",
+  "primary",
+  "destructive",
+  "warning",
+  "success",
+];
+
+const pickDeterministicTone = (seed: string): CrmStageTone => {
+  let hash = 0;
+  for (let i = 0; i < seed.length; i += 1) {
+    hash = (hash * 31 + seed.charCodeAt(i)) % 997;
+  }
+  return TONE_CYCLE[Math.abs(hash) % TONE_CYCLE.length] ?? "neutral";
+};
+
 interface CrmRowEditProps {
   company: CrmCompanyRecord;
   editing: CrmEditingCell | null;
@@ -1300,19 +1377,47 @@ const CrmCompanyNameCell = ({
   company: CrmCompanyRecord;
   selected: boolean;
   onSelect: (id: string) => void;
-}) => (
-  <td className="border-b border-border px-3 py-2">
-    <button
-      type="button"
-      aria-pressed={selected}
-      onClick={() => onSelect(company.id)}
-      className="box-border flex w-full cursor-pointer appearance-none flex-col items-start gap-0.5 rounded-md border-0 bg-transparent p-0.5 text-left outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
-    >
-      <span className="text-xs font-semibold text-foreground">{company.name}</span>
-      {company.industry && (
-        <span className="text-[11px] text-muted-foreground">{company.industry}</span>
+}) => {
+  const monogram = company.name.trim().charAt(0) || "C";
+  const tone = pickDeterministicTone(company.name);
+  return (
+    <td
+      className={cn(
+        "border-b border-r border-border/50 px-2.5 py-1.5",
+        selected && "bg-signal/[0.04] ring-1 ring-inset ring-signal/80",
       )}
-    </button>
+    >
+      <button
+        type="button"
+        aria-pressed={selected}
+        onClick={() => onSelect(company.id)}
+        className="box-border flex w-full cursor-pointer appearance-none items-center gap-2 rounded border-0 bg-transparent p-0.5 text-left text-xs font-medium text-foreground outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
+      >
+        <span
+          aria-hidden="true"
+          className={cn(
+            "inline-block size-3 shrink-0 rounded-[3px] border",
+            selected ? "border-signal bg-signal/20" : "border-border bg-card",
+          )}
+        />
+        <span className={crmMonogramVariants({ tone })} aria-hidden="true">
+          {monogram}
+        </span>
+        {company.name}
+      </button>
+    </td>
+  );
+};
+
+const CrmIndustryTableCell = ({ industry }: { industry?: string }) => (
+  <td className="border-b border-r border-border/50 px-2.5 py-1.5">
+    {industry ? (
+      <span className={crmIndustryBadgeVariants({ tone: pickDeterministicTone(industry) })}>
+        {industry}
+      </span>
+    ) : (
+      <span className="text-xs text-muted-foreground">—</span>
+    )}
   </td>
 );
 
@@ -1322,7 +1427,7 @@ const CrmStageTableCell = (
   const { company, editing } = props;
   const stageEditing = editing?.companyId === company.id && editing.field === "stageId";
   return (
-    <td className="border-b border-border px-3 py-2">
+    <td className="border-b border-r border-border/50 px-2.5 py-1.5">
       <CrmStageCell
         company={company}
         stage={props.stage}
@@ -1341,7 +1446,7 @@ const CrmStageTableCell = (
 };
 
 const CrmOwnerTableCell = (props: CrmRowEditProps) => (
-  <td className="border-b border-border px-3 py-2">
+  <td className="border-b border-r border-border/50 px-2.5 py-1.5">
     <CrmInlineTextCell
       companyName={props.company.name}
       fieldLabel={props.labels.fieldOwner}
@@ -1364,7 +1469,7 @@ const CrmOwnerTableCell = (props: CrmRowEditProps) => (
 );
 
 const CrmAmountTableCell = (props: CrmRowEditProps) => (
-  <td className="border-b border-border px-3 py-2">
+  <td className="border-b border-r border-border/50 px-2.5 py-1.5">
     <CrmInlineTextCell
       companyName={props.company.name}
       fieldLabel={props.labels.fieldAmount}
@@ -1398,20 +1503,21 @@ const CrmCompanyTableRow = (props: CrmCompanyTableRowProps) => (
     data-slot="crm-company-row"
     data-company-id={props.company.id}
     data-selected={props.selected ? "true" : undefined}
-    className={props.selected ? "bg-secondary/75" : "bg-card hover:bg-accent/40"}
+    className={props.selected ? "bg-secondary/25" : "bg-card hover:bg-secondary/35"}
   >
     <CrmCompanyNameCell
       company={props.company}
       selected={props.selected}
       onSelect={props.onSelectCompany}
     />
-    <CrmStageTableCell {...props} />
+    <CrmIndustryTableCell industry={props.company.industry} />
     <CrmOwnerTableCell {...props} />
     <CrmAmountTableCell {...props} />
-    <td className="border-b border-border px-3 py-2 font-mono text-xs text-foreground tabular-nums">
+    <CrmStageTableCell {...props} />
+    <td className="border-b border-r border-border/50 px-2.5 py-1.5 font-mono text-xs text-muted-foreground tabular-nums">
       {props.company.probability !== undefined ? `${props.company.probability}%` : "—"}
     </td>
-    <td className="border-b border-border px-3 py-2 font-mono text-xs text-muted-foreground tabular-nums">
+    <td className="border-b border-border/50 px-2.5 py-1.5 font-mono text-xs text-muted-foreground tabular-nums">
       {props.company.nextFollowUp ?? "—"}
     </td>
   </tr>
@@ -1427,12 +1533,52 @@ interface CrmDataTableProps {
   onSortColumn: (field: CrmSortField) => void;
   onSelectCompany: (companyId: string) => void;
   onCommitEdit: (companyId: string, field: CrmEditableField, value: string | number) => void;
+  onOpenCreate?: () => void;
 }
 
 const CRM_STATIC_TH_CLASS =
-  "border-b border-border bg-background px-3 py-2 text-left text-[11px] font-semibold text-muted-foreground";
+  "border-b border-r border-border/50 bg-card px-2.5 py-2 text-left text-[11px] font-medium text-muted-foreground last:border-r-0";
+const CRM_TH_ICON_CLASS = "size-3 shrink-0 text-muted-foreground/80";
 
-const CrmTableHead = (props: {
+const CrmStaticTh = ({ label, icon }: { label: string; icon: ReactNode }) => (
+  <th scope="col" className={CRM_STATIC_TH_CLASS}>
+    <span className="inline-flex items-center gap-1.5">
+      {icon}
+      {label}
+    </span>
+  </th>
+);
+
+interface CrmColumnDef {
+  key: string;
+  field?: CrmSortField;
+  labelKey:
+    | "fieldCompanyName"
+    | "fieldIndustry"
+    | "fieldOwner"
+    | "fieldAmount"
+    | "fieldStage"
+    | "fieldProbability"
+    | "fieldNextFollowUp";
+  Icon: typeof Building2;
+}
+
+const CRM_COLUMNS: readonly CrmColumnDef[] = [
+  { key: "name", field: "name", labelKey: "fieldCompanyName", Icon: Building2 },
+  { key: "industry", labelKey: "fieldIndustry", Icon: Tag },
+  { key: "owner", labelKey: "fieldOwner", Icon: User },
+  { key: "amount", field: "amount", labelKey: "fieldAmount", Icon: Hash },
+  { key: "stage", labelKey: "fieldStage", Icon: CircleDot },
+  { key: "probability", field: "probability", labelKey: "fieldProbability", Icon: Gauge },
+  { key: "nextFollowUp", field: "nextFollowUp", labelKey: "fieldNextFollowUp", Icon: Calendar },
+];
+
+const CrmTableHead = ({
+  sortField,
+  sortDirection,
+  labels,
+  onSortColumn,
+}: {
   sortField: CrmSortField;
   sortDirection: CrmSortDirection;
   labels: CrmScreenLabels;
@@ -1440,42 +1586,54 @@ const CrmTableHead = (props: {
 }) => (
   <thead className="sticky top-0 z-10">
     <tr>
-      <CrmSortHeaderCell
-        field="name"
-        label={props.labels.fieldCompanyName}
-        activeField={props.sortField}
-        direction={props.sortDirection}
-        onSort={props.onSortColumn}
-      />
-      <th scope="col" className={CRM_STATIC_TH_CLASS}>
-        {props.labels.fieldStage}
-      </th>
-      <th scope="col" className={CRM_STATIC_TH_CLASS}>
-        {props.labels.fieldOwner}
-      </th>
-      <CrmSortHeaderCell
-        field="amount"
-        label={props.labels.fieldAmount}
-        activeField={props.sortField}
-        direction={props.sortDirection}
-        onSort={props.onSortColumn}
-      />
-      <CrmSortHeaderCell
-        field="probability"
-        label={props.labels.fieldProbability}
-        activeField={props.sortField}
-        direction={props.sortDirection}
-        onSort={props.onSortColumn}
-      />
-      <CrmSortHeaderCell
-        field="nextFollowUp"
-        label={props.labels.fieldNextFollowUp}
-        activeField={props.sortField}
-        direction={props.sortDirection}
-        onSort={props.onSortColumn}
-      />
+      {CRM_COLUMNS.map(({ key, field, labelKey, Icon }) => {
+        const icon = <Icon className={CRM_TH_ICON_CLASS} aria-hidden="true" />;
+        const label = labels[labelKey];
+        if (!field) return <CrmStaticTh key={key} label={label} icon={icon} />;
+        return (
+          <CrmSortHeaderCell
+            key={key}
+            field={field}
+            label={label}
+            icon={icon}
+            activeField={sortField}
+            direction={sortDirection}
+            onSort={onSortColumn}
+          />
+        );
+      })}
     </tr>
   </thead>
+);
+
+const CrmTableAddRow = ({
+  selectedIndex,
+  onOpenCreate,
+}: {
+  selectedIndex: number;
+  onOpenCreate?: () => void;
+}) => (
+  <tr>
+    <td colSpan={7} className="border-b border-border/40 bg-card px-2.5 py-1.5">
+      <div className="flex items-center justify-between gap-2">
+        {onOpenCreate ? (
+          <button
+            type="button"
+            onClick={onOpenCreate}
+            className="box-border inline-flex cursor-pointer appearance-none items-center gap-1.5 rounded border-0 bg-transparent px-1 py-0.5 text-xs text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none"
+          >
+            <Plus className="size-3" aria-hidden="true" />
+            <span>添加一行</span>
+          </button>
+        ) : (
+          <span />
+        )}
+        <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
+          {selectedIndex >= 0 ? `A${selectedIndex + 1}` : "A1"}
+        </span>
+      </div>
+    </td>
+  </tr>
 );
 
 const CrmTableBody = (props: {
@@ -1489,19 +1647,21 @@ const CrmTableBody = (props: {
   onStartEdit: (cell: CrmEditingCell) => void;
   onCommitEdit: (companyId: string, field: CrmEditableField, value: string | number) => void;
   onCancelEdit: () => void;
+  onOpenCreate?: () => void;
 }) => {
   const stageMap = new Map(props.stages.map((stage) => [stage.id, stage]));
   if (props.companies.length === 0) {
     return (
       <tbody>
         <tr>
-          <td colSpan={6} className="px-4 py-10 text-center text-xs text-muted-foreground">
+          <td colSpan={7} className="px-4 py-10 text-center text-xs text-muted-foreground">
             {props.labels.emptyTableHint}
           </td>
         </tr>
       </tbody>
     );
   }
+  const selectedIndex = props.companies.findIndex((item) => item.id === props.selectedCompanyId);
   return (
     <tbody>
       {props.companies.map((company) => (
@@ -1520,6 +1680,7 @@ const CrmTableBody = (props: {
           onCancelEdit={props.onCancelEdit}
         />
       ))}
+      <CrmTableAddRow selectedIndex={selectedIndex} onOpenCreate={props.onOpenCreate} />
     </tbody>
   );
 };
@@ -1539,7 +1700,7 @@ const CrmDataTable = (props: CrmDataTableProps) => {
         tabIndex={0}
         className={crmScrollAreaClass}
       >
-        <table className="w-full min-w-[640px] border-collapse text-left">
+        <table className="w-full min-w-[680px] border-collapse text-left">
           <CrmTableHead
             sortField={props.sortField}
             sortDirection={props.sortDirection}
@@ -1557,6 +1718,7 @@ const CrmDataTable = (props: CrmDataTableProps) => {
             onStartEdit={setEditing}
             onCommitEdit={props.onCommitEdit}
             onCancelEdit={() => setEditing(null)}
+            onOpenCreate={props.onOpenCreate}
           />
         </table>
       </div>
@@ -1843,6 +2005,7 @@ const CrmWorkspaceMainSection = (props: {
         onSortColumn={recordActions.onSortColumn}
         onSelectCompany={state.filters.setSelectedCompanyId}
         onCommitEdit={recordActions.onCommitEdit}
+        onOpenCreate={() => state.filters.setCreateOpen(true)}
       />
       <CrmDetailStrip
         company={selectedCompany}

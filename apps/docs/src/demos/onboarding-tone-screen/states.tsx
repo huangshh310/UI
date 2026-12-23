@@ -1,7 +1,8 @@
 "use client";
 
 import { SegmentedControl } from "@matt-ui/motion";
-import { OnboardingToneScreen, type DataStatus } from "@matt-ui/ui";
+import { OnboardingToneScreen } from "@matt-ui/screens";
+import { type DataStatus } from "@matt-ui/ui";
 import { useState } from "react";
 import { ONBOARDING_TONE_SAMPLE_DATA } from "./data";
 

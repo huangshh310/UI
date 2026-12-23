@@ -1,6 +1,6 @@
 "use client";
 
-import { SettingsModelsScreen, type SettingsModelsScreenData } from "@matt-ui/ui";
+import { SettingsModelsScreen, type SettingsModelsScreenData } from "@matt-ui/screens";
 import { RAW_MODEL_REGISTRY_SNAPSHOT, type RawModelRegistrySnapshot } from "./data";
 
 const adaptModelRegistrySnapshot = (raw: RawModelRegistrySnapshot): SettingsModelsScreenData => ({

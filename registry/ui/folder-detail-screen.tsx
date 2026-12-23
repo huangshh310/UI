@@ -15,20 +15,15 @@ import {
   type DataStatusProps,
   useAdaptedData,
 } from "@/components/ui/data-state";
+import { FileType, getFileType } from "@/components/ui/file-type";
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
 import {
-  Archive,
   ArrowUpDown,
-  ChevronRight,
-  Code2,
   FilePlus2,
-  FileSpreadsheet,
-  FileText,
+  Folder,
   FolderOpen,
-  Image,
   MoreHorizontal,
-  Presentation,
   Search,
   SearchX,
   Upload,
@@ -37,12 +32,12 @@ import {
 import { type ComponentProps, useCallback, useId, useMemo, useState } from "react";
 
 export const folderDetailRootVariants = cva(
-  "@container relative box-border flex w-full min-w-0 flex-col bg-background text-sm text-foreground antialiased",
+  "@container relative box-border flex w-full min-w-0 flex-col bg-card text-sm text-foreground antialiased",
   {
     variants: {
       inShell: {
-        true: "min-h-full bg-card",
-        false: "min-h-[640px] overflow-hidden rounded-2xl border border-border",
+        true: "h-full min-h-0 bg-card",
+        false: "h-[740px] min-h-[580px] overflow-hidden rounded-2xl border border-border shadow-xs",
       },
     },
     defaultVariants: { inShell: false },
@@ -50,21 +45,21 @@ export const folderDetailRootVariants = cva(
 );
 
 export const folderDetailScrollClass =
-  "flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:p-6";
+  "flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-6 py-6 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[720px]:px-8 @[720px]:py-7";
 
 export const folderDetailPrimaryBtnClass =
-  "box-border inline-flex h-9 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3.5 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3 text-[12px] font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const folderDetailSecondaryBtnClass =
-  "box-border inline-flex h-9 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-card px-3 text-[12px] font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/70 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const folderDetailFilterPillVariants = cva(
-  "box-border inline-flex cursor-pointer appearance-none items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border inline-flex h-7 cursor-pointer appearance-none items-center gap-1 rounded-lg border-0 px-2.5 text-[12px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
   {
     variants: {
       active: {
-        true: "border-border bg-secondary shadow-xs text-foreground",
-        false: "border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground",
+        true: "bg-secondary text-foreground",
+        false: "bg-transparent text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
       },
     },
     defaultVariants: { active: false },
@@ -76,26 +71,25 @@ export const folderDetailKindBadgeVariants = cva(
   {
     variants: {
       kind: {
-        doc: "bg-info/12 text-info",
-        sheet: "bg-success/12 text-success",
-        slide: "bg-warning/14 text-warning",
-        image: "bg-info/12 text-info",
-        code: "bg-info/12 text-info",
-        archive: "bg-muted text-muted-foreground",
+        doc: "bg-palette-blue/14 text-palette-blue",
+        sheet: "bg-palette-green/14 text-palette-green",
+        slide: "bg-palette-amber/16 text-palette-amber",
+        image: "bg-palette-purple/14 text-palette-purple",
+        code: "bg-signal/12 text-signal",
+        archive: "bg-secondary text-muted-foreground",
       },
     },
     defaultVariants: { kind: "doc" },
   },
 );
 
-export const folderDetailCardClass =
-  "group relative box-border flex min-w-0 flex-col rounded-2xl border border-border bg-card transition-colors duration-(--ui-duration-fast) hover:shadow-xs";
+export const folderDetailCardClass = "group relative box-border flex min-w-0 flex-col gap-2";
 
 export const folderDetailPreviewSurfaceClass =
-  "relative flex h-28 w-full flex-col justify-between overflow-hidden rounded-t-2xl border-b border-border bg-muted/45 p-3";
+  "relative flex h-[126px] w-full items-center justify-center overflow-hidden rounded-xl bg-secondary/35 shadow-[0_0_0_0.5px_var(--ui-border)] transition-[background-color,box-shadow] duration-(--ui-duration-fast) group-hover:bg-secondary/60 group-hover:shadow-[0_0_0_0.5px_var(--ui-border),0_2px_8px_rgba(0,0,0,0.04)]";
 
 export const folderDetailMenuClass =
-  "absolute right-0 bottom-full z-(--ui-z-dropdown) mb-1.5 box-border min-w-36 overflow-hidden rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-md";
+  "absolute right-0 top-full z-(--ui-z-dropdown) mt-1 box-border min-w-36 overflow-hidden rounded-xl bg-popover p-1 text-popover-foreground shadow-[0_0_0_0.5px_var(--ui-border),0_6px_20px_rgba(0,0,0,0.08)]";
 export type FolderDetailFileKind = "doc" | "sheet" | "slide" | "image" | "code" | "archive";
 export type FolderDetailKindFilter = "all" | FolderDetailFileKind;
 export type FolderDetailSortBy = "updated" | "name" | "size";
@@ -404,21 +398,17 @@ const stripFolderDetailProps = (
   } = props;
   return domProps;
 };
-const FolderDetailBreadcrumbs = ({
-  breadcrumbs,
-  navAriaLabel,
-  onNavigate,
-}: {
+const FolderDetailBreadcrumbs = (p: {
   breadcrumbs: readonly FolderDetailBreadcrumbItem[];
   navAriaLabel: string;
   onNavigate?: (crumb: FolderDetailBreadcrumbItem, index: number) => void;
 }) => {
-  if (breadcrumbs.length === 0) return null;
+  if (p.breadcrumbs.length === 0) return null;
   return (
-    <nav aria-label={navAriaLabel} data-slot="folder-detail-breadcrumbs">
-      <ol className="m-0 flex list-none flex-wrap items-center gap-1 p-0 text-xs">
-        {breadcrumbs.map((crumb, index) => {
-          const isLast = index === breadcrumbs.length - 1;
+    <nav aria-label={p.navAriaLabel} data-slot="folder-detail-breadcrumbs">
+      <ol className="m-0 flex list-none flex-wrap items-center gap-1 p-0 text-[12px]">
+        {p.breadcrumbs.map((crumb, index) => {
+          const isLast = index === p.breadcrumbs.length - 1;
           return (
             <li key={crumb.id} className="inline-flex items-center gap-1">
               {isLast ? (
@@ -428,14 +418,16 @@ const FolderDetailBreadcrumbs = ({
               ) : (
                 <button
                   type="button"
-                  onClick={() => onNavigate?.(crumb, index)}
-                  className="box-border cursor-pointer appearance-none rounded border-0 bg-transparent px-1 py-0.5 text-xs font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
+                  onClick={() => p.onNavigate?.(crumb, index)}
+                  className="box-border cursor-pointer appearance-none rounded border-0 bg-transparent px-1 py-0.5 text-[12px] text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
                 >
                   {crumb.label}
                 </button>
               )}
               {!isLast && (
-                <ChevronRight className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                <span className="text-muted-foreground/60" aria-hidden="true">
+                  /
+                </span>
               )}
             </li>
           );
@@ -459,7 +451,7 @@ interface FolderDetailHeaderProps {
 }
 
 const FolderDetailHeader = (p: FolderDetailHeaderProps) => (
-  <header data-slot="folder-detail-header" className="flex flex-col gap-2.5">
+  <header data-slot="folder-detail-header" className="flex flex-col gap-3">
     <FolderDetailBreadcrumbs
       breadcrumbs={p.breadcrumbs}
       navAriaLabel={p.navAriaLabel}
@@ -467,65 +459,64 @@ const FolderDetailHeader = (p: FolderDetailHeaderProps) => (
     />
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="m-0 text-lg font-semibold text-foreground">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Folder className="size-5 shrink-0 fill-signal/20 text-signal" aria-hidden="true" />
+          <h2 className="m-0 text-[19px] font-semibold tracking-tight text-foreground">
             {p.folderName ?? p.labels.defaultFolderName}
           </h2>
-          <span className="inline-flex items-center rounded-full bg-secondary px-2 py-0.5 font-mono text-[11px] font-medium text-secondary-foreground">
+          <span className="font-mono text-[11.5px] text-muted-foreground tabular-nums">
             {p.labels.fileCountSummary(formatFolderDetailNumber(p.fileCount, p.formatValue))}
           </span>
         </div>
-        {p.description && <p className="m-0 mt-1 text-xs text-muted-foreground">{p.description}</p>}
+        {p.description && (
+          <p className="m-0 mt-1 text-[12.5px] text-muted-foreground">{p.description}</p>
+        )}
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
-          data-slot="folder-detail-upload"
-          onClick={p.onUploadFile}
-          className={folderDetailSecondaryBtnClass}
-        >
-          <Upload className="size-3.5" aria-hidden="true" />
-          <span>{p.labels.uploadFileAction}</span>
-        </button>
-        <button
-          type="button"
           data-slot="folder-detail-create"
           onClick={p.onCreateFile}
-          className={folderDetailPrimaryBtnClass}
+          className={folderDetailSecondaryBtnClass}
         >
           <FilePlus2 className="size-3.5" aria-hidden="true" />
           <span>{p.labels.createFileAction}</span>
+        </button>
+        <button
+          type="button"
+          data-slot="folder-detail-upload"
+          onClick={p.onUploadFile}
+          className={folderDetailPrimaryBtnClass}
+        >
+          <Upload className="size-3.5" aria-hidden="true" />
+          <span>{p.labels.uploadFileAction}</span>
         </button>
       </div>
     </div>
   </header>
 );
 
-const FolderDetailSearchInput = ({
-  query,
-  labels,
-  onChange,
-}: {
+const FolderDetailSearchInput = (p: {
   query: string;
   labels: FolderDetailScreenLabels;
   onChange: (value: string) => void;
 }) => (
-  <div className="box-border flex h-9 min-w-48 flex-1 items-center gap-2 rounded-lg border border-border bg-card px-2.5 transition-colors duration-(--ui-duration-fast) focus-within:border-ring/50 focus-within:ring-2 focus-within:ring-ring/20 @[720px]:max-w-72">
+  <div className="box-border flex h-8 min-w-36 flex-1 items-center gap-1.5 rounded-lg bg-card px-2.5 shadow-[0_0_0_0.5px_var(--ui-border)] transition-shadow duration-(--ui-duration-fast) focus-within:shadow-[0_0_0_1px_var(--ui-ring)] @[720px]:max-w-52">
     <Search className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
     <input
       type="search"
-      value={query}
-      onChange={(event) => onChange(event.target.value)}
-      placeholder={labels.searchPlaceholder}
-      aria-label={labels.searchAriaLabel}
-      className="box-border min-w-0 flex-1 border-0 bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground"
+      value={p.query}
+      onChange={(event) => p.onChange(event.target.value)}
+      placeholder={p.labels.searchPlaceholder}
+      aria-label={p.labels.searchAriaLabel}
+      className="box-border min-w-0 flex-1 border-0 bg-transparent text-[12px] text-foreground outline-none placeholder:text-muted-foreground"
     />
-    {query.length > 0 && (
+    {p.query.length > 0 && (
       <button
         type="button"
-        aria-label={labels.clearSearchLabel}
-        onClick={() => onChange("")}
-        className="box-border inline-flex size-5 cursor-pointer appearance-none items-center justify-center rounded border-0 bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
+        aria-label={p.labels.clearSearchLabel}
+        onClick={() => p.onChange("")}
+        className="box-border inline-flex size-4 cursor-pointer appearance-none items-center justify-center rounded border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
       >
         <X className="size-3" aria-hidden="true" />
       </button>
@@ -545,37 +536,31 @@ interface FolderDetailFilterBarProps {
   onSortChange: (sortBy: FolderDetailSortBy) => void;
 }
 
-const FolderDetailKindPills = ({
-  files,
-  kindFilter,
-  labels,
-  formatValue,
-  onKindFilterChange,
-}: {
+const FolderDetailKindPills = (p: {
   files: readonly FolderDetailFileItem[];
   kindFilter: FolderDetailKindFilter;
   labels: FolderDetailScreenLabels;
   formatValue?: (value: number) => string;
   onKindFilterChange: (kind: FolderDetailKindFilter) => void;
 }) => {
-  const kinds = getVisibleDetailKinds(files);
+  const kinds = getVisibleDetailKinds(p.files);
   return (
-    <fieldset className="m-0 flex flex-wrap items-center gap-1.5 border-0 p-0">
-      <legend className="sr-only">{labels.kindFilterGroupLabel}</legend>
+    <fieldset className="m-0 flex flex-wrap items-center gap-1 border-0 p-0">
+      <legend className="sr-only">{p.labels.kindFilterGroupLabel}</legend>
       {kinds.map((kind) => {
-        const active = kindFilter === kind;
-        const count = countFilesByKind(files, kind);
+        const active = p.kindFilter === kind;
+        const count = countFilesByKind(p.files, kind);
         return (
           <button
             key={kind}
             type="button"
             aria-pressed={active}
-            onClick={() => onKindFilterChange(kind)}
+            onClick={() => p.onKindFilterChange(kind)}
             className={folderDetailFilterPillVariants({ active })}
           >
-            <span>{getFolderDetailKindLabel(kind, labels)}</span>
-            <span className="font-mono text-[11px] text-muted-foreground">
-              {formatFolderDetailNumber(count, formatValue)}
+            <span>{getFolderDetailKindLabel(kind, p.labels)}</span>
+            <span className="font-mono text-[10.5px] text-muted-foreground tabular-nums">
+              {formatFolderDetailNumber(count, p.formatValue)}
             </span>
           </button>
         );
@@ -587,7 +572,7 @@ const FolderDetailKindPills = ({
 const FolderDetailFilterBar = (p: FolderDetailFilterBarProps) => (
   <div
     data-slot="folder-detail-toolbar"
-    className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3"
+    className="flex flex-wrap items-center justify-between gap-2.5"
   >
     <FolderDetailKindPills
       files={p.files}
@@ -597,20 +582,15 @@ const FolderDetailFilterBar = (p: FolderDetailFilterBarProps) => (
       onKindFilterChange={p.onKindFilterChange}
     />
     <div className="flex flex-1 flex-wrap items-center justify-end gap-2">
-      <FolderDetailSearchInput
-        query={p.searchQuery}
-        labels={p.labels}
-        onChange={p.onSearchChange}
-      />
-      <label className="box-border inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs text-muted-foreground focus-within:border-ring/50 focus-within:ring-2 focus-within:ring-ring/20">
-        <ArrowUpDown className="size-3.5 shrink-0" aria-hidden="true" />
+      <label className="box-border inline-flex h-8 items-center gap-1 rounded-lg bg-card px-2 text-[12px] text-muted-foreground shadow-[0_0_0_0.5px_var(--ui-border)] focus-within:shadow-[0_0_0_1px_var(--ui-ring)]">
+        <ArrowUpDown className="size-3 shrink-0" aria-hidden="true" />
         <select
           aria-label={p.labels.sortAriaLabel}
           value={p.sortBy}
           onChange={(event) => {
             if (isFolderDetailSortBy(event.target.value)) p.onSortChange(event.target.value);
           }}
-          className="box-border cursor-pointer border-0 bg-transparent text-xs font-medium text-foreground outline-none"
+          className="box-border cursor-pointer border-0 bg-transparent text-[11.5px] font-medium text-foreground outline-none"
         >
           {FOLDER_DETAIL_SORT_KEYS.map((option) => (
             <option key={option} value={option}>
@@ -619,64 +599,26 @@ const FolderDetailFilterBar = (p: FolderDetailFilterBarProps) => (
           ))}
         </select>
       </label>
+      <FolderDetailSearchInput
+        query={p.searchQuery}
+        labels={p.labels}
+        onChange={p.onSearchChange}
+      />
     </div>
   </div>
 );
-const FileKindIcon = ({ kind }: { kind: FolderDetailFileKind }) => {
-  if (kind === "sheet") return <FileSpreadsheet className="size-3.5" aria-hidden="true" />;
-  if (kind === "slide") return <Presentation className="size-3.5" aria-hidden="true" />;
-  if (kind === "image") return <Image className="size-3.5" aria-hidden="true" />;
-  if (kind === "code") return <Code2 className="size-3.5" aria-hidden="true" />;
-  if (kind === "archive") return <Archive className="size-3.5" aria-hidden="true" />;
-  return <FileText className="size-3.5" aria-hidden="true" />;
+const fallbackExtensionForKind = (kind: FolderDetailFileKind): string => {
+  if (kind === "sheet") return "xlsx";
+  if (kind === "slide") return "pptx";
+  if (kind === "image") return "png";
+  if (kind === "code") return "ts";
+  if (kind === "archive") return "zip";
+  return "docx";
 };
 
-const FileKindPreviewGraphic = ({ file }: { file: FolderDetailFileItem }) => {
-  if (file.kind === "sheet") {
-    return (
-      <div
-        aria-hidden="true"
-        className="grid grid-cols-3 gap-1 rounded-lg border border-border bg-card p-1.5"
-      >
-        <span className="h-2 rounded-xs bg-success/25" />
-        <span className="h-2 rounded-xs bg-muted" />
-        <span className="h-2 rounded-xs bg-muted" />
-        <span className="h-2 rounded-xs bg-muted" />
-        <span className="h-2 rounded-xs bg-muted" />
-        <span className="h-2 rounded-xs bg-success/20" />
-      </div>
-    );
-  }
-  if (file.kind === "code") {
-    return (
-      <div
-        aria-hidden="true"
-        className="flex flex-col gap-1 rounded-lg border border-border bg-card px-2 py-1.5 font-mono text-[10px] text-muted-foreground"
-      >
-        <span className="truncate">{file.previewSummary ?? "export const handler = () => {}"}</span>
-      </div>
-    );
-  }
-  if (file.kind === "slide") {
-    return (
-      <div
-        aria-hidden="true"
-        className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card px-2.5 py-2"
-      >
-        <span className="h-2.5 w-1/2 rounded-xs bg-warning/30" />
-        <span className="size-5 rounded-md bg-muted" />
-      </div>
-    );
-  }
-  return (
-    <div
-      aria-hidden="true"
-      className="flex flex-col gap-1.5 rounded-lg border border-border bg-card p-2"
-    >
-      <span className="h-2 w-3/4 rounded-xs bg-muted" />
-      <span className="h-2 w-1/2 rounded-xs bg-muted" />
-    </div>
-  );
+const resolveFileTypeToken = (file: FolderDetailFileItem): string => {
+  const detected = getFileType(file.name);
+  return detected && detected !== "empty" ? detected : fallbackExtensionForKind(file.kind);
 };
 
 interface FolderDetailFilePreviewProps {
@@ -684,40 +626,21 @@ interface FolderDetailFilePreviewProps {
   labels: FolderDetailScreenLabels;
 }
 
-const FolderDetailFilePreview = ({ file, labels }: FolderDetailFilePreviewProps) => {
+const FolderDetailFilePreview = ({ file }: FolderDetailFilePreviewProps) => {
   const safeThumb = isSafeFolderDetailUrl(file.thumbnailUrl) ? file.thumbnailUrl : undefined;
   return (
     <div data-slot="folder-detail-preview" className={folderDetailPreviewSurfaceClass}>
-      <div className="flex items-center justify-between gap-2">
-        <span className={folderDetailKindBadgeVariants({ kind: file.kind })}>
-          <FileKindIcon kind={file.kind} />
-          <span>{labels.kindLabels[file.kind]}</span>
-        </span>
-        {file.previewMeta && (
-          <span className="font-mono text-[11px] text-muted-foreground">{file.previewMeta}</span>
-        )}
-      </div>
       {safeThumb ? (
-        <img
-          src={safeThumb}
-          alt=""
-          aria-hidden="true"
-          className="h-14 w-full rounded-lg border border-border object-cover"
-        />
+        <img src={safeThumb} alt="" aria-hidden="true" className="size-full object-cover" />
       ) : (
-        <FileKindPreviewGraphic file={file} />
+        <span aria-hidden="true" className="inline-flex">
+          <FileType type={resolveFileTypeToken(file)} size="lg" />
+        </span>
       )}
     </div>
   );
 };
-const FileCardActionMenu = ({
-  file,
-  actions,
-  open,
-  labels,
-  onToggle,
-  onTrigger,
-}: {
+const FileCardActionMenu = (p: {
   file: FolderDetailFileItem;
   actions: readonly FolderDetailFileAction[];
   open: boolean;
@@ -728,23 +651,23 @@ const FileCardActionMenu = ({
   <div className="relative shrink-0">
     <button
       type="button"
-      aria-label={labels.moreActionsAriaLabel(file.name)}
-      aria-expanded={open}
+      aria-label={p.labels.moreActionsAriaLabel(p.file.name)}
+      aria-expanded={p.open}
       data-slot="folder-detail-file-more"
-      onClick={onToggle}
-      className="box-border inline-flex size-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border border-transparent bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:border-border hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
+      onClick={p.onToggle}
+      className="box-border inline-flex size-6 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
     >
-      <MoreHorizontal className="size-4" aria-hidden="true" />
+      <MoreHorizontal className="size-3.5" aria-hidden="true" />
     </button>
-    {open && (
+    {p.open && (
       <div data-slot="folder-detail-file-menu" className={folderDetailMenuClass}>
-        {actions.map((action) => (
+        {p.actions.map((action) => (
           <button
             key={action.id}
             type="button"
-            onClick={() => onTrigger(action.id)}
+            onClick={() => p.onTrigger(action.id)}
             className={cn(
-              "box-border flex w-full cursor-pointer appearance-none items-center rounded-lg border-0 bg-transparent px-2.5 py-1.5 text-left text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
+              "box-border flex w-full cursor-pointer appearance-none items-center rounded-lg border-0 bg-transparent px-2.5 py-1.5 text-left text-[12px] font-medium transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
               action.danger ? "text-destructive" : "text-foreground",
             )}
           >
@@ -756,7 +679,7 @@ const FileCardActionMenu = ({
   </div>
 );
 
-interface FolderDetailFileCardProps {
+const FolderDetailFileCard = (p: {
   file: FolderDetailFileItem;
   actions: readonly FolderDetailFileAction[];
   menuOpen: boolean;
@@ -764,9 +687,7 @@ interface FolderDetailFileCardProps {
   onToggleMenu: () => void;
   onOpenFile?: (file: FolderDetailFileItem) => void;
   onAction: (actionId: string) => void;
-}
-
-const FolderDetailFileCard = (p: FolderDetailFileCardProps) => (
+}) => (
   <article
     data-slot="folder-detail-file-card"
     data-file-id={p.file.id}
@@ -776,27 +697,19 @@ const FolderDetailFileCard = (p: FolderDetailFileCardProps) => (
       type="button"
       aria-label={p.labels.openFileAriaLabel(p.file.name)}
       onClick={() => p.onOpenFile?.(p.file)}
-      className="box-border flex w-full flex-1 cursor-pointer appearance-none flex-col border-0 bg-transparent p-0 text-left outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      className="box-border flex w-full cursor-pointer appearance-none flex-col border-0 bg-transparent p-0 text-left outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <FolderDetailFilePreview file={p.file} labels={p.labels} />
-      <div className="flex w-full flex-1 flex-col gap-1.5 p-3.5 pb-2">
-        <span className="block truncate text-sm font-semibold text-foreground">{p.file.name}</span>
-        {p.file.previewSummary && (
-          <span className="line-clamp-2 block text-xs text-muted-foreground">
-            {p.file.previewSummary}
-          </span>
-        )}
-      </div>
     </button>
-    <div className="flex items-center justify-between gap-2 border-t border-border px-3.5 py-2 text-xs">
-      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-muted-foreground">
-        <span className="font-mono">{p.file.sizeLabel}</span>
-        <span aria-hidden="true">·</span>
-        <span>{p.file.updatedAt}</span>
-        <span aria-hidden="true">·</span>
-        <span className="truncate" title={p.labels.ownerPrefix(p.file.owner)}>
-          {p.file.owner}
-        </span>
+    <div className="flex items-start justify-between gap-1.5 px-0.5">
+      <div className="min-w-0 flex-1">
+        <p className="m-0 truncate text-[12.5px] font-semibold text-foreground">{p.file.name}</p>
+        <p
+          className="m-0 mt-0.5 truncate text-[11px] text-muted-foreground tabular-nums"
+          title={p.labels.ownerPrefix(p.file.owner)}
+        >
+          {p.labels.kindLabels[p.file.kind]} · {p.file.updatedAt} · {p.file.sizeLabel}
+        </p>
       </div>
       <FileCardActionMenu
         file={p.file}
@@ -810,13 +723,7 @@ const FolderDetailFileCard = (p: FolderDetailFileCardProps) => (
   </article>
 );
 
-const FolderDetailEmptyState = ({
-  isFilteredEmpty,
-  labels,
-  onUploadFile,
-  onCreateFile,
-  onResetFilters,
-}: {
+const FolderDetailEmptyState = (p: {
   isFilteredEmpty: boolean;
   labels: FolderDetailScreenLabels;
   onUploadFile?: () => void;
@@ -824,36 +731,36 @@ const FolderDetailEmptyState = ({
   onResetFilters: () => void;
 }) => (
   <div
-    data-slot={isFilteredEmpty ? "folder-detail-filtered-empty" : "folder-detail-empty-folder"}
-    className="box-border flex flex-1 flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border bg-muted/30 px-5 py-12 text-center"
+    data-slot={p.isFilteredEmpty ? "folder-detail-filtered-empty" : "folder-detail-empty-folder"}
+    className="box-border flex flex-1 flex-col items-center justify-center gap-2.5 rounded-xl border border-dashed border-border bg-secondary/25 px-5 py-12 text-center"
   >
-    <span className="inline-flex size-12 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
-      {isFilteredEmpty ? (
-        <SearchX className="size-6" aria-hidden="true" />
+    <span className="inline-flex size-10 items-center justify-center rounded-xl bg-secondary text-muted-foreground">
+      {p.isFilteredEmpty ? (
+        <SearchX className="size-5" aria-hidden="true" />
       ) : (
-        <FolderOpen className="size-6" aria-hidden="true" />
+        <FolderOpen className="size-5" aria-hidden="true" />
       )}
     </span>
-    <p className="m-0 text-sm font-semibold text-foreground">
-      {isFilteredEmpty ? labels.filteredEmptyTitle : labels.emptyFolderTitle}
+    <p className="m-0 text-[13px] font-semibold text-foreground">
+      {p.isFilteredEmpty ? p.labels.filteredEmptyTitle : p.labels.emptyFolderTitle}
     </p>
-    <p className="m-0 max-w-md text-xs text-muted-foreground">
-      {isFilteredEmpty ? labels.filteredEmptyDescription : labels.emptyFolderDescription}
+    <p className="m-0 max-w-md text-[12px] text-muted-foreground">
+      {p.isFilteredEmpty ? p.labels.filteredEmptyDescription : p.labels.emptyFolderDescription}
     </p>
     <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
-      {isFilteredEmpty ? (
-        <button type="button" onClick={onResetFilters} className={folderDetailSecondaryBtnClass}>
-          {labels.resetFiltersAction}
+      {p.isFilteredEmpty ? (
+        <button type="button" onClick={p.onResetFilters} className={folderDetailSecondaryBtnClass}>
+          {p.labels.resetFiltersAction}
         </button>
       ) : (
         <>
-          <button type="button" onClick={onUploadFile} className={folderDetailSecondaryBtnClass}>
-            <Upload className="size-3.5" aria-hidden="true" />
-            <span>{labels.uploadFileAction}</span>
-          </button>
-          <button type="button" onClick={onCreateFile} className={folderDetailPrimaryBtnClass}>
+          <button type="button" onClick={p.onCreateFile} className={folderDetailSecondaryBtnClass}>
             <FilePlus2 className="size-3.5" aria-hidden="true" />
-            <span>{labels.createFileAction}</span>
+            <span>{p.labels.createFileAction}</span>
+          </button>
+          <button type="button" onClick={p.onUploadFile} className={folderDetailPrimaryBtnClass}>
+            <Upload className="size-3.5" aria-hidden="true" />
+            <span>{p.labels.uploadFileAction}</span>
           </button>
         </>
       )}
@@ -891,7 +798,7 @@ const FolderDetailGrid = (p: FolderDetailGridProps) => {
   return (
     <div
       data-slot="folder-detail-grid"
-      className="grid grid-cols-1 gap-3.5 @[560px]:grid-cols-2 @[900px]:grid-cols-3"
+      className="grid grid-cols-1 gap-4 @[440px]:grid-cols-2 @[680px]:grid-cols-3 @[920px]:grid-cols-4"
     >
       {p.visibleFiles.map((file) => {
         const actions = resolveFileActionItems(file, p.defaultActions, p.labels);

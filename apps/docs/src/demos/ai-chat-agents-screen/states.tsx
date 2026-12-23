@@ -1,7 +1,8 @@
 "use client";
 
 import { SegmentedControl } from "@matt-ui/motion";
-import { AiChatAgentsScreen, type DataStatus } from "@matt-ui/ui";
+import { AiChatAgentsScreen } from "@matt-ui/screens";
+import { type DataStatus } from "@matt-ui/ui";
 import { useState } from "react";
 import { AGENTS_SCREEN_SAMPLE_DATA } from "./data";
 

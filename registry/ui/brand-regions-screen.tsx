@@ -30,12 +30,12 @@ import {
 import { type ComponentProps, useCallback, useId, useMemo, useState } from "react";
 
 export const brandRegionsRootVariants = cva(
-  "@container relative box-border flex w-full min-w-0 flex-col bg-background text-sm text-foreground antialiased",
+  "@container relative box-border flex w-full min-w-0 flex-col overflow-hidden bg-card text-sm text-foreground antialiased",
   {
     variants: {
       inShell: {
-        true: "min-h-full bg-card",
-        false: "min-h-[680px] overflow-hidden rounded-2xl border border-border",
+        true: "h-full min-h-0 bg-card",
+        false: "min-h-[680px] rounded-2xl bg-card shadow-[0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { inShell: false },
@@ -43,13 +43,13 @@ export const brandRegionsRootVariants = cva(
 );
 
 export const brandRegionsMetricTabVariants = cva(
-  "box-border inline-flex cursor-pointer appearance-none items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-lg border-0 px-2.5 text-[11.5px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       active: {
-        true: "border-border bg-secondary shadow-xs text-foreground",
+        true: "bg-primary text-primary-foreground",
         false:
-          "border-transparent bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
+          "bg-card text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] hover:bg-secondary/60",
       },
     },
     defaultVariants: { active: false },
@@ -57,13 +57,13 @@ export const brandRegionsMetricTabVariants = cva(
 );
 
 export const brandRegionsDeltaBadgeVariants = cva(
-  "inline-flex shrink-0 items-center gap-0.5 rounded-full px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums",
+  "inline-flex shrink-0 items-center gap-0.5 rounded-[5px] px-1.5 py-0.5 font-mono text-[10.5px] font-medium leading-none tabular-nums",
   {
     variants: {
       direction: {
         up: "bg-success/12 text-success",
         down: "bg-destructive/12 text-destructive",
-        flat: "bg-muted text-muted-foreground",
+        flat: "bg-secondary text-muted-foreground",
       },
     },
     defaultVariants: { direction: "flat" },
@@ -71,12 +71,12 @@ export const brandRegionsDeltaBadgeVariants = cva(
 );
 
 export const brandRegionsRowVariants = cva(
-  "box-border flex w-full cursor-pointer appearance-none flex-col gap-2 rounded-xl border p-3 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border flex w-full cursor-pointer appearance-none flex-col gap-2 border-0 border-b border-border/50 px-4 py-3 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       selected: {
-        true: "border-border bg-secondary text-foreground shadow-xs",
-        false: "border-border bg-background text-foreground hover:bg-accent",
+        true: "bg-signal/[0.04] ring-1 ring-inset ring-signal/35 text-foreground",
+        false: "bg-card text-foreground hover:bg-secondary/35",
       },
     },
     defaultVariants: { selected: false },
@@ -84,12 +84,13 @@ export const brandRegionsRowVariants = cva(
 );
 
 export const brandRegionsPinVariants = cva(
-  "box-border inline-flex -translate-x-1/2 -translate-y-1/2 cursor-pointer appearance-none items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold shadow-xs transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border inline-flex -translate-x-1/2 -translate-y-1/2 cursor-pointer appearance-none items-center gap-1 rounded-[5px] border-0 px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       selected: {
-        true: "border-transparent bg-primary text-primary-foreground shadow-xs",
-        false: "border-border bg-card text-foreground hover:bg-accent",
+        true: "bg-primary text-primary-foreground shadow-xs",
+        false:
+          "bg-card text-foreground shadow-[0_0_0_0.5px_var(--ui-border),0_2px_6px_rgba(0,0,0,0.06)] hover:bg-secondary/80",
       },
     },
     defaultVariants: { selected: false },
@@ -97,7 +98,7 @@ export const brandRegionsPinVariants = cva(
 );
 
 export const brandRegionsBarFillVariants = cva(
-  "h-full rounded-full transition-[width] duration-(--ui-duration-fast)",
+  "h-full rounded-full transition-[width] duration-(--ui-duration-fast) motion-reduce:transition-none",
   {
     variants: {
       tone: {
@@ -112,16 +113,16 @@ export const brandRegionsBarFillVariants = cva(
 );
 
 export const brandRegionsHeaderClass =
-  "box-border flex flex-col gap-4 border-b border-border bg-card px-4 py-4 @[640px]:px-6 @[640px]:py-5";
+  "box-border flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5";
 
 export const brandRegionsScrollClass =
-  "flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:p-6";
+  "flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto bg-card px-4 py-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:px-6 @[640px]:py-5";
 
 export const brandRegionsCardClass =
-  "box-border flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-4 @[640px]:p-5";
+  "box-border flex min-w-0 flex-col overflow-hidden rounded-xl bg-card shadow-[0_0_0_0.5px_var(--ui-border)]";
 
 export const brandRegionsSelectClass =
-  "box-border h-9 min-w-[132px] cursor-pointer rounded-lg border border-border shadow-xs bg-background px-2.5 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border h-7 min-w-[116px] cursor-pointer rounded-lg border-0 bg-card px-2.5 text-[11.5px] font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 export type BrandRegionMetric = "visibility" | "shareOfVoice" | "sentiment";
 
 export interface BrandRegionRangeOption {
@@ -483,7 +484,7 @@ const BrandRegionsMetricTabs = ({
     <div
       role="tablist"
       aria-label={labels.metricGroupLabel}
-      className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-border bg-background p-1"
+      className="inline-flex flex-wrap items-center gap-1.5"
     >
       {items.map((item) => (
         <button
@@ -495,9 +496,9 @@ const BrandRegionsMetricTabs = ({
           onClick={() => onMetricChange(item.id)}
           className={brandRegionsMetricTabVariants({ active: metric === item.id })}
         >
-          {item.icon === "vis" && <Sparkles className="size-3.5 shrink-0" aria-hidden="true" />}
-          {item.icon === "sov" && <PieChart className="size-3.5 shrink-0" aria-hidden="true" />}
-          {item.icon === "sen" && <Smile className="size-3.5 shrink-0" aria-hidden="true" />}
+          {item.icon === "vis" && <Sparkles className="size-3 shrink-0" aria-hidden="true" />}
+          {item.icon === "sov" && <PieChart className="size-3 shrink-0" aria-hidden="true" />}
+          {item.icon === "sen" && <Smile className="size-3 shrink-0" aria-hidden="true" />}
           {item.label}
         </button>
       ))}
@@ -525,8 +526,8 @@ const BrandRegionsRangeSelect = ({
         htmlFor={rangeSelectId}
         className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground"
       >
-        <Calendar className="size-3.5 shrink-0" aria-hidden="true" />
-        <span>{label}</span>
+        <Calendar className="size-3 shrink-0" aria-hidden="true" />
+        <span className="sr-only @[840px]:not-sr-only">{label}</span>
       </label>
       <select
         id={rangeSelectId}
@@ -544,6 +545,16 @@ const BrandRegionsRangeSelect = ({
   );
 };
 
+interface BrandRegionsSummaryStripProps {
+  average: number;
+  leader: BrandRegionItem | null;
+  count: number;
+  metric: BrandRegionMetric;
+  metricLabel: string;
+  labels: BrandRegionsScreenLabels;
+  formatValue?: (val: number) => string;
+}
+
 const BrandRegionsSummaryStrip = ({
   average,
   leader,
@@ -552,35 +563,32 @@ const BrandRegionsSummaryStrip = ({
   metricLabel,
   labels,
   formatValue,
-}: {
-  average: number;
-  leader: BrandRegionItem | null;
-  count: number;
-  metric: BrandRegionMetric;
-  metricLabel: string;
-  labels: BrandRegionsScreenLabels;
-  formatValue?: (val: number) => string;
-}) => (
-  <div className="grid grid-cols-1 gap-2.5 @[640px]:grid-cols-3">
-    <div className="flex flex-col gap-0.5 rounded-xl border border-border bg-background px-3.5 py-2.5">
+}: BrandRegionsSummaryStripProps) => (
+  <div className="grid grid-cols-1 gap-3 @[640px]:grid-cols-3">
+    <div className="flex flex-col gap-1 rounded-xl bg-card px-4 py-3 shadow-[0_0_0_0.5px_var(--ui-border)]">
       <span className="text-[11px] text-muted-foreground">
         {labels.globalAvgLabel} · {metricLabel}
       </span>
-      <span className="font-mono text-base font-semibold text-foreground tabular-nums">
+      <span className="font-mono text-lg font-semibold tracking-tight text-foreground tabular-nums">
         {formatBrandRegionValue(average, formatValue)}
       </span>
     </div>
-    <div className="flex flex-col gap-0.5 rounded-xl border border-border bg-background px-3.5 py-2.5">
+    <div className="flex flex-col gap-1 rounded-xl bg-card px-4 py-3 shadow-[0_0_0_0.5px_var(--ui-border)]">
       <span className="text-[11px] text-muted-foreground">{labels.topRegionLabel}</span>
-      <span className="truncate text-base font-semibold text-foreground">
-        {leader
-          ? `${leader.name} (${formatBrandRegionValue(readBrandRegionMetricValue(leader, metric), formatValue)})`
-          : "—"}
-      </span>
+      <div className="flex min-w-0 items-baseline justify-between gap-2">
+        <span className="truncate text-base font-semibold text-foreground">
+          {leader ? leader.name : "—"}
+        </span>
+        {leader && (
+          <span className="shrink-0 rounded-[5px] bg-secondary px-1.5 py-0.5 font-mono text-[11px] font-medium text-foreground tabular-nums">
+            {formatBrandRegionValue(readBrandRegionMetricValue(leader, metric), formatValue)}
+          </span>
+        )}
+      </div>
     </div>
-    <div className="flex flex-col gap-0.5 rounded-xl border border-border bg-background px-3.5 py-2.5">
+    <div className="flex flex-col gap-1 rounded-xl bg-card px-4 py-3 shadow-[0_0_0_0.5px_var(--ui-border)]">
       <span className="text-[11px] text-muted-foreground">{labels.coveredRegionsLabel}</span>
-      <span className="font-mono text-base font-semibold text-foreground tabular-nums">
+      <span className="font-mono text-lg font-semibold tracking-tight text-foreground tabular-nums">
         {count}
       </span>
     </div>
@@ -592,60 +600,44 @@ interface BrandRegionsHeaderProps {
   subtitle?: string;
   brandName?: string;
   metric: BrandRegionMetric;
-  metricLabel: string;
   ranges: readonly BrandRegionRangeOption[];
   selectedRange: string;
-  average: number;
-  leader: BrandRegionItem | null;
-  count: number;
   labels: BrandRegionsScreenLabels;
-  formatValue?: (val: number) => string;
   onMetricChange: (next: BrandRegionMetric) => void;
   onRangeChange: (next: string) => void;
 }
 
 const BrandRegionsHeader = (props: BrandRegionsHeaderProps) => (
   <header data-slot="brand-regions-header" className={brandRegionsHeaderClass}>
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div className="flex min-w-0 flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="m-0 text-lg font-semibold text-foreground">
-            {props.title ?? props.labels.defaultTitle}
-          </h2>
-          {props.brandName && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-medium text-foreground">
-              <Globe2 className="size-3 text-info" aria-hidden="true" />
-              {props.brandName}
-            </span>
-          )}
-        </div>
-        <p className="m-0 text-xs text-muted-foreground">
-          {props.subtitle ?? props.labels.defaultSubtitle}
-        </p>
-      </div>
-      <div className="flex flex-wrap items-center gap-2.5">
-        <BrandRegionsMetricTabs
-          metric={props.metric}
-          labels={props.labels}
-          onMetricChange={props.onMetricChange}
-        />
-        <BrandRegionsRangeSelect
-          ranges={props.ranges}
-          selectedRange={props.selectedRange}
-          label={props.labels.rangeFilterLabel}
-          onRangeChange={props.onRangeChange}
-        />
-      </div>
+    <div className="flex min-w-0 items-center gap-2">
+      <h2 className="m-0 truncate text-[13px] font-semibold text-foreground">
+        {props.title ?? props.labels.defaultTitle}
+      </h2>
+      {props.brandName && (
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-[5px] bg-secondary px-1.5 py-0.5 text-[10.5px] font-medium text-foreground">
+          <Globe2 className="size-3 text-info" aria-hidden="true" />
+          {props.brandName}
+        </span>
+      )}
+      {(props.subtitle ?? props.labels.defaultSubtitle) && (
+        <span className="hidden truncate text-[11.5px] text-muted-foreground @[1100px]:inline">
+          · {props.subtitle ?? props.labels.defaultSubtitle}
+        </span>
+      )}
     </div>
-    <BrandRegionsSummaryStrip
-      average={props.average}
-      leader={props.leader}
-      count={props.count}
-      metric={props.metric}
-      metricLabel={props.metricLabel}
-      labels={props.labels}
-      formatValue={props.formatValue}
-    />
+    <div className="flex flex-wrap items-center gap-2">
+      <BrandRegionsMetricTabs
+        metric={props.metric}
+        labels={props.labels}
+        onMetricChange={props.onMetricChange}
+      />
+      <BrandRegionsRangeSelect
+        ranges={props.ranges}
+        selectedRange={props.selectedRange}
+        label={props.labels.rangeFilterLabel}
+        onRangeChange={props.onRangeChange}
+      />
+    </div>
   </header>
 );
 const BrandSelectedRegionMetrics = ({
@@ -701,12 +693,12 @@ const BrandSelectedRegionBar = ({
   return (
     <div
       data-slot="brand-regions-selected-summary"
-      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-background px-3.5 py-2.5"
+      className="flex flex-wrap items-center justify-between gap-3 border-t border-border/50 bg-card px-4 py-3"
     >
       <div className="flex items-center gap-2">
-        <MapPin className="size-4 shrink-0 text-info" aria-hidden="true" />
+        <MapPin className="size-3.5 shrink-0 text-info" aria-hidden="true" />
         <span className="text-xs font-semibold text-foreground">{region.name}</span>
-        <span className="rounded bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+        <span className="rounded-[5px] bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground tabular-nums">
           {region.code}
         </span>
         <span className={brandRegionsDeltaBadgeVariants({ direction })}>
@@ -897,32 +889,36 @@ const BrandRegionsMapPanel = (props: BrandRegionsMapPanelProps) => {
   const selectedId = props.selectedRegion?.id ?? "";
   return (
     <section data-slot="brand-regions-map-panel" className={brandRegionsCardClass}>
-      <div className="flex flex-wrap items-start justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 px-4 py-3">
         <div className="flex flex-col gap-0.5">
-          <h2 className="m-0 text-sm font-semibold text-foreground">{props.labels.mapHeading}</h2>
+          <h2 className="m-0 text-[13px] font-semibold text-foreground">
+            {props.labels.mapHeading}
+          </h2>
           <p className="m-0 text-[11px] text-muted-foreground">{props.labels.mapSubtitle}</p>
         </div>
         <BrandMapLegend metric={props.metric} labels={props.labels} />
       </div>
-      <figure
-        aria-label={props.labels.mapAriaLabel}
-        className="relative m-0 aspect-[800/380] w-full overflow-hidden rounded-xl border border-border bg-background"
-      >
-        <BrandMapSvgCanvas
-          metric={props.metric}
-          regionById={regionById}
-          selectedRegionId={selectedId}
-        />
-        <BrandMapMarkers
-          regions={props.regions}
-          metric={props.metric}
-          metricLabel={props.metricLabel}
-          selectedRegionId={selectedId}
-          labels={props.labels}
-          formatValue={props.formatValue}
-          onSelectRegion={props.onSelectRegion}
-        />
-      </figure>
+      <div className="p-4">
+        <figure
+          aria-label={props.labels.mapAriaLabel}
+          className="relative m-0 aspect-[800/380] w-full overflow-hidden rounded-lg bg-secondary/30 shadow-[inset_0_0_0_0.5px_var(--ui-border)]"
+        >
+          <BrandMapSvgCanvas
+            metric={props.metric}
+            regionById={regionById}
+            selectedRegionId={selectedId}
+          />
+          <BrandMapMarkers
+            regions={props.regions}
+            metric={props.metric}
+            metricLabel={props.metricLabel}
+            selectedRegionId={selectedId}
+            labels={props.labels}
+            formatValue={props.formatValue}
+            onSelectRegion={props.onSelectRegion}
+          />
+        </figure>
+      </div>
       {props.selectedRegion && (
         <BrandSelectedRegionBar
           region={props.selectedRegion}
@@ -960,7 +956,7 @@ const BrandRegionRankProgress = ({
       />
       <div
         aria-hidden="true"
-        className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted"
+        className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-secondary"
       >
         <div
           style={{ width: `${widthPct}%` }}
@@ -998,14 +994,18 @@ const BrandRegionRankMeta = ({
   return (
     <div className="flex items-center justify-between gap-2">
       <div className="flex min-w-0 items-center gap-2">
-        <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-md bg-muted font-mono text-[11px] font-semibold text-muted-foreground tabular-nums">
+        <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-[5px] bg-secondary font-mono text-[11px] font-semibold text-muted-foreground tabular-nums">
           {rank}
         </span>
         <span className="truncate text-xs font-semibold text-foreground">{region.name}</span>
-        <span className="shrink-0 font-mono text-[10px] text-muted-foreground">{region.code}</span>
+        <span className="shrink-0 rounded-[5px] bg-secondary/75 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground tabular-nums">
+          {region.code}
+        </span>
       </div>
       <div className="flex shrink-0 items-center gap-2 tabular-nums">
-        <span className="font-mono text-xs font-semibold text-foreground">{formattedVal}</span>
+        <span className="font-mono text-xs font-semibold text-foreground tabular-nums">
+          {formattedVal}
+        </span>
         <span className={brandRegionsDeltaBadgeVariants({ direction })}>
           {direction === "up" && <TrendingUp className="size-2.5" aria-hidden="true" />}
           {direction === "down" && <TrendingDown className="size-2.5" aria-hidden="true" />}
@@ -1023,7 +1023,7 @@ const BrandRegionRankRow = (props: BrandRegionRankRowProps) => {
   const barTone = resolveBrandBarTone(props.metric, rawVal);
 
   return (
-    <li>
+    <li className="[&:last-child>button]:border-b-0">
       <button
         type="button"
         aria-pressed={props.selected}
@@ -1073,15 +1073,15 @@ const BrandRegionsLeaderboard = (props: BrandRegionsLeaderboardProps) => {
   );
   return (
     <section data-slot="brand-regions-leaderboard" className={brandRegionsCardClass}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="m-0 text-sm font-semibold text-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 px-4 py-3">
+        <h2 className="m-0 text-[13px] font-semibold text-foreground">
           {props.labels.leaderboardHeading} · {props.metricLabel}
         </h2>
-        <span className="font-mono text-xs text-muted-foreground">
+        <span className="rounded-[5px] bg-secondary/75 px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground tabular-nums">
           {props.labels.leaderboardCount(String(props.regions.length))}
         </span>
       </div>
-      <ol className="m-0 flex list-none flex-col gap-2 p-0">
+      <ol className="m-0 flex list-none flex-col bg-card p-0">
         {props.regions.map((region, index) => (
           <BrandRegionRankRow
             key={region.id}
@@ -1187,7 +1187,16 @@ const BrandRegionsContentGrid = <TSource,>({
     tabIndex={0}
     className={brandRegionsScrollClass}
   >
-    <div className="grid grid-cols-1 gap-5 @[900px]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+    <BrandRegionsSummaryStrip
+      average={state.summary.average}
+      leader={state.summary.leader}
+      count={state.summary.count}
+      metric={state.metric}
+      metricLabel={state.metricLabel}
+      labels={state.labels}
+      formatValue={formatValue}
+    />
+    <div className="grid grid-cols-1 gap-4 @[900px]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
       <BrandRegionsMapPanel
         regions={state.model.regions}
         metric={state.metric}
@@ -1223,14 +1232,9 @@ const BrandRegionsBody = <TSource,>({
       subtitle={state.model.subtitle}
       brandName={state.model.brandName}
       metric={state.metric}
-      metricLabel={state.metricLabel}
       ranges={state.ranges}
       selectedRange={state.selectedRange}
-      average={state.summary.average}
-      leader={state.summary.leader}
-      count={state.summary.count}
       labels={state.labels}
-      formatValue={formatValue}
       onMetricChange={state.setMetric}
       onRangeChange={state.setSelectedRange}
     />
@@ -1260,7 +1264,7 @@ export const BrandRegionsScreen = <TSource = BrandRegionsScreenData,>(
         emptyState={props.emptyState}
         errorState={props.errorState}
         labels={state.labels}
-        className="flex min-h-full flex-1 flex-col"
+        className="flex min-h-0 flex-1 flex-col"
       >
         <BrandRegionsBody state={state} formatValue={props.formatValue} />
       </DataState>

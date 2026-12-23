@@ -1,6 +1,6 @@
 "use client";
 
-import { SettingsPrivacyScreen, type SettingsPrivacyScreenData } from "@matt-ui/ui";
+import { SettingsPrivacyScreen, type SettingsPrivacyScreenData } from "@matt-ui/screens";
 import { RAW_PRIVACY_AUDIT_PAYLOAD, type RawPrivacyAuditPayload } from "./data";
 
 const adaptPrivacyAudit = (raw: RawPrivacyAuditPayload): SettingsPrivacyScreenData => ({

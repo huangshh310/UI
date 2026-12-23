@@ -1,6 +1,6 @@
 "use client";
 
-import { IntegrationsScreen, type IntegrationsScreenData } from "@matt-ui/ui";
+import { IntegrationsScreen, type IntegrationsScreenData } from "@matt-ui/screens";
 import { RAW_CONNECTOR_CATALOG, type RawConnectorCatalog } from "./data";
 
 const adaptConnectorCatalog = (raw: RawConnectorCatalog): IntegrationsScreenData => ({

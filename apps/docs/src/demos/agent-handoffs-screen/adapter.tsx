@@ -1,6 +1,6 @@
 "use client";
 
-import { AgentHandoffsScreen, type AgentHandoffsData } from "@matt-ui/ui";
+import { AgentHandoffsScreen, type AgentHandoffsData } from "@matt-ui/screens";
 import { RAW_RUN_HANDOFF_TRACE, type RawRunHandoffTrace } from "./data";
 
 const adaptRunHandoffTrace = (raw: RawRunHandoffTrace): AgentHandoffsData => ({

@@ -1,7 +1,8 @@
 "use client";
 
 import { SegmentedControl } from "@matt-ui/motion";
-import { FoldersOverviewScreen, type DataStatus } from "@matt-ui/ui";
+import { FoldersOverviewScreen } from "@matt-ui/screens";
+import { type DataStatus } from "@matt-ui/ui";
 import { useState } from "react";
 import { FOLDERS_OVERVIEW_SAMPLE_DATA } from "./data";
 

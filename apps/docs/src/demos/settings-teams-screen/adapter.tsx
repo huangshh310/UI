@@ -1,6 +1,6 @@
 "use client";
 
-import { SettingsTeamsScreen, type SettingsTeamsScreenData } from "@matt-ui/ui";
+import { SettingsTeamsScreen, type SettingsTeamsScreenData } from "@matt-ui/screens";
 import { RAW_WORKSPACE_ORG_DIRECTORY, type RawWorkspaceOrgDirectory } from "./data";
 
 const adaptWorkspaceOrgDirectory = (raw: RawWorkspaceOrgDirectory): SettingsTeamsScreenData => ({

@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { PreviewViewport } from "@/detail/viewport-preview";
 
 const LOGICAL_WIDTH = 1280;
 const BASE_HEIGHT = 720;
+const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 const useScaledDimensions = (shouldScale: boolean) => {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -12,7 +13,7 @@ const useScaledDimensions = (shouldScale: boolean) => {
   const [scale, setScale] = useState(1);
   const [contentHeight, setContentHeight] = useState(BASE_HEIGHT);
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (!shouldScale || !hostRef.current || !innerRef.current) return;
     const host = hostRef.current;
     const inner = innerRef.current;
@@ -44,13 +45,19 @@ export const ScaledScreenFrame = ({
 
   if (!shouldScale) {
     const maxW = viewport === "tablet" ? "max-w-[768px]" : "max-w-[390px]";
-    return <div className={`mx-auto w-full ${maxW}`}>{children}</div>;
+    return (
+      <div
+        className={`mx-auto w-full overflow-hidden rounded-[10px] border border-solid border-border/75 shadow-2xs ${maxW}`}
+      >
+        {children}
+      </div>
+    );
   }
 
   return (
     <div
       ref={hostRef}
-      className="relative w-full min-w-0 overflow-hidden"
+      className="relative w-full min-w-0 overflow-hidden rounded-[10px] border border-solid border-border/75 shadow-2xs"
       style={{ height: scale < 1 ? Math.round(contentHeight * scale) : undefined }}
     >
       <div

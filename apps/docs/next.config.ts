@@ -18,6 +18,7 @@ const config: NextConfig = {
       "@matt-ui/ui",
       "@matt-ui/ui/catalog",
       "@matt-ui/motion",
+      "@matt-ui/screens",
       "@base-ui/react",
       "@phosphor-icons/react",
       "@lobehub/icons",

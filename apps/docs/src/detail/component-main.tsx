@@ -1,7 +1,7 @@
 "use client";
 
 import { Tabs } from "@base-ui/react/tabs";
-import { Maximize2, Moon, Sun } from "lucide-react";
+import { Maximize2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { ScaledScreenFrame } from "@/gallery/scaled-screen-frame";
 import { SpecimenStage } from "@/gallery/specimen-stage";
@@ -9,6 +9,7 @@ import { CodeTabs, type CodeTabFile } from "./code-tabs";
 import { CopyButton } from "./copy-button";
 import { FullscreenPreviewModal, type StageTheme } from "./fullscreen-preview-modal";
 import { TAB_CLASSES, TAB_LIST_CLASSES } from "./panel-tabs";
+import { StageThemeButtons } from "./stage-theme-buttons";
 import { useLazySource, type LazySource, type LazySourceStatus } from "./use-lazy-source";
 import { type PreviewViewport, ViewportFrame, ViewportSwitcher } from "./viewport-preview";
 
@@ -74,42 +75,6 @@ const SourceBody = ({
     </output>
   );
 };
-
-const StageThemeButtons = ({
-  value,
-  onChange,
-}: {
-  value: StageTheme;
-  onChange: (next: StageTheme) => void;
-}) => (
-  <fieldset
-    aria-label="舞台局部主题"
-    className="m-0 hidden items-center gap-0.5 rounded-full border-0 bg-secondary p-[3px] sm:inline-flex"
-  >
-    {(
-      [
-        ["light", "浅色预览", Sun],
-        ["dark", "深色预览", Moon],
-      ] as const
-    ).map(([id, label, Icon]) => (
-      <button
-        key={id}
-        type="button"
-        aria-label={label}
-        aria-pressed={value === id}
-        title={label}
-        onClick={() => onChange(value === id ? "inherit" : id)}
-        className={`inline-flex size-7 cursor-pointer items-center justify-center rounded-full border-0 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-          value === id
-            ? "bg-(--site-surface) text-foreground shadow-xs"
-            : "bg-transparent text-muted-foreground hover:text-foreground"
-        }`}
-      >
-        <Icon className="size-3.5" aria-hidden="true" />
-      </button>
-    ))}
-  </fieldset>
-);
 
 interface MainToolbarProps {
   prompt: string;

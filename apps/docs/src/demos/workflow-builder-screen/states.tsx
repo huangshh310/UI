@@ -1,7 +1,8 @@
 "use client";
 
 import { SegmentedControl } from "@matt-ui/motion";
-import { WorkflowBuilderScreen, type DataStatus } from "@matt-ui/ui";
+import { WorkflowBuilderScreen } from "@matt-ui/screens";
+import { type DataStatus } from "@matt-ui/ui";
 import { useState } from "react";
 import { WORKFLOW_BUILDER_SAMPLE_DATA } from "./data";
 

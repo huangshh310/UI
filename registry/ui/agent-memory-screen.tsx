@@ -32,12 +32,13 @@ import {
 import { type ComponentProps, type FormEvent, useCallback, useId, useMemo, useState } from "react";
 
 export const agentMemoryRootVariants = cva(
-  "@container relative box-border flex w-full min-w-0 flex-col bg-background text-sm text-foreground antialiased",
+  "@container relative box-border flex w-full min-w-0 flex-col bg-card text-sm text-foreground antialiased",
   {
     variants: {
       inShell: {
-        true: "min-h-full bg-card",
-        false: "min-h-[680px] overflow-hidden rounded-2xl border border-border",
+        true: "h-full min-h-0 bg-card",
+        false:
+          "min-h-[680px] overflow-hidden rounded-2xl bg-card shadow-[0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { inShell: false },
@@ -45,12 +46,13 @@ export const agentMemoryRootVariants = cva(
 );
 
 export const agentMemoryScopeChipVariants = cva(
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-lg border-0 px-2.5 text-[11.5px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       active: {
-        true: "border-transparent bg-primary text-primary-foreground shadow-xs",
-        false: "border-border bg-background text-foreground hover:bg-accent",
+        true: "bg-primary text-primary-foreground",
+        false:
+          "bg-card text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] hover:bg-secondary/60",
       },
     },
     defaultVariants: { active: false },
@@ -58,7 +60,7 @@ export const agentMemoryScopeChipVariants = cva(
 );
 
 export const agentMemoryScopeBadgeVariants = cva(
-  "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium leading-none",
+  "inline-flex shrink-0 items-center gap-1 rounded-[5px] px-1.5 py-0.5 text-[10.5px] font-medium leading-none",
   {
     variants: {
       scope: {
@@ -73,7 +75,7 @@ export const agentMemoryScopeBadgeVariants = cva(
 );
 
 export const agentMemoryKindBadgeVariants = cva(
-  "inline-flex shrink-0 items-center rounded-md px-1.5 py-0.5 text-[10px] font-medium leading-none",
+  "inline-flex shrink-0 items-center rounded-[5px] px-1.5 py-0.5 text-[10px] font-medium leading-none",
   {
     variants: {
       kind: {
@@ -86,35 +88,33 @@ export const agentMemoryKindBadgeVariants = cva(
   },
 );
 
-export const agentMemoryHeaderClass =
-  "box-border flex flex-col gap-3.5 border-b border-border bg-card px-4 py-4 @[640px]:px-6 @[640px]:py-5";
+export const agentMemoryHeaderClass = "box-border flex shrink-0 flex-col bg-card";
 
 export const agentMemoryScrollClass =
-  "flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:p-6";
+  "flex min-h-0 flex-1 flex-col overflow-y-auto bg-card outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const agentMemoryPendingSectionClass =
-  "box-border flex min-w-0 flex-col gap-3 rounded-2xl border border-warning bg-warning/14 p-4 @[640px]:p-5";
+  "box-border flex min-w-0 flex-col border-b border-border/60 bg-card";
 
-export const agentMemoryGroupCardClass =
-  "box-border flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-card p-4 @[640px]:p-5";
+export const agentMemoryGroupCardClass = "box-border flex min-w-0 flex-col bg-card";
 
 export const agentMemoryPrimaryBtnClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-2.5 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
 
 export const agentMemorySecondaryBtnClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-card px-2.5 text-xs font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 
 export const agentMemoryDangerBtnClass =
-  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-md border border-destructive bg-destructive/12 px-2 text-[11px] font-medium text-destructive transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/20 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-lg border-0 bg-card px-2 text-[11px] font-medium text-destructive shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/12 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 
 export const agentMemoryInputClass =
-  "box-border h-9 w-full rounded-lg border border-border shadow-xs bg-background px-3 text-xs text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
+  "box-border h-7 w-full rounded-lg border-0 bg-card px-2.5 text-[11.5px] text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] outline-none placeholder:text-muted-foreground transition-colors duration-(--ui-duration-fast) focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
 
 export const agentMemoryDialogBackdropClass =
-  "absolute inset-0 z-(--ui-z-modal) flex items-center justify-center bg-foreground/30 p-4";
+  "absolute inset-0 z-(--ui-z-modal) flex items-center justify-center bg-foreground/25 p-4";
 
 export const agentMemoryDialogClass =
-  "relative m-0 box-border flex w-full max-w-md flex-col gap-4 rounded-2xl border border-border bg-card p-5 text-foreground shadow-lg";
+  "relative m-0 box-border flex w-full max-w-md flex-col gap-4 rounded-2xl border-0 bg-card p-5 text-foreground shadow-[0_0_0_0.5px_var(--ui-border),0_12px_32px_rgba(0,0,0,0.08)]";
 export type AgentMemoryScope = "workspace" | "personal" | "project" | "domain";
 export type AgentMemoryScopeFilter = AgentMemoryScope | "all";
 export type AgentMemoryKind = "preference" | "fact" | "rule";
@@ -411,23 +411,21 @@ const AgentMemoryTitleBlock = ({
   workspaceName?: string;
   labels: AgentMemoryScreenLabels;
 }) => (
-  <div className="flex min-w-0 items-start gap-2.5">
-    <span className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-info">
-      <Brain className="size-4" aria-hidden="true" />
-    </span>
-    <div className="flex min-w-0 flex-col gap-1">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="m-0 text-lg font-semibold text-foreground">
-          {title ?? labels.defaultTitle}
-        </h2>
-        {workspaceName && (
-          <span className="rounded-full bg-secondary px-2.5 py-0.5 font-mono text-[11px] font-medium text-foreground">
-            {workspaceName}
-          </span>
-        )}
-      </div>
-      <p className="m-0 text-xs text-muted-foreground">{subtitle ?? labels.defaultSubtitle}</p>
+  <div className="flex min-w-0 flex-wrap items-center gap-2">
+    <div className="flex min-w-0 items-center gap-1.5 rounded-md bg-card px-2 py-0.5 shadow-[0_0_0_0.5px_var(--ui-border)]">
+      <Brain className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <h2 className="m-0 truncate text-[12px] font-semibold text-foreground">
+        {title ?? labels.defaultTitle}
+      </h2>
     </div>
+    {workspaceName && (
+      <span className="rounded-[5px] bg-secondary/80 px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground">
+        {workspaceName}
+      </span>
+    )}
+    <p className="m-0 hidden truncate text-[11px] text-muted-foreground @[920px]:inline">
+      {subtitle ?? labels.defaultSubtitle}
+    </p>
   </div>
 );
 
@@ -444,13 +442,13 @@ const AgentMemoryHeaderActions = ({
   formatValue?: (val: number) => string;
   onOpenAddDialog: () => void;
 }) => (
-  <div className="flex flex-wrap items-center gap-2">
+  <div className="flex shrink-0 flex-wrap items-center gap-1.5">
     {pendingCount > 0 && (
-      <span className="inline-flex items-center rounded-full bg-warning/14 px-2.5 py-1 text-[11px] font-medium text-warning tabular-nums">
+      <span className="inline-flex h-6 items-center rounded-[5px] bg-warning/14 px-2 font-mono text-[10.5px] font-medium text-warning tabular-nums">
         {labels.pendingCountBadge(formatAgentMemoryCount(pendingCount, formatValue))}
       </span>
     )}
-    <span className="inline-flex items-center rounded-full bg-secondary px-2.5 py-1 text-[11px] font-medium text-foreground tabular-nums">
+    <span className="inline-flex h-6 items-center rounded-[5px] bg-secondary/75 px-2 font-mono text-[10.5px] font-medium text-foreground tabular-nums">
       {labels.activeCountBadge(formatAgentMemoryCount(activeCount, formatValue))}
     </span>
     <button type="button" onClick={onOpenAddDialog} className={agentMemoryPrimaryBtnClass}>
@@ -471,12 +469,12 @@ const AgentMemorySearchBox = ({
 }) => {
   const searchId = useId();
   return (
-    <div className="relative w-full @[720px]:max-w-xs">
+    <div className="relative w-full @[640px]:w-56 @[640px]:shrink-0">
       <label htmlFor={searchId} className="sr-only">
         {labels.searchLabel}
       </label>
       <Search
-        className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
+        className="pointer-events-none absolute top-1/2 left-2.5 size-3 -translate-y-1/2 text-muted-foreground"
         aria-hidden="true"
       />
       <input
@@ -485,7 +483,7 @@ const AgentMemorySearchBox = ({
         value={searchQuery}
         onChange={(event) => onSearchChange(event.target.value)}
         placeholder={labels.searchPlaceholder}
-        className={`${agentMemoryInputClass} pl-8`}
+        className={`${agentMemoryInputClass} pl-7`}
       />
     </div>
   );
@@ -506,7 +504,7 @@ const AgentMemoryScopeFilters = ({
   formatValue?: (val: number) => string;
   onScopeChange: (scope: AgentMemoryScopeFilter) => void;
 }) => (
-  <fieldset className="m-0 flex flex-wrap items-center gap-1.5 border-0 p-0">
+  <fieldset className="m-0 flex flex-wrap items-center gap-1 border-0 p-0">
     <legend className="sr-only">{labels.scopeFilterLegend}</legend>
     <button
       type="button"
@@ -515,7 +513,7 @@ const AgentMemoryScopeFilters = ({
       className={agentMemoryScopeChipVariants({ active: activeScope === "all" })}
     >
       <span>{labels.scopeAll}</span>
-      <span className="font-mono text-[11px] tabular-nums">
+      <span className="font-mono text-[10.5px] tabular-nums">
         {formatAgentMemoryCount(totalCount, formatValue)}
       </span>
     </button>
@@ -531,7 +529,7 @@ const AgentMemoryScopeFilters = ({
           className={agentMemoryScopeChipVariants({ active })}
         >
           <span>{getAgentMemoryScopeLabel(scope, labels)}</span>
-          <span className="font-mono text-[11px] tabular-nums">
+          <span className="font-mono text-[10.5px] tabular-nums">
             {formatAgentMemoryCount(count, formatValue)}
           </span>
         </button>
@@ -558,7 +556,7 @@ interface AgentMemoryHeaderProps {
 
 const AgentMemoryHeader = (props: AgentMemoryHeaderProps) => (
   <header data-slot="agent-memory-header" className={agentMemoryHeaderClass}>
-    <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="flex min-h-10 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5">
       <AgentMemoryTitleBlock
         title={props.title}
         subtitle={props.subtitle}
@@ -573,12 +571,13 @@ const AgentMemoryHeader = (props: AgentMemoryHeaderProps) => (
         onOpenAddDialog={props.onOpenAddDialog}
       />
     </div>
-    <div className="flex flex-col gap-2.5 @[720px]:flex-row @[720px]:items-center @[720px]:justify-between">
+    <div className="flex min-h-10 flex-wrap items-center gap-2 border-b border-border/60 bg-card px-4 py-1.5">
       <AgentMemorySearchBox
         searchQuery={props.searchQuery}
         labels={props.labels}
         onSearchChange={props.onSearchChange}
       />
+      <span aria-hidden="true" className="hidden h-4 w-px bg-border/60 @[640px]:block" />
       <AgentMemoryScopeFilters
         activeScope={props.activeScope}
         scopeCounts={props.scopeCounts}
@@ -599,7 +598,7 @@ const AgentPendingMemoryMeta = ({
   labels: AgentMemoryScreenLabels;
   formatValue?: (val: number) => string;
 }) => (
-  <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+  <div className="flex min-w-0 flex-1 flex-col gap-1">
     <div className="flex flex-wrap items-center gap-1.5">
       <span className={agentMemoryScopeBadgeVariants({ scope: item.scope })}>
         {getAgentMemoryScopeLabel(item.scope, labels)}
@@ -610,22 +609,24 @@ const AgentPendingMemoryMeta = ({
         </span>
       )}
       {item.confidencePercent !== undefined && (
-        <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+        <span className="rounded-[5px] bg-secondary/75 px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground tabular-nums">
           {labels.confidenceLabel(formatAgentMemoryCount(item.confidencePercent, formatValue))}
         </span>
       )}
     </div>
-    <p className="m-0 text-sm font-medium leading-snug text-foreground">{item.content}</p>
-    {item.rationale && <p className="m-0 text-xs text-muted-foreground">{item.rationale}</p>}
-    <div className="flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground">
-      <span className="inline-flex items-center gap-1">
-        <MessageSquareText className="size-3 shrink-0" aria-hidden="true" />
+    <p className="m-0 text-[13px] font-medium leading-snug text-foreground">{item.content}</p>
+    {item.rationale && (
+      <p className="m-0 text-[11.5px] leading-relaxed text-muted-foreground">{item.rationale}</p>
+    )}
+    <div className="flex flex-wrap items-center gap-2.5 text-[11px] text-muted-foreground">
+      <span className="inline-flex items-center gap-1 rounded-[5px] bg-card px-1.5 py-0.5 text-[10.5px] text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]">
+        <MessageSquareText className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
         <span>
           {labels.sourceConversationPrefix}
           {item.sourceConversation}
         </span>
       </span>
-      <span className="font-mono tabular-nums">{item.extractedAt}</span>
+      <span className="font-mono text-[10.5px] tabular-nums">{item.extractedAt}</span>
     </div>
   </div>
 );
@@ -646,17 +647,17 @@ const AgentPendingMemoryCard = ({
   <article
     data-slot="agent-memory-pending-item"
     data-memory-id={item.id}
-    className="box-border flex flex-col justify-between gap-3 rounded-xl border border-border bg-card p-3.5 @[700px]:flex-row @[700px]:items-center"
+    className="box-border flex flex-col justify-between gap-2.5 border-b border-border/50 bg-card px-4 py-3 transition-colors duration-(--ui-duration-fast) last:border-b-0 hover:bg-secondary/25 motion-reduce:transition-none @[700px]:flex-row @[700px]:items-center"
   >
     <AgentPendingMemoryMeta item={item} labels={labels} formatValue={formatValue} />
-    <div className="flex shrink-0 items-center gap-2">
+    <div className="flex shrink-0 items-center gap-1.5">
       <button
         type="button"
         aria-label={labels.dismissMemoryAriaLabel(item.content)}
         onClick={() => onDismiss(item)}
         className={agentMemorySecondaryBtnClass}
       >
-        <X className="size-3.5" aria-hidden="true" />
+        <X className="size-3" aria-hidden="true" />
         <span>{labels.dismissMemory}</span>
       </button>
       <button
@@ -665,7 +666,7 @@ const AgentPendingMemoryCard = ({
         onClick={() => onApprove(item)}
         className={agentMemoryPrimaryBtnClass}
       >
-        <Check className="size-3.5" aria-hidden="true" />
+        <Check className="size-3" aria-hidden="true" />
         <span>{labels.approveMemory}</span>
       </button>
     </div>
@@ -685,23 +686,23 @@ const AgentMemoryPendingSection = (props: AgentMemoryPendingSectionProps) => {
 
   return (
     <section data-slot="agent-memory-pending-section" className={agentMemoryPendingSectionClass}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-start gap-2">
-          <Sparkles className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
-          <div className="flex flex-col gap-0.5">
-            <h2 className="m-0 text-sm font-semibold text-foreground">
-              {props.labels.pendingHeading}
-            </h2>
-            <p className="m-0 text-xs text-muted-foreground">{props.labels.pendingSubtitle}</p>
-          </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/50 bg-secondary/25 px-4 py-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <Sparkles className="size-3.5 shrink-0 text-warning" aria-hidden="true" />
+          <h2 className="m-0 text-[11.5px] font-semibold text-foreground">
+            {props.labels.pendingHeading}
+          </h2>
+          <p className="m-0 hidden truncate text-[11px] text-muted-foreground @[760px]:inline">
+            {props.labels.pendingSubtitle}
+          </p>
         </div>
-        <span className="rounded-full bg-card px-2.5 py-0.5 font-mono text-[11px] font-semibold text-warning tabular-nums">
+        <span className="rounded-[5px] bg-warning/14 px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-warning tabular-nums">
           {props.labels.pendingCountBadge(
             formatAgentMemoryCount(props.pendingMemories.length, props.formatValue),
           )}
         </span>
       </div>
-      <div className="flex flex-col gap-2.5">
+      <div className="flex flex-col bg-card">
         {props.pendingMemories.map((item) => (
           <AgentPendingMemoryCard
             key={item.id}
@@ -725,15 +726,15 @@ const AgentActiveMemoryMeta = ({
   labels: AgentMemoryScreenLabels;
   formatValue?: (val: number) => string;
 }) => (
-  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
-    <span className="inline-flex items-center gap-1">
-      <FileText className="size-3 shrink-0" aria-hidden="true" />
+  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+    <span className="inline-flex items-center gap-1 rounded-[5px] bg-card px-1.5 py-0.5 text-[10.5px] text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]">
+      <FileText className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
       <span>
         {labels.sourceLabel}
         {item.source}
       </span>
     </span>
-    <span className="inline-flex items-center gap-1 font-mono tabular-nums">
+    <span className="inline-flex items-center gap-1 font-mono text-[10.5px] tabular-nums">
       <Clock className="size-3 shrink-0" aria-hidden="true" />
       <span>
         {labels.lastUsedLabel}
@@ -741,7 +742,7 @@ const AgentActiveMemoryMeta = ({
       </span>
     </span>
     {item.usageCount !== undefined && (
-      <span className="rounded bg-secondary px-1.5 py-0.5 font-mono text-[10px] font-medium text-foreground tabular-nums">
+      <span className="rounded-[5px] bg-secondary/75 px-1.5 py-0.5 font-mono text-[10px] font-medium text-foreground tabular-nums">
         {labels.usageCountLabel(formatAgentMemoryCount(item.usageCount, formatValue))}
       </span>
     )}
@@ -762,16 +763,16 @@ const AgentActiveMemoryRow = ({
   <li
     data-slot="agent-memory-item"
     data-memory-id={item.id}
-    className="box-border flex flex-col justify-between gap-2.5 rounded-xl border border-border bg-background p-3.5 @[640px]:flex-row @[640px]:items-start"
+    className="box-border flex flex-col justify-between gap-2.5 border-b border-border/50 bg-card px-4 py-3 transition-colors duration-(--ui-duration-fast) hover:bg-secondary/30 motion-reduce:transition-none @[640px]:flex-row @[640px]:items-start"
   >
     <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-1.5">
         {item.kind && (
           <span className={agentMemoryKindBadgeVariants({ kind: item.kind })}>
             {getAgentMemoryKindLabel(item.kind, labels)}
           </span>
         )}
-        <p className="m-0 text-sm leading-snug text-foreground">{item.content}</p>
+        <p className="m-0 text-[13px] font-medium leading-snug text-foreground">{item.content}</p>
       </div>
       <AgentActiveMemoryMeta item={item} labels={labels} formatValue={formatValue} />
     </div>
@@ -802,14 +803,14 @@ const AgentMemoryGroups = ({
 }: AgentMemoryGroupsProps) => {
   if (groups.length === 0) {
     return (
-      <p className="m-0 rounded-2xl border border-border bg-card p-6 text-center text-xs text-muted-foreground">
+      <p className="m-0 px-4 py-12 text-center text-xs text-muted-foreground">
         {labels.noMatchingMemories}
       </p>
     );
   }
 
   return (
-    <div data-slot="agent-memory-groups" className="flex flex-col gap-4">
+    <div data-slot="agent-memory-groups" className="flex flex-col bg-card">
       {groups.map((group) => (
         <section
           key={group.scope}
@@ -817,15 +818,17 @@ const AgentMemoryGroups = ({
           data-scope={group.scope}
           className={agentMemoryGroupCardClass}
         >
-          <div className="flex items-center gap-2">
-            <h2 className="m-0 text-sm font-semibold text-foreground">
+          <div className="flex items-center justify-between gap-2 border-b border-border/50 bg-secondary/25 px-4 py-1.5">
+            <h2 className="m-0 text-[11.5px] font-semibold text-foreground">
               {getAgentMemoryScopeLabel(group.scope, labels)}
             </h2>
-            <span className={agentMemoryScopeBadgeVariants({ scope: group.scope })}>
+            <span
+              className={`${agentMemoryScopeBadgeVariants({ scope: group.scope })} font-mono tabular-nums`}
+            >
               {labels.groupCountLabel(formatAgentMemoryCount(group.items.length, formatValue))}
             </span>
           </div>
-          <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
+          <ul className="m-0 flex list-none flex-col p-0">
             {group.items.map((item) => (
               <AgentActiveMemoryRow
                 key={item.id}
@@ -902,7 +905,7 @@ const AgentMemoryDialogTextFields = ({
           value={content}
           onChange={(event) => onContentChange(event.target.value)}
           placeholder={labels.dialogContentPlaceholder}
-          className="box-border w-full resize-y rounded-lg border border-border shadow-xs bg-background p-2.5 text-xs text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
+          className="box-border w-full resize-y rounded-lg border-0 bg-card p-2.5 text-xs text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
         />
       </div>
       <div className="flex flex-col gap-1">
@@ -998,7 +1001,7 @@ const AgentMemoryAddDialogForm = ({ labels, onClose, onSubmit }: AgentMemoryAddD
         onContentChange={setContent}
         onSourceChange={setSource}
       />
-      <div className="flex items-center justify-end gap-2 pt-1">
+      <div className="flex items-center justify-end gap-1.5 border-t border-border/60 pt-3">
         <button type="button" onClick={onClose} className={agentMemorySecondaryBtnClass}>
           {labels.dialogCancel}
         </button>
@@ -1028,8 +1031,8 @@ const AgentMemoryAddDialog = ({ open, labels, onClose, onSubmit }: AgentMemoryAd
   return (
     <div className={agentMemoryDialogBackdropClass}>
       <dialog open aria-labelledby={titleId} className={agentMemoryDialogClass}>
-        <div className="flex flex-col gap-1">
-          <h2 id={titleId} className="m-0 text-base font-semibold text-foreground">
+        <div className="flex flex-col gap-1 border-b border-border/60 pb-3">
+          <h2 id={titleId} className="m-0 text-sm font-semibold text-foreground">
             {labels.dialogTitle}
           </h2>
           <p className="m-0 text-xs text-muted-foreground">{labels.dialogSubtitle}</p>
@@ -1248,7 +1251,7 @@ export const AgentMemoryScreen = <TSource = AgentMemoryScreenData,>(
         emptyState={props.emptyState}
         errorState={props.errorState}
         labels={state.labels}
-        className="flex min-h-full flex-1 flex-col"
+        className="flex min-h-0 flex-1 flex-col"
       >
         <AgentMemoryBody state={state} formatValue={props.formatValue} />
       </DataState>

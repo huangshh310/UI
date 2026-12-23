@@ -44,19 +44,19 @@ export const agentInboxBoardRootVariants = cva(
   {
     variants: {
       inShell: {
-        false: "h-[760px] min-h-[620px] rounded-2xl border border-border shadow-xs",
-        true: "h-full min-h-[620px]",
+        false: "h-[760px] min-h-[620px] rounded-2xl shadow-[0_0_0_0.5px_var(--ui-border)]",
+        true: "h-full min-h-0 bg-card",
       },
     },
     defaultVariants: { inShell: false },
   },
 );
 
-export const agentInboxColumnDotVariants = cva("inline-block size-2 shrink-0 rounded-full", {
+export const agentInboxColumnDotVariants = cva("inline-block size-1.5 shrink-0 rounded-full", {
   variants: {
     column: {
       needs_you: "bg-warning",
-      running: "bg-primary",
+      running: "bg-signal",
       done: "bg-success",
     },
   },
@@ -64,7 +64,7 @@ export const agentInboxColumnDotVariants = cva("inline-block size-2 shrink-0 rou
 });
 
 export const agentInboxColumnBadgeVariants = cva(
-  "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-medium leading-none",
+  "inline-flex shrink-0 items-center rounded-[5px] px-1.5 py-0.5 text-[10.5px] font-medium leading-none tabular-nums",
   {
     variants: {
       column: {
@@ -78,7 +78,7 @@ export const agentInboxColumnBadgeVariants = cva(
 );
 
 export const agentInboxRiskBadgeVariants = cva(
-  "inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium leading-none",
+  "inline-flex shrink-0 items-center gap-1 rounded-[5px] px-1.5 py-0.5 text-[10.5px] font-medium leading-none",
   {
     variants: {
       risk: {
@@ -92,7 +92,7 @@ export const agentInboxRiskBadgeVariants = cva(
 );
 
 export const agentInboxLogLevelVariants = cva(
-  "inline-flex shrink-0 items-center rounded px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase leading-none",
+  "inline-flex shrink-0 items-center rounded-[5px] px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase leading-none",
   {
     variants: {
       level: {
@@ -106,12 +106,12 @@ export const agentInboxLogLevelVariants = cva(
 );
 
 export const agentInboxTaskCardVariants = cva(
-  "box-border flex w-full cursor-pointer appearance-none flex-col gap-2 rounded-xl border p-3 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+  "box-border flex w-full cursor-pointer appearance-none flex-col gap-2 rounded-lg border-0 bg-card p-3 text-left transition-shadow duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       selected: {
-        false: "border-border bg-card hover:bg-accent/40",
-        true: "border-border bg-secondary/75 ring-1 ring-ring/45 ring-1 ring-ring",
+        false: "shadow-[0_0_0_0.5px_var(--ui-border)] hover:shadow-xs",
+        true: "shadow-[0_0_0_0.5px_var(--ui-border)] ring-1 ring-signal",
       },
     },
     defaultVariants: { selected: false },
@@ -119,12 +119,12 @@ export const agentInboxTaskCardVariants = cva(
 );
 
 export const agentInboxFilterChipVariants = cva(
-  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-lg border px-2.5 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+  "box-border inline-flex h-6 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-full border-0 px-2.5 text-[11.5px] font-medium transition-all duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       active: {
-        false: "border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground",
-        true: "border-info/30 bg-info/12 text-info",
+        false: "bg-transparent text-muted-foreground hover:bg-secondary/70 hover:text-foreground",
+        true: "bg-secondary text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { active: false },
@@ -132,16 +132,16 @@ export const agentInboxFilterChipVariants = cva(
 );
 
 export const agentInboxInputClass =
-  "box-border h-8 rounded-lg border border-border bg-card px-2.5 text-xs text-foreground outline-none transition-colors duration-(--ui-duration-fast) placeholder:text-muted-foreground focus:border-ring/50 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none";
+  "box-border h-7 rounded-md border-0 bg-secondary/45 px-2.5 text-xs text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] outline-none transition-colors duration-(--ui-duration-fast) placeholder:text-muted-foreground focus-visible:bg-card focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none";
 
 export const agentInboxPrimaryButtonClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-md border-0 bg-primary px-2.5 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
 
 export const agentInboxSecondaryButtonClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-md border-0 bg-card px-2.5 text-xs font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
 
 export const agentInboxIconButtonClass =
-  "box-border inline-flex size-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border border-transparent bg-transparent text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:border-border hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
+  "box-border inline-flex size-6 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/80 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none";
 
 export const agentInboxScrollAreaClass =
   "min-h-0 flex-1 overflow-auto outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
@@ -482,16 +482,23 @@ interface InboxHeaderBarProps {
 const InboxHeaderBar = ({ title, subtitle, counts, labels, formatValue }: InboxHeaderBarProps) => (
   <header
     data-slot="agent-inbox-header"
-    className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-card px-4 py-3"
+    className="flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5"
   >
-    <div className="flex min-w-0 items-center gap-2.5">
-      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-secondary text-info">
-        <Inbox className="size-4" aria-hidden="true" />
-      </span>
-      <div className="min-w-0">
-        <h2 className="m-0 truncate text-sm font-semibold text-foreground">{title}</h2>
-        {subtitle && <p className="m-0 truncate text-xs text-muted-foreground">{subtitle}</p>}
-      </div>
+    <div className="flex min-w-0 items-center gap-2">
+      <Inbox className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <h2 className="m-0 truncate text-[13px] font-semibold tracking-[-0.01em] text-foreground">
+        {title}
+      </h2>
+      {subtitle && (
+        <>
+          <span aria-hidden="true" className="hidden text-xs text-muted-foreground @[640px]:inline">
+            /
+          </span>
+          <p className="m-0 hidden truncate text-xs text-muted-foreground @[640px]:block">
+            {subtitle}
+          </p>
+        </>
+      )}
     </div>
     <div className="flex flex-wrap items-center gap-1.5">
       <span className={agentInboxColumnBadgeVariants({ column: "needs_you" })}>
@@ -518,7 +525,7 @@ const InboxSearchInput = ({
 }) => (
   <div className="relative flex items-center">
     <Search
-      className="pointer-events-none absolute left-2.5 size-3.5 text-muted-foreground"
+      className="pointer-events-none absolute left-2 size-3.5 text-muted-foreground"
       aria-hidden="true"
     />
     <input
@@ -527,7 +534,7 @@ const InboxSearchInput = ({
       placeholder={labels.searchPlaceholder}
       value={query}
       onChange={(event) => onQueryChange(event.target.value)}
-      className={`${agentInboxInputClass} w-56 pl-8 pr-7`}
+      className={`${agentInboxInputClass} w-52 pl-7 pr-7`}
     />
     {query && (
       <button
@@ -598,7 +605,7 @@ interface InboxFilterToolbarProps {
 const InboxFilterToolbar = (props: InboxFilterToolbarProps) => (
   <div
     data-slot="agent-inbox-toolbar"
-    className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-background px-4 py-2.5"
+    className="flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5"
   >
     <div className="flex flex-wrap items-center gap-2">
       <InboxSearchInput
@@ -614,7 +621,7 @@ const InboxFilterToolbar = (props: InboxFilterToolbarProps) => (
       />
     </div>
     <div className="flex items-center gap-2">
-      <span className="text-xs text-muted-foreground">
+      <span className="text-[11.5px] text-muted-foreground tabular-nums">
         {props.labels.filteredSummary(
           formatInboxNumber(props.matchedCount, props.formatValue),
           formatInboxNumber(props.totalCount, props.formatValue),
@@ -642,14 +649,14 @@ const InboxTaskActionBadge = ({
 }) => {
   if (actionState === "approved") {
     return (
-      <span className="rounded-md bg-success/12 px-1.5 py-0.5 text-[10px] font-medium text-success">
+      <span className="rounded-[5px] bg-success/12 px-1.5 py-0.5 text-[10.5px] font-medium leading-none text-success">
         {labels.approvedBadge}
       </span>
     );
   }
   if (actionState === "retried") {
     return (
-      <span className="rounded-md bg-info/12 px-1.5 py-0.5 text-[10px] font-medium text-info">
+      <span className="rounded-[5px] bg-info/12 px-1.5 py-0.5 text-[10.5px] font-medium leading-none text-info">
         {labels.retriedBadge}
       </span>
     );
@@ -661,8 +668,8 @@ const InboxTaskProgressBar = ({ percent }: { percent?: number }) => {
   if (percent === undefined) return null;
   const clamped = Math.min(100, Math.max(0, Math.round(percent)));
   return (
-    <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-      <div className="h-full rounded-full bg-primary" style={{ width: `${clamped}%` }} />
+    <div className="h-1 w-full overflow-hidden rounded-full bg-secondary">
+      <div className="h-full rounded-full bg-signal" style={{ width: `${clamped}%` }} />
     </div>
   );
 };
@@ -681,12 +688,12 @@ const InboxTaskCardMeta = ({
   labels,
   formatValue,
 }: Pick<InboxTaskCardProps, "task" | "labels" | "formatValue">) => (
-  <div className="flex w-full items-center justify-between gap-2 border-t border-border pt-2 text-[11px] text-muted-foreground">
+  <div className="flex w-full items-center justify-between gap-2 border-t border-border/50 pt-2 text-[11px] text-muted-foreground">
     <span className="inline-flex min-w-0 items-center gap-1 truncate">
-      <Bot className="size-3 shrink-0 text-info" aria-hidden="true" />
+      <Bot className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
       <span className="truncate">{task.agentName}</span>
     </span>
-    <span className="inline-flex shrink-0 items-center gap-1 font-mono">
+    <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[10.5px] tabular-nums">
       <Clock className="size-3" aria-hidden="true" />
       {task.durationMs !== undefined
         ? labels.durationLabel(formatInboxNumber(task.durationMs, formatValue))
@@ -706,7 +713,7 @@ const InboxTaskCard = (props: InboxTaskCardProps) => (
     className={agentInboxTaskCardVariants({ selected: props.selected })}
   >
     <div className="flex w-full items-center justify-between gap-2">
-      <span className="truncate font-mono text-[11px] text-muted-foreground">
+      <span className="truncate font-mono text-[10.5px] text-muted-foreground tabular-nums">
         {props.task.code ?? props.task.id}
       </span>
       <div className="flex shrink-0 items-center gap-1">
@@ -719,7 +726,7 @@ const InboxTaskCard = (props: InboxTaskCardProps) => (
         </span>
       </div>
     </div>
-    <span className="text-[13px] font-semibold leading-snug text-foreground">
+    <span className="text-[12.5px] font-medium leading-snug text-foreground">
       {props.task.title}
     </span>
     <p className="m-0 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
@@ -746,25 +753,25 @@ const InboxColumnLane = (props: InboxColumnLaneProps) => (
   <div
     data-slot="agent-inbox-column"
     data-column={props.column}
-    className="flex min-w-0 flex-col rounded-xl border border-border bg-background"
+    className="flex min-w-0 flex-col rounded-xl bg-secondary/45 p-2"
   >
-    <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2.5">
+    <div className="flex items-center justify-between gap-2 px-1.5 pt-0.5 pb-2">
       <div className="flex min-w-0 items-center gap-2">
         <span
           className={agentInboxColumnDotVariants({ column: props.column })}
           aria-hidden="true"
         />
-        <h2 className="m-0 truncate text-xs font-semibold text-foreground">
+        <h2 className="m-0 truncate text-[11px] font-semibold tracking-[0.04em] text-foreground uppercase">
           {getInboxColumnLabel(props.column, props.labels)}
         </h2>
       </div>
-      <span className="rounded-full bg-secondary px-2 py-0.5 font-mono text-[11px] font-medium text-foreground">
+      <span className="rounded-[5px] bg-secondary/80 px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-muted-foreground tabular-nums">
         {formatInboxNumber(props.tasks.length, props.formatValue)}
       </span>
     </div>
-    <div className="flex flex-1 flex-col gap-2.5 p-2.5">
+    <div className="flex flex-1 flex-col gap-2 p-0.5">
       {props.tasks.length === 0 ? (
-        <p className="m-0 rounded-lg border border-dashed border-border px-3 py-6 text-center text-xs text-muted-foreground">
+        <p className="m-0 rounded-lg border border-dashed border-border/70 px-3 py-6 text-center text-xs text-muted-foreground">
           {props.labels.emptyColumnHint}
         </p>
       ) : (
@@ -835,17 +842,17 @@ const InboxArtifactCard = ({
   const hasHref = Boolean(artifact.href);
   const safeHref = isSafeInboxHref(artifact.href);
   return (
-    <div className="rounded-xl border border-border bg-background p-3">
+    <div className="border-t border-border/50 pt-3">
       <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-        <FileCode2 className="size-3.5 text-info" aria-hidden="true" />
+        <FileCode2 className="size-3.5 text-muted-foreground" aria-hidden="true" />
         <span>{labels.artifactHeading}</span>
       </div>
-      <div className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-border bg-card px-2.5 py-2">
+      <div className="mt-2 flex items-center justify-between gap-2 rounded-lg bg-secondary/40 px-2.5 py-2 shadow-[0_0_0_0.5px_var(--ui-border)]">
         <div className="min-w-0">
           <p className="m-0 truncate font-mono text-xs font-medium text-foreground">
             {artifact.name}
           </p>
-          <p className="m-0 mt-0.5 text-[11px] text-muted-foreground">
+          <p className="m-0 mt-0.5 text-[11px] text-muted-foreground tabular-nums">
             {artifact.kind}
             {artifact.sizeLabel ? ` · ${artifact.sizeLabel}` : ""}
           </p>
@@ -876,19 +883,19 @@ const InboxRisksSection = ({
   risks: readonly string[];
   labels: AgentInboxBoardLabels;
 }) => (
-  <div className="rounded-xl border border-border bg-background p-3">
+  <div className="border-t border-border/50 pt-3">
     <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
       <ShieldAlert className="size-3.5 text-warning" aria-hidden="true" />
       <span>{labels.risksHeading}</span>
     </div>
     {risks.length === 0 ? (
-      <p className="mt-2 mb-0 text-xs text-muted-foreground">{labels.noRisksHint}</p>
+      <p className="mt-1.5 mb-0 text-xs text-muted-foreground">{labels.noRisksHint}</p>
     ) : (
       <ul className="mt-2 mb-0 flex list-none flex-col gap-1.5 p-0">
         {risks.map((risk) => (
           <li
             key={risk}
-            className="rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs leading-relaxed text-foreground"
+            className="rounded-md bg-secondary/40 px-2.5 py-1.5 text-xs leading-relaxed text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]"
           >
             {risk}
           </li>
@@ -905,25 +912,24 @@ const InboxLogsSection = ({
   logs: AgentInboxBoardTask["logs"];
   labels: AgentInboxBoardLabels;
 }) => (
-  <div className="rounded-xl border border-border bg-background p-3">
+  <div className="border-t border-border/50 pt-3">
     <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-      <Terminal className="size-3.5 text-info" aria-hidden="true" />
+      <Terminal className="size-3.5 text-muted-foreground" aria-hidden="true" />
       <span>{labels.logsHeading}</span>
     </div>
     {logs.length === 0 ? (
-      <p className="mt-2 mb-0 text-xs text-muted-foreground">{labels.noLogsHint}</p>
+      <p className="mt-1.5 mb-0 text-xs text-muted-foreground">{labels.noLogsHint}</p>
     ) : (
-      <ul className="mt-2 mb-0 flex list-none flex-col gap-1.5 p-0">
+      <ul className="mt-2 mb-0 flex list-none flex-col divide-y divide-border/50 p-0">
         {logs.map((entry) => (
-          <li
-            key={entry.id}
-            className="rounded-lg border border-border bg-card px-2.5 py-1.5 text-[11px]"
-          >
+          <li key={entry.id} className="py-2 first:pt-0 last:pb-0 text-[11px]">
             <div className="flex items-center justify-between gap-2">
               <span className={agentInboxLogLevelVariants({ level: entry.level })}>
                 {entry.level}
               </span>
-              <span className="font-mono text-[10px] text-muted-foreground">{entry.timestamp}</span>
+              <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
+                {entry.timestamp}
+              </span>
             </div>
             <p className="mt-1 mb-0 font-mono leading-relaxed text-foreground">{entry.message}</p>
           </li>
@@ -942,7 +948,7 @@ const InboxDrawerHeader = ({
   labels: AgentInboxBoardLabels;
   onClose: () => void;
 }) => (
-  <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-3.5 py-2.5">
+  <div className="flex min-h-10 shrink-0 items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5">
     <div className="flex min-w-0 items-center gap-2">
       <h2 className="m-0 truncate text-xs font-semibold text-foreground">{labels.drawerTitle}</h2>
       <span className={agentInboxColumnBadgeVariants({ column: task.column })}>
@@ -972,14 +978,14 @@ const InboxDrawerIntro = ({
   <>
     <div className="space-y-1.5">
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="rounded bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+        <span className="rounded-[5px] bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground tabular-nums">
           {task.code ?? task.id}
         </span>
         <span className={agentInboxRiskBadgeVariants({ risk: task.riskLevel })}>
           {getInboxRiskLabel(task.riskLevel, labels)}
         </span>
         {task.durationMs !== undefined && (
-          <span className="font-mono text-[11px] text-muted-foreground">
+          <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
             {labels.durationLabel(formatInboxNumber(task.durationMs, formatValue))}
           </span>
         )}
@@ -990,7 +996,7 @@ const InboxDrawerIntro = ({
         {task.model ? ` · ${task.model}` : ""} · {task.updatedAt}
       </p>
     </div>
-    <div className="rounded-xl border border-border bg-background p-3">
+    <div className="border-t border-border/50 pt-3">
       <h4 className="m-0 text-xs font-semibold text-foreground">{labels.summaryHeading}</h4>
       <p className="mt-1.5 mb-0 text-xs leading-relaxed text-foreground">{task.summary}</p>
     </div>
@@ -1010,7 +1016,7 @@ const InboxDrawerFooter = (props: InboxDrawerFooterProps) => {
   return (
     <div
       data-slot="agent-inbox-drawer-actions"
-      className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border bg-background px-3.5 py-2.5"
+      className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border/60 bg-card px-4 py-2"
     >
       <button type="button" onClick={props.onOpen} className={agentInboxSecondaryButtonClass}>
         <ExternalLink className="size-3.5" aria-hidden="true" />
@@ -1052,13 +1058,13 @@ const InboxReviewDrawer = (props: InboxReviewDrawerProps) => (
     aria-label={props.regionLabel}
     data-slot="agent-inbox-drawer"
     data-task-id={props.task.id}
-    className="flex min-h-0 flex-col border-t border-border bg-card @[940px]:w-[360px] @[940px]:shrink-0 @[940px]:border-t-0 @[940px]:border-l"
+    className="flex min-h-0 flex-col border-t border-border/60 bg-card @[940px]:w-[360px] @[940px]:shrink-0 @[940px]:border-t-0 @[940px]:border-l"
   >
     <InboxDrawerHeader task={props.task} labels={props.labels} onClose={props.onClose} />
     <div
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
-      className={`${agentInboxScrollAreaClass} flex flex-col gap-3 p-3.5`}
+      className={`${agentInboxScrollAreaClass} flex flex-col gap-3 p-4`}
     >
       <InboxDrawerIntro task={props.task} labels={props.labels} formatValue={props.formatValue} />
       <InboxArtifactCard artifact={props.task.artifact} labels={props.labels} />
@@ -1280,7 +1286,7 @@ export const AgentInboxBoardScreen = <TSource = AgentInboxBoardData,>(
         emptyState={props.emptyState}
         errorState={props.errorState}
         labels={state.labels}
-        className="flex min-h-full flex-1 flex-col"
+        className="flex min-h-0 flex-1 flex-col"
       >
         <InboxBoardWorkspace
           uid={uid}

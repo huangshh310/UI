@@ -2,10 +2,10 @@
 "use client";
 
 /**
- * AiChatAgentsScreen：窄对话栏配多智能体点阵进度看板。
+ * AiChatAgentsScreen：窄对话栏配多智能体点阵画布编排树。
  * 左侧窄对话流承接协调器对话与智能体阻塞提问并支持直接回复解锁；
- * 右侧展示多智能体并行任务状态点阵（已完成/运行中/阻塞等待/待执行），
- * 点击阻塞节点可定位对应提问并在回复后实时更新节点状态与触发 onResolveBlocker。
+ * 右侧在点阵画布上展示编排主管与多路并行智能体步骤卡片，
+ * 点击阻塞节点或关联卡片可定位对应提问并在回复后实时更新节点状态与触发 onResolveBlocker。
  */
 
 import {
@@ -24,16 +24,36 @@ import {
 } from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
-import { AlertTriangle, CheckCircle2, Cpu, MessageSquare, SendHorizontal, X } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowUp,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  Circle,
+  Clock,
+  Cpu,
+  FileText,
+  LayoutGrid,
+  Loader2,
+  Maximize2,
+  Mic,
+  Minus,
+  Plus,
+  RotateCcw,
+  ShieldCheck,
+  SquarePen,
+  X,
+} from "lucide-react";
 import { type ComponentProps, type FormEvent, useCallback, useId, useMemo, useState } from "react";
 
 export const agentsScreenRootVariants = cva(
-  "@container box-border flex w-full min-w-0 flex-col overflow-hidden text-sm text-foreground antialiased",
+  "@container box-border flex w-full min-w-0 flex-col overflow-hidden bg-card text-sm text-foreground antialiased",
   {
     variants: {
       inShell: {
-        true: "h-full min-h-[600px] bg-card",
-        false: "h-[680px] min-h-[560px] rounded-2xl border border-border bg-card shadow-xs",
+        true: "h-full min-h-0",
+        false: "h-[740px] min-h-[580px] rounded-2xl border border-border shadow-xs",
       },
     },
     defaultVariants: { inShell: false },
@@ -41,14 +61,14 @@ export const agentsScreenRootVariants = cva(
 );
 
 export const agentStatusBadgeVariants = cva(
-  "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium",
+  "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-medium leading-none",
   {
     variants: {
       status: {
         done: "bg-success/12 text-success",
-        running: "bg-secondary text-info",
-        blocked: "bg-warning/14 text-warning",
-        pending: "bg-muted text-muted-foreground",
+        running: "bg-signal/12 text-signal",
+        blocked: "bg-warning/16 text-warning",
+        pending: "bg-secondary text-muted-foreground",
       },
     },
     defaultVariants: { status: "pending" },
@@ -56,17 +76,17 @@ export const agentStatusBadgeVariants = cva(
 );
 
 export const agentDotNodeVariants = cva(
-  "box-border relative inline-flex size-4 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-[5px] border p-0 transition-transform duration-(--ui-duration-fast) outline-none hover:scale-110 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border flex w-full cursor-pointer appearance-none items-center gap-1.5 rounded-md border-0 px-1.5 py-1 text-left text-[11px] leading-snug transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
   {
     variants: {
       status: {
-        done: "border-success bg-success",
-        running: "border-ring/50 bg-primary motion-safe:animate-pulse",
-        blocked: "border-warning bg-warning",
-        pending: "border-border bg-muted",
+        done: "bg-transparent text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
+        running: "bg-signal/8 font-medium text-foreground hover:bg-signal/14",
+        blocked: "bg-warning/10 font-medium text-foreground hover:bg-warning/16",
+        pending: "bg-transparent text-muted-foreground hover:bg-secondary/50",
       },
       selected: {
-        true: "ring-2 ring-ring ring-offset-2 ring-offset-card",
+        true: "ring-1 ring-signal",
         false: "",
       },
     },
@@ -74,20 +94,35 @@ export const agentDotNodeVariants = cva(
   },
 );
 
+export const agentsCanvasDotBgClass =
+  "bg-[radial-gradient(color-mix(in_oklab,var(--ui-border)_85%,transparent)_1px,transparent_1px)] [background-size:16px_16px]";
+
+export const agentsComposerCardClass =
+  "rounded-2xl bg-card px-3 pt-2.5 pb-2 shadow-[0_0_0_0.5px_var(--ui-border),0_1px_3px_rgba(0,0,0,0.03)] transition-shadow duration-(--ui-duration-fast) focus-within:shadow-[0_0_0_1px_var(--ui-ring),0_2px_8px_rgba(0,0,0,0.04)]";
+
 export const agentsScrollAreaClass =
   "min-h-0 flex-1 overflow-y-auto p-3.5 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const agentsFilterButtonClass =
-  "box-border inline-flex cursor-pointer appearance-none items-center gap-1 rounded-md border-0 bg-transparent px-2 py-1 text-xs font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-2xs";
+  "box-border inline-flex cursor-pointer appearance-none items-center gap-1 rounded-md border-0 bg-transparent px-2 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-[0_0_0_0.5px_var(--ui-border)]";
 
 export const agentsQuickOptionClass =
-  "box-border inline-flex cursor-pointer appearance-none items-center rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex cursor-pointer appearance-none items-center rounded-lg border-0 bg-card px-2.5 py-1 text-[11.5px] font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/70 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+
+export const agentsQuickPrimaryOptionClass =
+  "box-border inline-flex cursor-pointer appearance-none items-center gap-1 rounded-lg border-0 bg-primary px-2.5 py-1 text-[11.5px] font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const agentsInputClass =
-  "box-border h-9 min-w-0 flex-1 rounded-xl border border-border shadow-xs bg-background px-3 text-xs text-foreground placeholder:text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border w-full min-w-0 border-0 bg-transparent py-1 text-[12.5px] text-foreground placeholder:text-muted-foreground outline-none";
 
 export const agentsPrimaryButtonClass =
-  "box-border inline-flex h-9 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-xl border-0 bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-lg border-0 bg-primary px-2.5 text-[11.5px] font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+
+export const agentsCanvasControlButtonClass =
+  "box-border inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-transparent text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
+
+export const agentsBlockerFocusButtonClass =
+  "mt-2 box-border inline-flex h-6 cursor-pointer appearance-none items-center rounded-md border-0 bg-primary px-2 text-[10.5px] font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring";
 /** 任务节点与智能体执行状态 */
 export type AgentTaskNodeStatus = "done" | "running" | "blocked" | "pending";
 
@@ -391,6 +426,225 @@ const stripAgentsControlProps = (
   } = props;
   return domProps;
 };
+const AGENT_ICON_TONES = [
+  "bg-palette-blue/14 text-palette-blue",
+  "bg-palette-purple/14 text-palette-purple",
+  "bg-palette-green/14 text-palette-green",
+  "bg-palette-pink/14 text-palette-pink",
+] as const;
+
+const NodeStepIcon = ({ status }: { status: AgentTaskNodeStatus }) => {
+  if (status === "done") {
+    return <CheckCircle2 aria-hidden="true" className="size-3 shrink-0 text-success" />;
+  }
+  if (status === "running") {
+    return <Loader2 aria-hidden="true" className="size-3 shrink-0 animate-spin text-signal" />;
+  }
+  if (status === "blocked") {
+    return <AlertTriangle aria-hidden="true" className="size-3 shrink-0 text-warning" />;
+  }
+  return <Circle aria-hidden="true" className="size-3 shrink-0 text-muted-foreground/55" />;
+};
+
+const OrchestratorRootCard = ({
+  agentCount,
+  summary,
+  labels,
+  formatValue,
+}: {
+  agentCount: number;
+  summary: AgentsBoardSummary;
+  labels: AiChatAgentsScreenLabels;
+  formatValue: (v: number) => string;
+}) => {
+  const allDone = summary.totalNodes > 0 && summary.doneNodes === summary.totalNodes;
+  return (
+    <div className="w-[248px] rounded-xl bg-card p-3 shadow-[0_0_0_0.5px_var(--ui-border),0_2px_6px_rgba(0,0,0,0.03)]">
+      <div className="flex items-center justify-between gap-2">
+        <span className="flex items-center gap-1.5 text-[12px] font-semibold text-foreground">
+          <LayoutGrid aria-hidden="true" className="size-3.5 text-signal" />
+          <span>{labels.coordinatorRole}</span>
+        </span>
+        <span className={agentStatusBadgeVariants({ status: allDone ? "done" : "running" })}>
+          {allDone ? labels.statusDone : labels.statusRunning}
+        </span>
+      </div>
+      <p className="m-0 mt-1 text-[10.5px] text-muted-foreground tabular-nums">
+        任务拆解与并行分发 · {formatValue(agentCount)} 路智能体 · {formatValue(summary.doneNodes)}/
+        {formatValue(summary.totalNodes)}
+      </p>
+      <div className="mt-2 space-y-1 text-[11px]">
+        <div className="flex items-center gap-1.5 text-muted-foreground">
+          <CheckCircle2 aria-hidden="true" className="size-3 text-success" />
+          <span>解析需求并生成执行图</span>
+        </div>
+        <div className="flex items-center gap-1.5 font-medium text-foreground">
+          <Loader2
+            aria-hidden="true"
+            className={cn("size-3 text-signal", !allDone && "animate-spin")}
+          />
+          <span>{allDone ? "已完成全部节点汇总" : "实时监控各子智能体进度"}</span>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const CanvasBlockerAttachment = ({
+  blocker,
+  labels,
+  onFocusBlocker,
+}: {
+  blocker: AgentBlockerPrompt;
+  labels: AiChatAgentsScreenLabels;
+  onFocusBlocker: (blockerId: string) => void;
+}) => (
+  <div className="flex w-full flex-col items-center">
+    <div className="h-4 border-l border-dashed border-warning" aria-hidden="true" />
+    <div className="w-full rounded-xl bg-card p-2.5 shadow-[0_0_0_1px_var(--ui-warning),0_2px_8px_rgba(245,158,11,0.08)]">
+      <div className="flex items-center gap-1.5 text-[11px] font-semibold text-foreground">
+        <AlertTriangle aria-hidden="true" className="size-3 shrink-0 text-warning" />
+        <span className="truncate">{blocker.nodeLabel}</span>
+      </div>
+      <p className="m-0 mt-1 line-clamp-2 text-[10.5px] leading-snug text-muted-foreground">
+        {blocker.question}
+      </p>
+      <button
+        type="button"
+        onClick={() => onFocusBlocker(blocker.id)}
+        className={agentsBlockerFocusButtonClass}
+      >
+        {labels.locateBlockerAction}
+      </button>
+    </div>
+  </div>
+);
+
+const AgentColumnHeader = ({
+  agent,
+  index,
+  doneCount,
+  labels,
+  formatValue,
+}: {
+  agent: AgentRunRow;
+  index: number;
+  doneCount: number;
+  labels: AiChatAgentsScreenLabels;
+  formatValue: (v: number) => string;
+}) => (
+  <>
+    <div className="flex items-start justify-between gap-1.5">
+      <div className="flex min-w-0 items-center gap-1.5">
+        <span
+          className={cn(
+            "inline-flex size-5 shrink-0 items-center justify-center rounded-md",
+            AGENT_ICON_TONES[index % AGENT_ICON_TONES.length],
+          )}
+        >
+          <Cpu aria-hidden="true" className="size-3" />
+        </span>
+        <span className="truncate text-[12px] font-semibold text-foreground">{agent.name}</span>
+      </div>
+      <span className={agentStatusBadgeVariants({ status: agent.status })}>
+        {getAgentStatusLabel(agent.status, labels)}
+      </span>
+    </div>
+    <p className="m-0 truncate text-[10.5px] text-muted-foreground tabular-nums">
+      {agent.role} · {formatValue(doneCount)}/{formatValue(agent.nodes.length)}
+    </p>
+  </>
+);
+
+const AgentStepList = ({
+  agent,
+  selectedNodeId,
+  labels,
+  onSelectNode,
+}: {
+  agent: AgentRunRow;
+  selectedNodeId: string;
+  labels: AiChatAgentsScreenLabels;
+  onSelectNode: (agent: AgentRunRow, node: AgentTaskNode) => void;
+}) => (
+  <div className="flex flex-col gap-0.5" data-slot="agent-dot-grid">
+    {agent.nodes.map((node) => (
+      <button
+        key={node.id}
+        type="button"
+        data-node-status={node.status}
+        aria-pressed={node.id === selectedNodeId}
+        aria-label={`${agent.name} · ${node.label} (${getAgentStatusLabel(node.status, labels)})`}
+        onClick={() => onSelectNode(agent, node)}
+        className={agentDotNodeVariants({
+          status: node.status,
+          selected: node.id === selectedNodeId,
+        })}
+      >
+        <NodeStepIcon status={node.status} />
+        <span className="truncate">{node.label}</span>
+      </button>
+    ))}
+  </div>
+);
+
+interface AgentTreeColumnProps {
+  agent: AgentRunRow;
+  index: number;
+  selectedNodeId: string;
+  pendingBlocker?: AgentBlockerPrompt;
+  labels: AiChatAgentsScreenLabels;
+  formatValue: (v: number) => string;
+  onSelectNode: (agent: AgentRunRow, node: AgentTaskNode) => void;
+  onFocusBlocker: (blockerId: string) => void;
+}
+
+const AgentTreeColumnCard = (p: AgentTreeColumnProps) => {
+  const doneCount = p.agent.nodes.filter((n) => n.status === "done").length;
+  const isBlocked = p.agent.status === "blocked";
+  return (
+    <div className="flex w-[192px] shrink-0 flex-col items-center">
+      <div
+        aria-hidden="true"
+        className={cn(
+          "h-5",
+          isBlocked ? "border-l border-dashed border-warning" : "border-l border-border",
+        )}
+      />
+      <div
+        data-slot="agent-matrix-row"
+        data-agent-status={p.agent.status}
+        className={cn(
+          "flex w-full flex-col gap-2 rounded-xl bg-card p-2.5",
+          isBlocked
+            ? "shadow-[0_0_0_1px_var(--ui-warning),0_4px_14px_rgba(245,158,11,0.12)]"
+            : "shadow-[0_0_0_0.5px_var(--ui-border),0_1px_3px_rgba(0,0,0,0.03)]",
+        )}
+      >
+        <AgentColumnHeader
+          agent={p.agent}
+          index={p.index}
+          doneCount={doneCount}
+          labels={p.labels}
+          formatValue={p.formatValue}
+        />
+        <AgentStepList
+          agent={p.agent}
+          selectedNodeId={p.selectedNodeId}
+          labels={p.labels}
+          onSelectNode={p.onSelectNode}
+        />
+      </div>
+      {p.pendingBlocker && (
+        <CanvasBlockerAttachment
+          blocker={p.pendingBlocker}
+          labels={p.labels}
+          onFocusBlocker={p.onFocusBlocker}
+        />
+      )}
+    </div>
+  );
+};
 const FILTER_OPTIONS: readonly AgentStatusFilter[] = ["all", "blocked", "running", "done"];
 
 const filterOptionLabel = (filter: AgentStatusFilter, labels: AiChatAgentsScreenLabels): string =>
@@ -410,34 +664,32 @@ interface AgentsBoardHeaderProps {
 const AgentsBoardHeader = (p: AgentsBoardHeaderProps) => (
   <header
     data-slot="agents-screen-header"
-    className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-4 py-3"
+    className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border/60 bg-card/90 px-4 backdrop-blur-xs"
   >
-    <div className="min-w-0">
-      <div className="flex items-center gap-2">
-        <h2 className="truncate text-sm font-semibold text-foreground">{p.title}</h2>
-        {p.runId && (
-          <span className="rounded-md bg-secondary px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
-            {p.runId}
-          </span>
-        )}
-      </div>
-      {p.subtitle && <p className="mt-0.5 truncate text-xs text-muted-foreground">{p.subtitle}</p>}
+    <div className="flex min-w-0 items-center gap-2">
+      <FileText aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
+      <h2 className="m-0 truncate text-[12.5px] font-medium text-foreground">{p.title}</h2>
+      {p.runId && (
+        <span className="hidden rounded bg-secondary/80 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground @[640px]:inline">
+          {p.runId}
+        </span>
+      )}
     </div>
-    <div className="flex flex-wrap items-center gap-2">
-      <span className="rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-medium text-foreground tabular-nums">
+    <div className="flex shrink-0 items-center gap-1.5">
+      <span className="rounded-full bg-secondary px-2 py-0.5 text-[10.5px] font-medium text-muted-foreground tabular-nums">
         {p.labels.progressPrefix} {p.formatValue(p.summary.doneNodes)}/
         {p.formatValue(p.summary.totalNodes)}
       </span>
       {p.summary.pendingBlockers > 0 && (
         <span
           data-slot="agents-blocked-counter"
-          className="inline-flex items-center gap-1 rounded-full bg-warning/14 px-2.5 py-0.5 text-[11px] font-medium text-warning tabular-nums"
+          className="inline-flex items-center gap-1 rounded-full bg-warning/16 px-2 py-0.5 text-[10.5px] font-medium text-warning tabular-nums"
         >
           <AlertTriangle aria-hidden="true" className="size-3" />
           {p.formatValue(p.summary.pendingBlockers)} {p.labels.blockedBadgeSuffix}
         </span>
       )}
-      <fieldset className="m-0 inline-flex items-center gap-0.5 rounded-lg border-0 bg-secondary p-0.5">
+      <fieldset className="m-0 hidden items-center gap-0.5 rounded-lg border-0 bg-secondary/80 p-0.5 @[560px]:inline-flex">
         <legend className="sr-only">{p.labels.filterGroupLabel}</legend>
         {FILTER_OPTIONS.map((item) => (
           <button
@@ -455,249 +707,168 @@ const AgentsBoardHeader = (p: AgentsBoardHeaderProps) => (
   </header>
 );
 
-const AgentsMatrixLegend = ({ labels }: { labels: AiChatAgentsScreenLabels }) => (
-  <div className="flex flex-wrap items-center gap-4 border-b border-border bg-background px-4 py-2 text-[11px] text-muted-foreground">
-    <span className="inline-flex items-center gap-1.5">
-      <span aria-hidden="true" className="size-2.5 rounded-[3px] bg-success" />
-      {labels.statusDone}
-    </span>
-    <span className="inline-flex items-center gap-1.5">
-      <span aria-hidden="true" className="size-2.5 rounded-[3px] bg-primary" />
-      {labels.statusRunning}
-    </span>
-    <span className="inline-flex items-center gap-1.5">
-      <span aria-hidden="true" className="size-2.5 rounded-[3px] bg-warning" />
-      {labels.statusBlocked}
-    </span>
-    <span className="inline-flex items-center gap-1.5">
-      <span
-        aria-hidden="true"
-        className="size-2.5 rounded-[3px] border border-border shadow-xs bg-muted"
-      />
-      {labels.statusPending}
-    </span>
-  </div>
-);
+const clampZoom = (next: number) => Math.min(1.15, Math.max(0.8, Number(next.toFixed(2))));
 
-interface AgentRowCardProps {
-  agent: AgentRunRow;
-  selectedNodeId: string;
+const SelectedNodePill = (p: {
+  selectedInfo: { agent: AgentRunRow; node: AgentTaskNode };
   labels: AiChatAgentsScreenLabels;
-  formatValue: (v: number) => string;
-  onSelectNode: (agent: AgentRunRow, node: AgentTaskNode) => void;
-}
-
-const AgentRowHeader = ({
-  agent,
-  doneCount,
-  blockedNode,
-  labels,
-  formatValue,
-  onSelectNode,
-}: {
-  agent: AgentRunRow;
-  doneCount: number;
-  blockedNode?: AgentTaskNode;
-  labels: AiChatAgentsScreenLabels;
-  formatValue: (v: number) => string;
-  onSelectNode: (agent: AgentRunRow, node: AgentTaskNode) => void;
 }) => (
-  <div className="flex flex-wrap items-center justify-between gap-2">
-    <div className="flex min-w-0 items-center gap-2">
-      <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-lg bg-secondary text-foreground">
-        <Cpu aria-hidden="true" className="size-3.5" />
-      </span>
-      <div className="min-w-0">
-        <div className="truncate text-xs font-semibold text-foreground">{agent.name}</div>
-        <div className="truncate text-[11px] text-muted-foreground">{agent.role}</div>
-      </div>
-    </div>
-    <div className="flex items-center gap-2">
-      <span className="text-[11px] text-muted-foreground tabular-nums">
-        {formatValue(doneCount)}/{formatValue(agent.nodes.length)}
-      </span>
-      <span className={agentStatusBadgeVariants({ status: agent.status })}>
-        {getAgentStatusLabel(agent.status, labels)}
-      </span>
-      {blockedNode && (
-        <button
-          type="button"
-          onClick={() => onSelectNode(agent, blockedNode)}
-          className="box-border cursor-pointer appearance-none rounded-md border border-warning bg-warning/14 px-2 py-0.5 text-[11px] font-medium text-warning transition-colors duration-(--ui-duration-fast) outline-none hover:opacity-90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
-        >
-          {labels.locateBlockerAction}
-        </button>
-      )}
-    </div>
-  </div>
-);
-
-const AgentDotGrid = ({
-  agent,
-  selectedNodeId,
-  labels,
-  onSelectNode,
-}: Omit<AgentRowCardProps, "formatValue">) => (
-  <div className="flex flex-wrap items-center gap-2" data-slot="agent-dot-grid">
-    {agent.nodes.map((node) => {
-      const selected = node.id === selectedNodeId;
-      return (
-        <button
-          key={node.id}
-          type="button"
-          data-node-status={node.status}
-          aria-pressed={selected}
-          aria-label={`${agent.name} · ${node.label} (${getAgentStatusLabel(node.status, labels)})`}
-          onClick={() => onSelectNode(agent, node)}
-          className={agentDotNodeVariants({ status: node.status, selected })}
-        />
-      );
-    })}
-  </div>
-);
-
-const AgentDotRowCard = ({
-  agent,
-  selectedNodeId,
-  labels,
-  formatValue,
-  onSelectNode,
-}: AgentRowCardProps) => {
-  const doneCount = agent.nodes.filter((n) => n.status === "done").length;
-  const blockedNode = agent.nodes.find((n) => n.status === "blocked");
-
-  return (
-    <div
-      data-slot="agent-matrix-row"
-      data-agent-status={agent.status}
-      className="flex flex-col gap-2.5 rounded-xl border border-border bg-card p-3"
-    >
-      <AgentRowHeader
-        agent={agent}
-        doneCount={doneCount}
-        blockedNode={blockedNode}
-        labels={labels}
-        formatValue={formatValue}
-        onSelectNode={onSelectNode}
-      />
-      <AgentDotGrid
-        agent={agent}
-        selectedNodeId={selectedNodeId}
-        labels={labels}
-        onSelectNode={onSelectNode}
-      />
-    </div>
-  );
-};
-
-interface DetailBarProps {
-  selectedInfo: { agent: AgentRunRow; node: AgentTaskNode } | null;
-  labels: AiChatAgentsScreenLabels;
-  onFocusBlocker: (blockerId: string) => void;
-}
-
-const AgentSelectedDetailBar = ({ selectedInfo, labels, onFocusBlocker }: DetailBarProps) => (
   <div
     data-slot="agent-node-detail"
-    className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-card px-4 py-2.5 text-xs"
+    className="pointer-events-auto flex max-w-[360px] items-center gap-2 rounded-xl bg-card/95 px-3 py-1.5 text-[11px] shadow-[0_0_0_0.5px_var(--ui-border),0_2px_8px_rgba(0,0,0,0.05)] backdrop-blur-xs"
   >
-    {selectedInfo ? (
-      <>
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <span className="font-semibold text-foreground">
-            {selectedInfo.agent.name} · {selectedInfo.node.label}
-          </span>
-          <span className={agentStatusBadgeVariants({ status: selectedInfo.node.status })}>
-            {getAgentStatusLabel(selectedInfo.node.status, labels)}
-          </span>
-          {selectedInfo.node.duration && (
-            <span className="font-mono text-[11px] text-muted-foreground">
-              {selectedInfo.node.duration}
-            </span>
-          )}
-          {selectedInfo.node.summary && (
-            <span className="truncate text-muted-foreground">{selectedInfo.node.summary}</span>
-          )}
-        </div>
-        {selectedInfo.node.status === "blocked" && selectedInfo.node.blockerId && (
-          <button
-            type="button"
-            onClick={() => onFocusBlocker(selectedInfo.node.blockerId!)}
-            className="box-border inline-flex shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-lg border-0 bg-primary px-2.5 py-1 text-[11px] font-medium text-primary-foreground outline-none hover:opacity-90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            {labels.locateBlockerAction}
-          </button>
-        )}
-        {selectedInfo.node.status === "done" && (
-          <span className="inline-flex items-center gap-1 text-[11px] text-success">
-            <CheckCircle2 aria-hidden="true" className="size-3.5" />
-            {labels.statusDone}
-          </span>
-        )}
-      </>
-    ) : (
-      <span className="text-muted-foreground">{labels.detailEmptyHint}</span>
-    )}
+    <span className="truncate font-medium text-foreground">
+      {p.selectedInfo.agent.name} · {p.selectedInfo.node.label}
+    </span>
+    <span className={agentStatusBadgeVariants({ status: p.selectedInfo.node.status })}>
+      {getAgentStatusLabel(p.selectedInfo.node.status, p.labels)}
+    </span>
+  </div>
+);
+
+const CanvasZoomToolbar = (p: {
+  zoom: number;
+  selectedInfo: { agent: AgentRunRow; node: AgentTaskNode } | null;
+  labels: AiChatAgentsScreenLabels;
+  onZoomChange: (next: number) => void;
+}) => (
+  <div className="pointer-events-none absolute inset-x-3 bottom-3 flex items-center justify-between gap-2">
+    <div
+      role="toolbar"
+      aria-label="画布缩放控制"
+      className="pointer-events-auto inline-flex items-center gap-0.5 rounded-xl bg-card p-1 shadow-[0_0_0_0.5px_var(--ui-border),0_2px_8px_rgba(0,0,0,0.06)]"
+    >
+      <button
+        type="button"
+        aria-label="缩小画布"
+        onClick={() => p.onZoomChange(clampZoom(p.zoom - 0.1))}
+        className={agentsCanvasControlButtonClass}
+      >
+        <Minus aria-hidden="true" className="size-3.5" />
+      </button>
+      <button
+        type="button"
+        aria-label="放大画布"
+        onClick={() => p.onZoomChange(clampZoom(p.zoom + 0.1))}
+        className={agentsCanvasControlButtonClass}
+      >
+        <Plus aria-hidden="true" className="size-3.5" />
+      </button>
+      <button
+        type="button"
+        aria-label="适应视图"
+        onClick={() => p.onZoomChange(0.95)}
+        className={agentsCanvasControlButtonClass}
+      >
+        <Maximize2 aria-hidden="true" className="size-3" />
+      </button>
+      <button
+        type="button"
+        aria-label="重置视图"
+        onClick={() => p.onZoomChange(1)}
+        className={agentsCanvasControlButtonClass}
+      >
+        <RotateCcw aria-hidden="true" className="size-3" />
+      </button>
+    </div>
+    {p.selectedInfo && <SelectedNodePill selectedInfo={p.selectedInfo} labels={p.labels} />}
   </div>
 );
 
 interface AgentsMatrixBoardProps {
   uid: string;
+  title: string;
+  subtitle?: string;
+  runId?: string;
+  summary: AgentsBoardSummary;
+  statusFilter: AgentStatusFilter;
   agents: readonly AgentRunRow[];
+  blockers: readonly AgentBlockerPrompt[];
   selectedNodeId: string;
   selectedInfo: { agent: AgentRunRow; node: AgentTaskNode } | null;
   labels: AiChatAgentsScreenLabels;
   formatValue: (v: number) => string;
+  onStatusFilterChange: (filter: AgentStatusFilter) => void;
   onSelectNode: (agent: AgentRunRow, node: AgentTaskNode) => void;
   onFocusBlocker: (blockerId: string) => void;
 }
 
-const AgentsMatrixBoard = (p: AgentsMatrixBoardProps) => (
-  <section
-    aria-label={`${p.labels.matrixPaneRegion} (${p.uid})`}
-    data-slot="agents-matrix-board"
-    className="flex min-h-0 flex-col bg-background"
-  >
-    <AgentsMatrixLegend labels={p.labels} />
-    <div
-      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-      tabIndex={0}
-      className={agentsScrollAreaClass}
-    >
-      <div className="flex flex-col gap-2.5">
-        {p.agents.map((agent) => (
-          <AgentDotRowCard
+const AgentTreeBranches = ({ p }: { p: AgentsMatrixBoardProps }) => {
+  if (p.agents.length === 0) return null;
+  return (
+    <>
+      <div className="h-5 border-l border-border" aria-hidden="true" />
+      <div className="relative flex items-start gap-3">
+        {p.agents.length > 1 && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 right-[96px] left-[96px] h-px bg-border"
+          />
+        )}
+        {p.agents.map((agent, index) => (
+          <AgentTreeColumnCard
             key={agent.id}
             agent={agent}
+            index={index}
             selectedNodeId={p.selectedNodeId}
+            pendingBlocker={p.blockers.find((b) => b.agentId === agent.id && !b.resolvedReply)}
             labels={p.labels}
             formatValue={p.formatValue}
             onSelectNode={p.onSelectNode}
+            onFocusBlocker={p.onFocusBlocker}
           />
         ))}
       </div>
-    </div>
-    <AgentSelectedDetailBar
-      selectedInfo={p.selectedInfo}
-      labels={p.labels}
-      onFocusBlocker={p.onFocusBlocker}
-    />
-  </section>
-);
-interface BlockerCardProps {
-  blocker: AgentBlockerPrompt;
-  active: boolean;
-  labels: AiChatAgentsScreenLabels;
-  onSelect: () => void;
-  onQuickResolve: (reply: string) => void;
-}
+    </>
+  );
+};
 
-const BlockerCardHeader = ({
-  blocker,
-  resolved,
-  labels,
-  onSelect,
-}: {
+const AgentsMatrixBoard = (p: AgentsMatrixBoardProps) => {
+  const [zoom, setZoom] = useState(0.95);
+  return (
+    <section
+      aria-label={`${p.labels.matrixPaneRegion} (${p.uid})`}
+      data-slot="agents-matrix-board"
+      className={cn("relative flex min-h-0 flex-col bg-background/55", agentsCanvasDotBgClass)}
+    >
+      <AgentsBoardHeader
+        title={p.title}
+        subtitle={p.subtitle}
+        runId={p.runId}
+        summary={p.summary}
+        statusFilter={p.statusFilter}
+        labels={p.labels}
+        formatValue={p.formatValue}
+        onStatusFilterChange={p.onStatusFilterChange}
+      />
+      <div
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+        tabIndex={0}
+        className="min-h-0 flex-1 overflow-auto px-5 py-6 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      >
+        <div
+          className="mx-auto flex w-fit origin-top flex-col items-center transition-transform duration-(--ui-duration-fast)"
+          style={{ transform: `scale(${zoom})` }}
+        >
+          <OrchestratorRootCard
+            agentCount={p.agents.length}
+            summary={p.summary}
+            labels={p.labels}
+            formatValue={p.formatValue}
+          />
+          <AgentTreeBranches p={p} />
+        </div>
+      </div>
+      <CanvasZoomToolbar
+        zoom={zoom}
+        selectedInfo={p.selectedInfo}
+        labels={p.labels}
+        onZoomChange={setZoom}
+      />
+    </section>
+  );
+};
+const BlockerCardHeader = (p: {
   blocker: AgentBlockerPrompt;
   resolved: boolean;
   labels: AiChatAgentsScreenLabels;
@@ -706,54 +877,49 @@ const BlockerCardHeader = ({
   <div className="flex items-center justify-between gap-2">
     <button
       type="button"
-      onClick={onSelect}
-      className="box-border inline-flex min-w-0 cursor-pointer appearance-none items-center gap-1.5 border-0 bg-transparent p-0 text-left text-xs font-semibold text-foreground outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
+      onClick={p.onSelect}
+      className="box-border inline-flex min-w-0 cursor-pointer appearance-none items-center gap-1 border-0 bg-transparent p-0 text-left text-[11.5px] font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
-      {resolved ? (
+      {p.resolved ? (
         <CheckCircle2 aria-hidden="true" className="size-3.5 shrink-0 text-success" />
       ) : (
         <AlertTriangle aria-hidden="true" className="size-3.5 shrink-0 text-warning" />
       )}
-      <span className="truncate">
-        {blocker.agentName} · {blocker.nodeLabel}
-      </span>
+      <span className="truncate">{p.blocker.agentName}</span>
+      <ChevronRight aria-hidden="true" className="size-3 shrink-0" />
     </button>
     <span
       className={cn(
-        "shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium",
-        resolved ? "bg-success/12 text-success" : "bg-card text-warning",
+        "shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-medium",
+        p.resolved ? "bg-success/12 text-success" : "bg-warning/16 text-warning",
       )}
     >
-      {resolved ? labels.blockerResolvedTag : labels.blockerPendingTag}
+      {p.resolved ? p.labels.blockerResolvedTag : p.labels.blockerPendingTag}
     </span>
   </div>
 );
 
-const BlockerResolutionFooter = ({
-  resolvedReply,
-  options,
-  onQuickResolve,
-}: {
+const BlockerResolutionFooter = (p: {
   resolvedReply?: string;
   options?: readonly string[];
   onQuickResolve: (reply: string) => void;
 }) => {
-  if (resolvedReply) {
+  if (p.resolvedReply) {
     return (
-      <div className="rounded-lg bg-secondary px-2.5 py-1.5 text-[11px] text-foreground">
-        {resolvedReply}
+      <div className="rounded-lg bg-secondary/75 px-2.5 py-1.5 text-[11px] text-foreground">
+        {p.resolvedReply}
       </div>
     );
   }
-  if (!options || options.length === 0) return null;
+  if (!p.options || p.options.length === 0) return null;
   return (
-    <div className="flex flex-wrap gap-1.5">
-      {options.map((opt) => (
+    <div className="flex flex-wrap gap-1.5 pt-0.5">
+      {p.options.map((opt, index) => (
         <button
           key={opt}
           type="button"
-          onClick={() => onQuickResolve(opt)}
-          className={agentsQuickOptionClass}
+          onClick={() => p.onQuickResolve(opt)}
+          className={index === 0 ? agentsQuickPrimaryOptionClass : agentsQuickOptionClass}
         >
           {opt}
         </button>
@@ -762,148 +928,151 @@ const BlockerResolutionFooter = ({
   );
 };
 
-const AgentBlockerCard = ({
-  blocker,
-  active,
-  labels,
-  onSelect,
-  onQuickResolve,
-}: BlockerCardProps) => {
-  const resolved = Boolean(blocker.resolvedReply);
+const AgentBlockerCard = (p: {
+  blocker: AgentBlockerPrompt;
+  active: boolean;
+  labels: AiChatAgentsScreenLabels;
+  onSelect: () => void;
+  onQuickResolve: (reply: string) => void;
+}) => {
+  const resolved = Boolean(p.blocker.resolvedReply);
   return (
     <div
       data-slot="agent-blocker-card"
-      data-blocker-id={blocker.id}
-      data-active-blocker={active ? "true" : "false"}
+      data-blocker-id={p.blocker.id}
+      data-active-blocker={p.active ? "true" : "false"}
       data-resolved={resolved ? "true" : "false"}
       className={cn(
-        "flex flex-col gap-2 rounded-xl border p-3 transition-colors duration-(--ui-duration-fast)",
-        resolved ? "border-border bg-background" : "border-warning bg-warning/14",
-        active && "ring-2 ring-ring",
+        "flex flex-col gap-1.5 rounded-xl p-3 transition-shadow duration-(--ui-duration-fast)",
+        resolved
+          ? "bg-secondary/35 shadow-[0_0_0_0.5px_var(--ui-border)]"
+          : p.active
+            ? "bg-card shadow-[0_0_0_1px_var(--ui-warning),0_2px_8px_rgba(245,158,11,0.08)]"
+            : "bg-card shadow-[0_0_0_0.5px_var(--ui-border)]",
       )}
     >
       <BlockerCardHeader
-        blocker={blocker}
+        blocker={p.blocker}
         resolved={resolved}
-        labels={labels}
-        onSelect={onSelect}
+        labels={p.labels}
+        onSelect={p.onSelect}
       />
-      <p className="text-xs leading-relaxed text-foreground">{blocker.question}</p>
+      <p className="m-0 text-[12px] leading-snug font-semibold text-foreground">
+        {p.blocker.nodeLabel}
+      </p>
+      <p className="m-0 text-[11.5px] leading-relaxed text-muted-foreground">
+        {p.blocker.question}
+      </p>
       <BlockerResolutionFooter
-        resolvedReply={blocker.resolvedReply}
-        options={blocker.options}
-        onQuickResolve={onQuickResolve}
+        resolvedReply={p.blocker.resolvedReply}
+        options={p.blocker.options}
+        onQuickResolve={p.onQuickResolve}
       />
     </div>
   );
 };
 
-const AgentsMessageBubbles = ({
-  messages,
-  labels,
-}: {
-  messages: readonly AgentChatEntry[];
-  labels: AiChatAgentsScreenLabels;
-}) => (
+const AgentsMessageBubbles = ({ messages }: { messages: readonly AgentChatEntry[] }) => (
   <>
     {messages.map((msg) =>
       msg.role === "user" ? (
         <div key={msg.id} className="flex justify-end">
-          <div className="max-w-[88%] rounded-2xl bg-secondary px-3 py-2 text-xs leading-relaxed text-foreground">
-            <div className="mb-0.5 flex items-center justify-end gap-1.5 text-[10px] text-muted-foreground">
-              <span>{labels.userRole}</span>
-              {msg.timestamp && <span>{msg.timestamp}</span>}
-            </div>
-            <p>{msg.content}</p>
+          <div className="max-w-[88%] rounded-2xl bg-secondary px-3 py-2 text-[12.5px] leading-relaxed text-foreground">
+            <p className="m-0">{msg.content}</p>
           </div>
         </div>
       ) : (
-        <div
-          key={msg.id}
-          className="rounded-xl border border-border bg-background px-3 py-2 text-xs leading-relaxed text-foreground"
-        >
-          <div className="mb-0.5 flex items-center gap-1.5 text-[10px] text-muted-foreground">
-            <span className="font-semibold text-foreground">{labels.coordinatorRole}</span>
-            {msg.timestamp && <span>{msg.timestamp}</span>}
-          </div>
-          <p>{msg.content}</p>
-        </div>
+        <p key={msg.id} className="m-0 text-[12.5px] leading-[1.6] text-foreground">
+          {msg.content}
+        </p>
       ),
     )}
   </>
 );
 
-interface AgentsChatComposerProps {
-  activeBlocker: AgentBlockerPrompt | null;
-  labels: AiChatAgentsScreenLabels;
-  onCancelTarget: () => void;
-  onResolveBlocker: (blocker: AgentBlockerPrompt, reply: string) => void;
-  onSendMessage: (content: string) => void;
-}
-
-const ActiveBlockerBanner = ({
-  target,
-  labels,
-  onCancel,
-}: {
+const ActiveBlockerBanner = (p: {
   target: AgentBlockerPrompt;
   labels: AiChatAgentsScreenLabels;
   onCancel: () => void;
 }) => (
   <div className="mb-2 flex items-center justify-between gap-2 rounded-lg bg-warning/14 px-2.5 py-1 text-[11px] text-warning">
     <span className="truncate font-medium">
-      {labels.replyingTargetPrefix}: {target.agentName} · {target.nodeLabel}
+      {p.labels.replyingTargetPrefix}: {p.target.agentName} · {p.target.nodeLabel}
     </span>
     <button
       type="button"
-      aria-label={labels.cancelTargetAction}
-      onClick={onCancel}
-      className="box-border inline-flex size-5 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent p-0 text-warning outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
+      aria-label={p.labels.cancelTargetAction}
+      onClick={p.onCancel}
+      className="box-border inline-flex size-5 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent p-0 text-warning outline-none hover:bg-secondary focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
     >
       <X aria-hidden="true" className="size-3.5" />
     </button>
   </div>
 );
 
-const AgentsChatComposer = ({
-  activeBlocker,
-  labels,
-  onCancelTarget,
-  onResolveBlocker,
-  onSendMessage,
-}: AgentsChatComposerProps) => {
+const ComposerActionBar = (p: { disabled: boolean; submitLabel: string }) => (
+  <div className="mt-1.5 flex items-center justify-between gap-1.5">
+    <div className="flex items-center gap-1 text-muted-foreground" aria-hidden="true">
+      <Plus className="mx-1 size-3.5" />
+      <ShieldCheck className="mx-1 size-3.5" />
+    </div>
+    <div className="flex items-center gap-1.5">
+      <span className="inline-flex items-center gap-0.5 text-[11px] text-muted-foreground">
+        <span>Auto</span>
+        <ChevronDown className="size-3" aria-hidden="true" />
+      </span>
+      <Mic className="mx-0.5 size-3.5 text-muted-foreground" aria-hidden="true" />
+      <button
+        type="submit"
+        disabled={p.disabled}
+        aria-label={p.submitLabel}
+        className={agentsPrimaryButtonClass}
+      >
+        <ArrowUp aria-hidden="true" className="size-3.5" />
+      </button>
+    </div>
+  </div>
+);
+
+const AgentsChatComposer = (p: {
+  activeBlocker: AgentBlockerPrompt | null;
+  labels: AiChatAgentsScreenLabels;
+  onCancelTarget: () => void;
+  onResolveBlocker: (blocker: AgentBlockerPrompt, reply: string) => void;
+  onSendMessage: (content: string) => void;
+}) => {
   const [draft, setDraft] = useState("");
-  const pendingTarget = activeBlocker && !activeBlocker.resolvedReply ? activeBlocker : null;
+  const pendingTarget = p.activeBlocker && !p.activeBlocker.resolvedReply ? p.activeBlocker : null;
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const cleaned = draft.trim();
     if (!cleaned) return;
-    if (pendingTarget) onResolveBlocker(pendingTarget, cleaned);
-    else onSendMessage(cleaned);
+    if (pendingTarget) p.onResolveBlocker(pendingTarget, cleaned);
+    else p.onSendMessage(cleaned);
     setDraft("");
   };
 
   return (
-    <div data-slot="agents-chat-composer" className="border-t border-border bg-card p-3">
+    <div data-slot="agents-chat-composer" className="shrink-0 bg-card px-3 pt-1 pb-3">
       {pendingTarget && (
-        <ActiveBlockerBanner target={pendingTarget} labels={labels} onCancel={onCancelTarget} />
+        <ActiveBlockerBanner target={pendingTarget} labels={p.labels} onCancel={p.onCancelTarget} />
       )}
-      <form onSubmit={handleSubmit} className="flex items-center gap-2">
+      <form onSubmit={handleSubmit} className={agentsComposerCardClass}>
         <input
           type="text"
-          aria-label={labels.composerLabel}
+          aria-label={p.labels.composerLabel}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           placeholder={
-            pendingTarget ? labels.blockerComposerPlaceholder : labels.composerPlaceholder
+            pendingTarget ? p.labels.blockerComposerPlaceholder : p.labels.composerPlaceholder
           }
           className={agentsInputClass}
         />
-        <button type="submit" disabled={!draft.trim()} className={agentsPrimaryButtonClass}>
-          <SendHorizontal aria-hidden="true" className="size-3.5" />
-          <span>{pendingTarget ? labels.resolveAction : labels.sendAction}</span>
-        </button>
+        <ComposerActionBar
+          disabled={!draft.trim()}
+          submitLabel={pendingTarget ? p.labels.resolveAction : p.labels.sendAction}
+        />
       </form>
     </div>
   );
@@ -925,11 +1094,17 @@ const AgentsNarrowChatPane = (p: AgentsNarrowChatPaneProps) => (
   <aside
     aria-label={`${p.labels.chatPaneRegion} (${p.uid})`}
     data-slot="agents-chat-pane"
-    className="flex min-h-0 flex-col border-b border-border bg-card @[860px]:border-r @[860px]:border-b-0"
+    className="flex min-h-0 flex-col border-b border-border/70 bg-card @[820px]:border-r @[820px]:border-b-0"
   >
-    <div className="flex items-center gap-2 border-b border-border px-3.5 py-2.5 text-xs font-semibold text-foreground">
-      <MessageSquare aria-hidden="true" className="size-3.5 text-info" />
-      <span>{p.labels.chatPaneHeading}</span>
+    <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border/60 px-3.5">
+      <div className="flex items-center gap-1.5 text-[12.5px] font-medium text-foreground">
+        <LayoutGrid aria-hidden="true" className="size-3.5 text-signal" />
+        <span>{p.labels.chatPaneHeading}</span>
+      </div>
+      <div className="flex items-center gap-2 text-muted-foreground" aria-hidden="true">
+        <Clock className="size-3.5" />
+        <SquarePen className="size-3.5" />
+      </div>
     </div>
     <div
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
@@ -937,7 +1112,7 @@ const AgentsNarrowChatPane = (p: AgentsNarrowChatPaneProps) => (
       className={agentsScrollAreaClass}
     >
       <div className="flex flex-col gap-3">
-        <AgentsMessageBubbles messages={p.messages} labels={p.labels} />
+        <AgentsMessageBubbles messages={p.messages} />
         {p.blockers.map((blocker) => (
           <AgentBlockerCard
             key={blocker.id}
@@ -1100,7 +1275,7 @@ const AgentsSplitWorkspace = ({
   formatValue: (v: number) => string;
   actions: ReturnType<typeof useAgentsActions>;
 }) => (
-  <div className="grid min-h-0 flex-1 grid-cols-1 @[860px]:grid-cols-[minmax(280px,0.38fr)_minmax(0,0.62fr)]">
+  <div className="grid min-h-0 flex-1 grid-cols-1 @[820px]:grid-cols-[316px_minmax(0,1fr)]">
     <AgentsNarrowChatPane
       uid={uid}
       messages={s.allMessages}
@@ -1114,11 +1289,18 @@ const AgentsSplitWorkspace = ({
     />
     <AgentsMatrixBoard
       uid={uid}
+      title={s.model.title}
+      subtitle={s.model.subtitle}
+      runId={s.model.runId}
+      summary={s.summary}
+      statusFilter={s.statusFilter}
       agents={s.visibleAgents}
+      blockers={s.derived.blockers}
       selectedNodeId={s.selectedNodeId}
       selectedInfo={s.selectedInfo}
       labels={s.labels}
       formatValue={formatValue}
+      onStatusFilterChange={s.setStatusFilter}
       onSelectNode={actions.handleSelectNode}
       onFocusBlocker={actions.handleFocusBlocker}
     />
@@ -1139,16 +1321,6 @@ const AgentsScreenSurface = ({ props, s, uid, inShell, formatValue }: AgentsSurf
         labels={s.labels}
         className="flex min-h-0 flex-1 flex-col"
       >
-        <AgentsBoardHeader
-          title={s.model.title}
-          subtitle={s.model.subtitle}
-          runId={s.model.runId}
-          summary={s.summary}
-          statusFilter={s.statusFilter}
-          labels={s.labels}
-          formatValue={formatValue}
-          onStatusFilterChange={s.setStatusFilter}
-        />
         <AgentsSplitWorkspace s={s} uid={uid} formatValue={formatValue} actions={actions} />
       </DataState>
     </div>
@@ -1182,7 +1354,13 @@ export const AiChatAgentsScreen = <TSource = AiChatAgentsScreenData,>(
       className={cn("w-full min-w-0", props.className)}
     >
       {props.shell ? (
-        <AppShell frame={props.shell} data={props.shellData} showWorkspace={false} header={false}>
+        <AppShell
+          frame={props.shell}
+          data={props.shellData}
+          defaultSidebarCollapsed
+          showWorkspace={false}
+          header={false}
+        >
           {body}
         </AppShell>
       ) : (

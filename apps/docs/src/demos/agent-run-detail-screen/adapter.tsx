@@ -1,6 +1,6 @@
 "use client";
 
-import { AgentRunDetailScreen, type AgentRunDetailData } from "@matt-ui/ui";
+import { AgentRunDetailScreen, type AgentRunDetailData } from "@matt-ui/screens";
 import { RAW_TRACE_RECORD_PAYLOAD, type RawTraceRecordPayload } from "./data";
 
 const adaptTraceRecord = (raw: RawTraceRecordPayload): AgentRunDetailData => ({

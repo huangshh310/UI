@@ -1,6 +1,6 @@
 "use client";
 
-import { AgentPermissionsScreen, type AgentPermissionsScreenData } from "@matt-ui/ui";
+import { AgentPermissionsScreen, type AgentPermissionsScreenData } from "@matt-ui/screens";
 import { RAW_POLICY_CONFIG_PAYLOAD, type RawPolicyConfigPayload } from "./data";
 
 const adaptPolicyConfig = (raw: RawPolicyConfigPayload): AgentPermissionsScreenData => ({

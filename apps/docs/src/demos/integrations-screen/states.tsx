@@ -1,7 +1,8 @@
 "use client";
 
 import { SegmentedControl } from "@matt-ui/motion";
-import { IntegrationsScreen, type DataStatus } from "@matt-ui/ui";
+import { IntegrationsScreen } from "@matt-ui/screens";
+import { type DataStatus } from "@matt-ui/ui";
 import { useState } from "react";
 import { INTEGRATIONS_SAMPLE_DATA } from "./data";
 

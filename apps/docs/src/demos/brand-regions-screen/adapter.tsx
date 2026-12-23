@@ -1,6 +1,6 @@
 "use client";
 
-import { BrandRegionsScreen, type BrandRegionsScreenData } from "@matt-ui/ui";
+import { BrandRegionsScreen, type BrandRegionsScreenData } from "@matt-ui/screens";
 import { RAW_REGIONAL_VISIBILITY_PAYLOAD, type RawRegionalVisibilityPayload } from "./data";
 
 const adaptRegionalVisibility = (raw: RawRegionalVisibilityPayload): BrandRegionsScreenData => ({

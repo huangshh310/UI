@@ -1,6 +1,6 @@
 "use client";
 
-import { AgentTasksScreen, type AgentTasksScreenData } from "@matt-ui/ui";
+import { AgentTasksScreen, type AgentTasksScreenData } from "@matt-ui/screens";
 import { RAW_CALM_TASK_FEED, type RawCalmTaskFeed } from "./data";
 
 const adaptCalmTaskFeed = (raw: RawCalmTaskFeed): AgentTasksScreenData => ({

@@ -1,4 +1,4 @@
-import type { AccountsDatabaseScreenData } from "@matt-ui/ui";
+import type { AccountsDatabaseScreenData } from "@matt-ui/screens";
 import { APP_SHELL_SAMPLE_DATA } from "../app-shell-inset/data";
 
 export const ACCOUNTS_DATABASE_SHELL_DATA = APP_SHELL_SAMPLE_DATA;

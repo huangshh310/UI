@@ -1,6 +1,6 @@
 "use client";
 
-import { AssistantOverviewScreen, type AssistantOverviewScreenData } from "@matt-ui/ui";
+import { AssistantOverviewScreen, type AssistantOverviewScreenData } from "@matt-ui/screens";
 import { RAW_WORKSPACE_TELEMETRY, type RawWorkspaceTelemetry } from "./data";
 
 const adaptTelemetry = (raw: RawWorkspaceTelemetry): AssistantOverviewScreenData => ({

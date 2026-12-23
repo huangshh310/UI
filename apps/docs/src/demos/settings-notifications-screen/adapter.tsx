@@ -1,6 +1,9 @@
 "use client";
 
-import { SettingsNotificationsScreen, type SettingsNotificationsScreenData } from "@matt-ui/ui";
+import {
+  SettingsNotificationsScreen,
+  type SettingsNotificationsScreenData,
+} from "@matt-ui/screens";
 import { RAW_NOTIFICATION_POLICY, type RawNotificationPolicy } from "./data";
 
 const adaptNotificationPolicy = (raw: RawNotificationPolicy): SettingsNotificationsScreenData => ({

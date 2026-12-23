@@ -18,17 +18,18 @@ import {
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
 import {
-  Activity,
   ArrowUp,
   Calendar,
-  ChevronRight,
+  Clock,
   Database,
   FileCode2,
   FileSpreadsheet,
   FileText,
+  Files,
+  Folder,
   Gauge,
   MessageSquare,
-  Pin,
+  Plug,
   Presentation,
   Sparkles,
   TrendingUp,
@@ -41,7 +42,7 @@ export const assistantOverviewRootVariants = cva(
     variants: {
       inShell: {
         true: "min-h-full bg-card",
-        false: "min-h-[640px] overflow-hidden rounded-2xl border border-border",
+        false: "min-h-[640px] overflow-hidden rounded-2xl border border-solid border-border/80",
       },
     },
     defaultVariants: { inShell: false },
@@ -49,22 +50,25 @@ export const assistantOverviewRootVariants = cva(
 );
 
 export const assistantOverviewScrollClass =
-  "flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:p-6";
+  "flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-5 py-8 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:px-8 @[640px]:py-10";
 
 export const assistantOverviewCardClass =
-  "box-border flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-card p-4";
+  "box-border flex h-full min-w-0 flex-col gap-2 rounded-xl border border-solid border-border/80 bg-card px-3.5 py-2.5";
+
+export const assistantOverviewComposerTrayClass =
+  "box-border flex w-full max-w-[672px] flex-col rounded-[16px] bg-secondary/75 shadow-[0_0_0_0.5px_var(--ui-border)]";
 
 export const assistantOverviewQuickBarClass =
-  "box-border flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 transition-colors duration-(--ui-duration-fast) focus-within:border-ring/50 focus-within:ring-2 focus-within:ring-ring/20";
+  "box-border flex flex-col rounded-[16px] bg-card shadow-[0_0_0_0.5px_var(--ui-border),0_1px_1px_-1px_rgba(0,0,0,0.08),0_1px_2px_0_rgba(0,0,0,0.04)] transition-shadow duration-(--ui-duration-fast) focus-within:shadow-[0_0_0_0.5px_var(--ui-input),0_2px_6px_rgba(0,0,0,0.06)]";
 
 export const assistantOverviewModeButtonVariants = cva(
-  "box-border cursor-pointer appearance-none rounded-lg border px-2 py-1 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border inline-flex h-7 cursor-pointer appearance-none items-center rounded-lg border-0 px-2 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
   {
     variants: {
       active: {
-        true: "border-border bg-secondary shadow-xs text-foreground",
+        true: "bg-foreground/[0.055] text-foreground dark:bg-white/10",
         false:
-          "border-transparent bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
+          "bg-transparent text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground dark:hover:bg-white/[0.07]",
       },
     },
     defaultVariants: { active: false },
@@ -72,17 +76,17 @@ export const assistantOverviewModeButtonVariants = cva(
 );
 
 export const assistantOverviewBarToneVariants = cva(
-  "w-full rounded-t-md transition-colors duration-(--ui-duration-fast)",
+  "block aspect-square w-full rounded-[2px] transition-colors duration-(--ui-duration-fast)",
   {
     variants: {
       intensity: {
-        0: "bg-muted",
-        1: "bg-primary/35",
-        2: "bg-primary/70",
-        3: "bg-primary",
+        0: "bg-foreground/[0.05] dark:bg-white/[0.07]",
+        1: "bg-palette-blue/25",
+        2: "bg-palette-blue/55",
+        3: "bg-palette-blue",
       },
       selected: {
-        true: "ring-2 ring-ring ring-offset-1 ring-offset-card",
+        true: "ring-1 ring-foreground/60 ring-offset-1 ring-offset-card",
         false: "",
       },
     },
@@ -91,11 +95,11 @@ export const assistantOverviewBarToneVariants = cva(
 );
 
 export const assistantOverviewQuotaToneVariants = cva(
-  "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-medium",
+  "inline-flex shrink-0 items-center rounded-full px-1.5 py-0.5 text-[10px] font-medium",
   {
     variants: {
       level: {
-        normal: "bg-success/12 text-success",
+        normal: "bg-info/10 text-info",
         warning: "bg-warning/14 text-warning",
         critical: "bg-destructive/12 text-destructive",
       },
@@ -109,7 +113,7 @@ export const assistantOverviewQuotaFillVariants = cva(
   {
     variants: {
       level: {
-        normal: "bg-primary",
+        normal: "bg-palette-blue",
         warning: "bg-warning",
         critical: "bg-destructive",
       },
@@ -119,13 +123,13 @@ export const assistantOverviewQuotaFillVariants = cva(
 );
 
 export const assistantOverviewDeltaBadgeVariants = cva(
-  "inline-flex shrink-0 items-center gap-0.5 rounded-full px-2 py-0.5 font-mono text-[11px] font-medium",
+  "font-mono text-[11px] font-medium tabular-nums",
   {
     variants: {
       tone: {
-        positive: "bg-success/12 text-success",
-        negative: "bg-destructive/12 text-destructive",
-        neutral: "bg-muted text-muted-foreground",
+        positive: "text-success",
+        negative: "text-destructive",
+        neutral: "text-muted-foreground",
       },
     },
     defaultVariants: { tone: "neutral" },
@@ -133,7 +137,7 @@ export const assistantOverviewDeltaBadgeVariants = cva(
 );
 
 export const assistantOverviewRowButtonClass =
-  "box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-3 rounded-xl border border-transparent bg-transparent px-2.5 py-2 text-left transition-colors duration-(--ui-duration-fast) outline-none hover:border-border hover:bg-accent/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
+  "box-border flex h-8 w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border-0 bg-transparent px-1.5 text-left transition-colors duration-(--ui-duration-fast) outline-none hover:bg-foreground/[0.035] dark:hover:bg-white/[0.06] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
 export type AssistantOverviewFileKind = "doc" | "code" | "sheet" | "slide" | "data";
 
 export interface AssistantOverviewQuickMode {
@@ -412,28 +416,24 @@ interface AssistantOverviewHeaderProps {
   onSubmit: () => void;
 }
 
-const OverviewTitleRow = ({
-  title,
-  subtitle,
-  periodLabel,
-}: {
-  title?: string;
-  subtitle?: string;
-  periodLabel?: string;
-}) => {
-  if (!title && !subtitle && !periodLabel) return null;
+const OverviewBrandHeading = ({ title, subtitle }: { title?: string; subtitle?: string }) => {
+  if (!title && !subtitle) return null;
   return (
-    <div className="flex flex-wrap items-start justify-between gap-2">
-      <div className="min-w-0">
-        {title && <h2 className="m-0 text-lg font-semibold text-foreground">{title}</h2>}
-        {subtitle && <p className="m-0 mt-0.5 text-xs text-muted-foreground">{subtitle}</p>}
-      </div>
-      {periodLabel && (
-        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium text-muted-foreground">
-          <Calendar className="size-3.5" aria-hidden="true" />
-          <span>{periodLabel}</span>
-        </span>
+    <div className="flex flex-col items-center gap-1 text-center">
+      {title && (
+        <div className="inline-flex items-center gap-2">
+          <span
+            aria-hidden="true"
+            className="inline-flex size-5 shrink-0 items-center justify-center rounded-md bg-foreground text-background"
+          >
+            <Sparkles className="size-3" />
+          </span>
+          <h2 className="m-0 text-[22px] leading-7 font-semibold tracking-[-0.02em] text-foreground">
+            {title}
+          </h2>
+        </div>
       )}
+      {subtitle && <p className="m-0 text-xs text-muted-foreground">{subtitle}</p>}
     </div>
   );
 };
@@ -468,6 +468,19 @@ const OverviewQuickModeGroup = ({
   );
 };
 
+const OverviewComposerTrayFooter = ({ periodLabel }: { periodLabel?: string }) => (
+  <div className="flex min-h-[36px] items-center justify-between gap-2 px-3.5 py-1.5 text-[11.5px] text-muted-foreground">
+    <span className="inline-flex items-center gap-1.5">
+      <Folder className="size-3.5 text-signal" aria-hidden="true" />
+      <span>在文件夹中协作</span>
+    </span>
+    <span className="inline-flex items-center gap-1.5">
+      <Plug className="size-3 text-muted-foreground" aria-hidden="true" />
+      <span>{periodLabel ?? "已连接工作区应用"}</span>
+    </span>
+  </div>
+);
+
 const AssistantOverviewHeader = (p: AssistantOverviewHeaderProps) => {
   const canSend = p.prompt.trim().length > 0;
   const handleFormSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -476,42 +489,51 @@ const AssistantOverviewHeader = (p: AssistantOverviewHeaderProps) => {
   };
 
   return (
-    <header className="flex flex-col gap-3">
-      <OverviewTitleRow title={p.title} subtitle={p.subtitle} periodLabel={p.periodLabel} />
-      <form
-        onSubmit={handleFormSubmit}
-        data-slot="assistant-overview-quick-prompt"
-        className={assistantOverviewQuickBarClass}
-      >
-        <Sparkles className="size-4 shrink-0 text-info" aria-hidden="true" />
-        <input
-          type="text"
-          value={p.prompt}
-          onChange={(event) => p.onPromptChange(event.target.value)}
-          placeholder={p.placeholder}
-          aria-label={p.labels.quickPromptLabel}
-          className="box-border min-w-44 flex-1 border-0 bg-transparent py-1 text-sm text-foreground outline-none placeholder:text-muted-foreground"
-        />
-        <OverviewQuickModeGroup
-          modes={p.modes}
-          activeModeId={p.activeModeId}
-          label={p.labels.quickModesLabel}
-          onSelectMode={p.onSelectMode}
-        />
-        <button
-          type="submit"
-          disabled={!canSend}
-          data-slot="assistant-overview-quick-send"
-          className="box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-lg border-0 bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
+    <header className="flex w-full flex-col items-center gap-6">
+      <OverviewBrandHeading title={p.title} subtitle={p.subtitle} />
+      <div className={assistantOverviewComposerTrayClass}>
+        <form
+          onSubmit={handleFormSubmit}
+          data-slot="assistant-overview-quick-prompt"
+          className={assistantOverviewQuickBarClass}
         >
-          <span>{p.labels.quickSendAction}</span>
-          <ArrowUp className="size-3.5" aria-hidden="true" />
-        </button>
-      </form>
+          <input
+            type="text"
+            value={p.prompt}
+            onChange={(event) => p.onPromptChange(event.target.value)}
+            placeholder={p.placeholder}
+            aria-label={p.labels.quickPromptLabel}
+            className="box-border h-11 w-full border-0 bg-transparent px-4 pt-2 pb-1 text-sm text-foreground outline-none placeholder:text-muted-foreground"
+          />
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 pt-1 pb-2.5">
+            <OverviewQuickModeGroup
+              modes={p.modes}
+              activeModeId={p.activeModeId}
+              label={p.labels.quickModesLabel}
+              onSelectMode={p.onSelectMode}
+            />
+            <button
+              type="submit"
+              disabled={!canSend}
+              aria-label={p.labels.quickSendAction}
+              data-slot="assistant-overview-quick-send"
+              className="box-border ml-auto inline-flex size-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-full border-0 bg-primary p-0 text-primary-foreground shadow-2xs transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground disabled:shadow-none"
+            >
+              <ArrowUp className="size-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        </form>
+        <OverviewComposerTrayFooter periodLabel={p.periodLabel} />
+      </div>
     </header>
   );
 };
-const OverviewDayBarButton = ({
+const HEATMAP_FILL_LEVELS: readonly (0 | 1 | 2 | 3)[] = [
+  0, 1, 0, 2, 1, 0, 0, 1, 2, 1, 0, 3, 2, 1, 0, 1, 2, 3, 1, 0, 2, 1, 0, 1, 2, 2, 1, 0, 1, 3, 2, 1, 0,
+  2, 3, 2, 1, 0, 1, 2, 3, 2, 1, 2, 0, 1, 2, 1, 0, 2, 3, 2, 1, 1, 2, 3,
+];
+
+const OverviewDayCell = ({
   day,
   maxCount,
   selected,
@@ -526,10 +548,8 @@ const OverviewDayBarButton = ({
   formatValue?: (value: number) => string;
   onSelect: () => void;
 }) => {
-  const heightPct = day.count > 0 ? Math.max(14, Math.round((day.count / maxCount) * 100)) : 8;
   const intensity = resolveDayIntensity(day, maxCount);
   const countText = formatOverviewNumber(day.count, formatValue);
-
   return (
     <button
       type="button"
@@ -537,51 +557,69 @@ const OverviewDayBarButton = ({
       aria-label={labels.activityDayDetail(day.label, countText)}
       data-slot="assistant-overview-day-bar"
       onClick={onSelect}
-      className="group box-border flex h-full min-w-0 flex-1 cursor-pointer appearance-none flex-col items-center justify-end gap-1.5 border-0 bg-transparent p-0 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="box-border flex cursor-pointer appearance-none items-center justify-center rounded-[2px] border-0 bg-transparent p-0 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
     >
-      <span className="flex w-full flex-1 items-end">
-        <span
-          className={assistantOverviewBarToneVariants({ intensity, selected })}
-          style={{ height: `${heightPct}%` }}
-        />
-      </span>
-      <span className="truncate text-[10px] font-medium text-muted-foreground">{day.label}</span>
+      <span className={assistantOverviewBarToneVariants({ intensity, selected })} />
     </button>
   );
 };
 
-const OverviewActivityFooter = ({
-  day,
-  labels,
-  formatValue,
-}: {
-  day: AssistantOverviewDayActivity;
-  labels: AssistantOverviewScreenLabels;
-  formatValue?: (value: number) => string;
-}) => (
-  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2.5 text-xs">
-    <span className="font-medium text-foreground">
-      {labels.activityDayDetail(day.label, formatOverviewNumber(day.count, formatValue))}
-    </span>
-    {day.tokens !== undefined && (
-      <span className="font-mono text-muted-foreground">
-        {labels.activityTokensSuffix(formatOverviewNumber(day.tokens, formatValue))}
-      </span>
-    )}
-  </div>
-);
-
 interface OverviewActivityCardProps {
   days: readonly AssistantOverviewDayActivity[];
   selectedDate: string;
+  periodLabel?: string;
   labels: AssistantOverviewScreenLabels;
   formatValue?: (value: number) => string;
   onSelectDay: (day: AssistantOverviewDayActivity) => void;
 }
 
+const OverviewHeatmapGrid = ({
+  days,
+  maxCount,
+  activeDate,
+  labels,
+  formatValue,
+  onSelectDay,
+}: {
+  days: readonly AssistantOverviewDayActivity[];
+  maxCount: number;
+  activeDate: string;
+  labels: AssistantOverviewScreenLabels;
+  formatValue?: (value: number) => string;
+  onSelectDay: (day: AssistantOverviewDayActivity) => void;
+}) => {
+  const fillerCount = Math.max(0, 100 - days.length);
+  return (
+    <div className="grid grid-cols-[repeat(20,minmax(0,1fr))] gap-[3px] py-1">
+      {Array.from({ length: fillerCount }, (_, index) => (
+        <span
+          key={`fill-${index}`}
+          aria-hidden="true"
+          className={assistantOverviewBarToneVariants({
+            intensity: HEATMAP_FILL_LEVELS[index % HEATMAP_FILL_LEVELS.length] ?? 0,
+            selected: false,
+          })}
+        />
+      ))}
+      {days.map((day) => (
+        <OverviewDayCell
+          key={day.date}
+          day={day}
+          maxCount={maxCount}
+          selected={day.date === activeDate}
+          labels={labels}
+          formatValue={formatValue}
+          onSelect={() => onSelectDay(day)}
+        />
+      ))}
+    </div>
+  );
+};
+
 const OverviewActivityCard = ({
   days,
   selectedDate,
+  periodLabel,
   labels,
   formatValue,
   onSelectDay,
@@ -593,97 +631,35 @@ const OverviewActivityCard = ({
 
   return (
     <section data-slot="assistant-overview-activity" className={assistantOverviewCardClass}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Activity className="size-4 text-info" aria-hidden="true" />
-          <h2 className="m-0 text-sm font-semibold text-foreground">{labels.activityTitle}</h2>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5">
+          <Calendar className="size-3.5 text-muted-foreground" aria-hidden="true" />
+          <h2 className="m-0 text-xs font-medium text-foreground">{labels.activityTitle}</h2>
         </div>
-        <span className="font-mono text-xs text-muted-foreground">
-          {labels.activityTotalLabel(formatOverviewNumber(totalCount, formatValue))}
+        <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+          {labels.activityDayDetail(
+            activeDay.label,
+            formatOverviewNumber(activeDay.count, formatValue),
+          )}
         </span>
       </div>
-      <div className="flex h-36 items-end gap-1.5 pt-2">
-        {days.map((day) => (
-          <OverviewDayBarButton
-            key={day.date}
-            day={day}
-            maxCount={maxCount}
-            selected={day.date === activeDay.date}
-            labels={labels}
-            formatValue={formatValue}
-            onSelect={() => onSelectDay(day)}
-          />
-        ))}
+      <OverviewHeatmapGrid
+        days={days}
+        maxCount={maxCount}
+        activeDate={activeDay.date}
+        labels={labels}
+        formatValue={formatValue}
+        onSelectDay={onSelectDay}
+      />
+      <div className="mt-auto flex items-center justify-between gap-2 pt-0.5 text-[11px] text-muted-foreground tabular-nums">
+        <span className="truncate">
+          {labels.activityTotalLabel(formatOverviewNumber(totalCount, formatValue))}
+        </span>
+        {periodLabel && <span className="shrink-0">{periodLabel}</span>}
       </div>
-      <OverviewActivityFooter day={activeDay} labels={labels} formatValue={formatValue} />
     </section>
   );
 };
-
-const getQuotaBadgeText = (
-  level: OverviewQuotaLevel,
-  labels: AssistantOverviewScreenLabels,
-): string => {
-  if (level === "critical") return labels.quotaCriticalBadge;
-  if (level === "warning") return labels.quotaWarningBadge;
-  return labels.quotaNormalBadge;
-};
-
-const OverviewQuotaBreakdownList = ({
-  items,
-  formatValue,
-}: {
-  items?: readonly AssistantOverviewQuotaBreakdown[];
-  formatValue?: (value: number) => string;
-}) => {
-  if (!items || items.length === 0) return null;
-  return (
-    <div className="flex flex-col gap-2 pt-1">
-      {items.map((part) => {
-        const partPct = calcOverviewPercent(part.used, part.limit);
-        const suffix = part.unit ? ` ${part.unit}` : "";
-        return (
-          <div key={part.id} className="flex flex-col gap-1">
-            <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="text-muted-foreground">{part.label}</span>
-              <span className="font-mono text-foreground">
-                {formatOverviewNumber(part.used, formatValue)} /{" "}
-                {formatOverviewNumber(part.limit, formatValue)}
-                {suffix}
-              </span>
-            </div>
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-              <div className="h-full rounded-full bg-primary/75" style={{ width: `${partPct}%` }} />
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-};
-
-const OverviewQuotaFooter = ({
-  resetText,
-  manageLabel,
-  onManageQuota,
-}: {
-  resetText?: string;
-  manageLabel: string;
-  onManageQuota?: () => void;
-}) => (
-  <div className="mt-auto flex items-center justify-between gap-2 border-t border-border pt-2.5 text-xs">
-    <span className="text-muted-foreground">{resetText ?? ""}</span>
-    {onManageQuota && (
-      <button
-        type="button"
-        onClick={onManageQuota}
-        className="box-border cursor-pointer appearance-none rounded-lg border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
-      >
-        {manageLabel}
-      </button>
-    )}
-  </div>
-);
 
 interface OverviewQuotaCardProps {
   quota?: AssistantOverviewQuota;
@@ -696,23 +672,21 @@ const OverviewQuotaMeter = ({
   heading,
   percent,
   level,
-  usedText,
-  formatValue,
+  usedLabel,
+  limitLabel,
 }: {
   heading: string;
   percent: number;
   level: OverviewQuotaLevel;
-  usedText: string;
-  formatValue?: (value: number) => string;
+  usedLabel: string;
+  limitLabel: string;
 }) => (
-  <>
-    <div className="flex items-baseline justify-between gap-2">
-      <span className="font-mono text-2xl font-semibold text-foreground">
-        {formatOverviewNumber(percent, formatValue)}%
-      </span>
-      <span className="font-mono text-xs text-muted-foreground">{usedText}</span>
+  <div className="mt-auto flex flex-col gap-2 py-1">
+    <div className="flex items-baseline gap-1 truncate tabular-nums">
+      <span className="text-[17px] font-semibold tracking-tight text-foreground">{usedLabel}</span>
+      <span className="truncate text-[11.5px] text-muted-foreground">/ {limitLabel}</span>
     </div>
-    <div className="relative h-2 w-full overflow-hidden rounded-full bg-muted">
+    <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-secondary">
       <progress value={percent} max={100} aria-label={heading} className="sr-only" />
       <div
         aria-hidden="true"
@@ -720,7 +694,7 @@ const OverviewQuotaMeter = ({
         style={{ width: `${percent}%` }}
       />
     </div>
-  </>
+  </div>
 );
 
 const OverviewQuotaCard = ({
@@ -734,88 +708,76 @@ const OverviewQuotaCard = ({
   const level = resolveQuotaLevel(percent);
   const heading = quota.label ?? labels.quotaTitle;
   const unitSuffix = quota.unit ? ` ${quota.unit}` : "";
-  const usedText = labels.quotaUsedOf(
-    `${formatOverviewNumber(quota.used, formatValue)}${unitSuffix}`,
-    `${formatOverviewNumber(quota.limit, formatValue)}${unitSuffix}`,
-  );
+  const usedLabel = formatOverviewNumber(quota.used, formatValue);
+  const limitLabel = `${formatOverviewNumber(quota.limit, formatValue)}${unitSuffix}`;
 
   return (
     <section data-slot="assistant-overview-quota" className={assistantOverviewCardClass}>
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Gauge className="size-4 text-info" aria-hidden="true" />
-          <h2 className="m-0 text-sm font-semibold text-foreground">{heading}</h2>
+        <div className="flex min-w-0 items-center gap-1.5">
+          <Gauge className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <h2 className="m-0 truncate text-xs font-medium text-foreground">{heading}</h2>
         </div>
-        <span className={assistantOverviewQuotaToneVariants({ level })}>
-          {getQuotaBadgeText(level, labels)}
-        </span>
       </div>
       <OverviewQuotaMeter
         heading={heading}
         percent={percent}
         level={level}
-        usedText={usedText}
-        formatValue={formatValue}
+        usedLabel={usedLabel}
+        limitLabel={limitLabel}
       />
-      <OverviewQuotaBreakdownList items={quota.breakdown} formatValue={formatValue} />
-      <OverviewQuotaFooter
-        resetText={quota.resetText}
-        manageLabel={labels.quotaManageAction}
-        onManageQuota={onManageQuota}
-      />
+      <div className="flex items-center justify-between gap-2 pt-0.5 text-[11px] text-muted-foreground">
+        <span className="truncate">{quota.resetText ?? ""}</span>
+        {onManageQuota && (
+          <button
+            type="button"
+            onClick={onManageQuota}
+            className="box-border shrink-0 cursor-pointer appearance-none rounded border-0 bg-transparent p-0 text-[11px] font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
+          >
+            {labels.quotaManageAction}
+          </button>
+        )}
+      </div>
     </section>
   );
 };
 const OverviewFileKindIcon = ({ kind }: { kind: AssistantOverviewFileKind }) => {
-  if (kind === "code") return <FileCode2 className="size-4 text-info" aria-hidden="true" />;
+  if (kind === "code")
+    return <FileCode2 className="size-3.5 text-palette-blue" aria-hidden="true" />;
   if (kind === "sheet")
-    return <FileSpreadsheet className="size-4 text-success" aria-hidden="true" />;
-  if (kind === "slide") return <Presentation className="size-4 text-warning" aria-hidden="true" />;
-  if (kind === "data") return <Database className="size-4 text-info" aria-hidden="true" />;
-  return <FileText className="size-4 text-muted-foreground" aria-hidden="true" />;
+    return <FileSpreadsheet className="size-3.5 text-palette-green" aria-hidden="true" />;
+  if (kind === "slide")
+    return <Presentation className="size-3.5 text-palette-orange" aria-hidden="true" />;
+  if (kind === "data")
+    return <Database className="size-3.5 text-palette-purple" aria-hidden="true" />;
+  return <FileText className="size-3.5 text-palette-blue" aria-hidden="true" />;
 };
 
 const OverviewChatRow = ({
   chat,
-  labels,
-  formatValue,
+  showDivider,
   onOpen,
 }: {
   chat: AssistantOverviewChatItem;
-  labels: AssistantOverviewScreenLabels;
-  formatValue?: (value: number) => string;
+  showDivider: boolean;
   onOpen?: () => void;
 }) => (
-  <button
-    type="button"
-    data-slot="assistant-overview-chat-item"
-    onClick={onOpen}
-    className={assistantOverviewRowButtonClass}
-  >
-    <div className="min-w-0 flex-1">
-      <div className="flex items-center gap-1.5">
-        {chat.pinned && <Pin className="size-3 shrink-0 text-info" aria-hidden="true" />}
-        <span className="truncate text-[13px] font-medium text-foreground">{chat.title}</span>
-      </div>
-      {chat.summary && (
-        <p className="m-0 mt-0.5 truncate text-xs text-muted-foreground">{chat.summary}</p>
-      )}
-      <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
-        {chat.project && (
-          <span className="rounded bg-secondary px-1.5 py-0.5 font-medium text-foreground">
-            {chat.project}
-          </span>
-        )}
-        {chat.messageCount !== undefined && (
-          <span>
-            {labels.chatMessagesCount(formatOverviewNumber(chat.messageCount, formatValue))}
-          </span>
-        )}
-        <span>{chat.updatedAt}</span>
-      </div>
-    </div>
-    <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-  </button>
+  <div className={showDivider ? "border-t border-border/50" : undefined}>
+    <button
+      type="button"
+      data-slot="assistant-overview-chat-item"
+      onClick={onOpen}
+      className={assistantOverviewRowButtonClass}
+    >
+      <span className="flex min-w-0 flex-1 items-center gap-2">
+        <MessageSquare className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <span className="truncate text-xs font-medium text-foreground">{chat.title}</span>
+      </span>
+      <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
+        {chat.updatedAt}
+      </span>
+    </button>
+  </div>
 );
 
 interface OverviewRecentChatsCardProps {
@@ -830,72 +792,67 @@ const OverviewRecentChatsCard = ({
   labels,
   formatValue,
   onOpenChat,
-}: OverviewRecentChatsCardProps) => (
-  <section data-slot="assistant-overview-chats" className={assistantOverviewCardClass}>
-    <div className="flex items-center justify-between gap-2">
-      <div className="flex items-center gap-2">
-        <MessageSquare className="size-4 text-info" aria-hidden="true" />
-        <h2 className="m-0 text-sm font-semibold text-foreground">{labels.recentChatsTitle}</h2>
+}: OverviewRecentChatsCardProps) => {
+  const visible = chats.slice(0, 3);
+  const extraCount = Math.max(0, chats.length - visible.length);
+  return (
+    <section data-slot="assistant-overview-chats" className={assistantOverviewCardClass}>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5">
+          <Clock className="size-3.5 text-muted-foreground" aria-hidden="true" />
+          <h2 className="m-0 text-xs font-medium text-foreground">{labels.recentChatsTitle}</h2>
+        </div>
+        <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+          {extraCount > 0
+            ? `另有 ${formatOverviewNumber(extraCount, formatValue)} 条`
+            : formatOverviewNumber(chats.length, formatValue)}
+        </span>
       </div>
-      <span className="font-mono text-xs text-muted-foreground">
-        {formatOverviewNumber(chats.length, formatValue)}
-      </span>
-    </div>
-    {chats.length === 0 ? (
-      <p className="m-0 py-6 text-center text-xs text-muted-foreground">
-        {labels.recentChatsEmpty}
-      </p>
-    ) : (
-      <div className="flex flex-col gap-1">
-        {chats.map((chat) => (
-          <OverviewChatRow
-            key={chat.id}
-            chat={chat}
-            labels={labels}
-            formatValue={formatValue}
-            onOpen={() => onOpenChat?.(chat)}
-          />
-        ))}
-      </div>
-    )}
-  </section>
-);
+      {visible.length === 0 ? (
+        <p className="m-0 py-6 text-center text-xs text-muted-foreground">
+          {labels.recentChatsEmpty}
+        </p>
+      ) : (
+        <div className="flex flex-col">
+          {visible.map((chat, index) => (
+            <OverviewChatRow
+              key={chat.id}
+              chat={chat}
+              showDivider={index > 0}
+              onOpen={() => onOpenChat?.(chat)}
+            />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+};
 
 const OverviewFileRow = ({
   file,
-  kindLabel,
+  showDivider,
   onOpen,
 }: {
   file: AssistantOverviewFileItem;
-  kindLabel: string;
+  showDivider: boolean;
   onOpen?: () => void;
 }) => (
-  <button
-    type="button"
-    data-slot="assistant-overview-file-item"
-    onClick={onOpen}
-    className={assistantOverviewRowButtonClass}
-  >
-    <div className="flex min-w-0 flex-1 items-center gap-2.5">
-      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary">
+  <div className={showDivider ? "border-t border-border/50" : undefined}>
+    <button
+      type="button"
+      data-slot="assistant-overview-file-item"
+      onClick={onOpen}
+      className={assistantOverviewRowButtonClass}
+    >
+      <span className="flex min-w-0 flex-1 items-center gap-2">
         <OverviewFileKindIcon kind={file.kind} />
+        <span className="truncate text-xs font-medium text-foreground">{file.name}</span>
       </span>
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <span className="truncate text-[13px] font-medium text-foreground">{file.name}</span>
-          <span className="shrink-0 rounded bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-foreground">
-            {kindLabel}
-          </span>
-        </div>
-        <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
-          {file.sourceChat && <span className="truncate">{file.sourceChat}</span>}
-          {file.size && <span className="font-mono">{file.size}</span>}
-          <span>{file.createdAt}</span>
-        </div>
-      </div>
-    </div>
-    <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-  </button>
+      <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
+        {file.createdAt}
+      </span>
+    </button>
+  </div>
 );
 
 interface OverviewGeneratedFilesCardProps {
@@ -910,93 +867,59 @@ const OverviewGeneratedFilesCard = ({
   labels,
   formatValue,
   onOpenFile,
-}: OverviewGeneratedFilesCardProps) => (
-  <section data-slot="assistant-overview-files" className={assistantOverviewCardClass}>
-    <div className="flex items-center justify-between gap-2">
-      <div className="flex items-center gap-2">
-        <FileText className="size-4 text-info" aria-hidden="true" />
-        <h2 className="m-0 text-sm font-semibold text-foreground">{labels.generatedFilesTitle}</h2>
+}: OverviewGeneratedFilesCardProps) => {
+  const visible = files.slice(0, 3);
+  const extraCount = Math.max(0, files.length - visible.length);
+  return (
+    <section data-slot="assistant-overview-files" className={assistantOverviewCardClass}>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5">
+          <Files className="size-3.5 text-muted-foreground" aria-hidden="true" />
+          <h2 className="m-0 text-xs font-medium text-foreground">{labels.generatedFilesTitle}</h2>
+        </div>
+        <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+          {extraCount > 0
+            ? `另有 ${formatOverviewNumber(extraCount, formatValue)} 份`
+            : formatOverviewNumber(files.length, formatValue)}
+        </span>
       </div>
-      <span className="font-mono text-xs text-muted-foreground">
-        {formatOverviewNumber(files.length, formatValue)}
-      </span>
-    </div>
-    {files.length === 0 ? (
-      <p className="m-0 py-6 text-center text-xs text-muted-foreground">
-        {labels.generatedFilesEmpty}
-      </p>
-    ) : (
-      <div className="flex flex-col gap-1">
-        {files.map((file) => (
-          <OverviewFileRow
-            key={file.id}
-            file={file}
-            kindLabel={labels.fileKindLabels[file.kind]}
-            onOpen={() => onOpenFile?.(file)}
-          />
-        ))}
-      </div>
-    )}
-  </section>
-);
-const OverviewComparisonBarRow = ({
-  label,
-  percent,
-  valueText,
-  barClass,
-  valueClass,
-}: {
-  label: string;
-  percent: number;
-  valueText: string;
-  barClass: string;
-  valueClass: string;
-}) => (
-  <div className="flex items-center gap-2">
-    <span className="w-8 shrink-0 text-[11px] text-muted-foreground">{label}</span>
-    <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
-      <div className={`h-full rounded-full ${barClass}`} style={{ width: `${percent}%` }} />
-    </div>
-    <span className={`w-20 shrink-0 text-right font-mono text-xs ${valueClass}`}>{valueText}</span>
-  </div>
-);
-
-const OverviewComparisonTile = ({
+      {visible.length === 0 ? (
+        <p className="m-0 py-6 text-center text-xs text-muted-foreground">
+          {labels.generatedFilesEmpty}
+        </p>
+      ) : (
+        <div className="flex flex-col">
+          {visible.map((file, index) => (
+            <OverviewFileRow
+              key={file.id}
+              file={file}
+              showDivider={index > 0}
+              onOpen={() => onOpenFile?.(file)}
+            />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+};
+const OverviewComparisonStat = ({
   item,
-  labels,
   formatValue,
 }: {
   item: AssistantOverviewComparisonItem;
-  labels: AssistantOverviewScreenLabels;
   formatValue?: (value: number) => string;
 }) => {
-  const maxVal = Math.max(item.current, item.previous, 1);
   const delta = computeComparisonDelta(item);
-  const unit = item.unit ? ` ${item.unit}` : "";
-
   return (
-    <div className="flex flex-col gap-1.5 rounded-xl bg-background/70 p-3">
-      <div className="flex items-center justify-between gap-2">
-        <span className="truncate text-xs font-semibold text-foreground">{item.label}</span>
+    <div className="flex min-w-0 flex-col gap-0.5">
+      <span className="truncate text-[11px] text-muted-foreground">{item.label}</span>
+      <div className="flex items-baseline gap-1.5 tabular-nums">
+        <span className="text-lg leading-tight font-semibold tracking-tight text-foreground">
+          {formatOverviewNumber(item.current, formatValue)}
+        </span>
         <span className={assistantOverviewDeltaBadgeVariants({ tone: delta.tone })}>
           {delta.text}
         </span>
-      </div>
-      <div className="flex flex-col gap-1.5 pt-0.5">
-        <OverviewComparisonBarRow
-          label={labels.currentMonthLabel}
-          percent={Math.round((item.current / maxVal) * 100)}
-          valueText={`${formatOverviewNumber(item.current, formatValue)}${unit}`}
-          barClass="bg-primary"
-          valueClass="font-medium text-foreground"
-        />
-        <OverviewComparisonBarRow
-          label={labels.previousMonthLabel}
-          percent={Math.round((item.previous / maxVal) * 100)}
-          valueText={`${formatOverviewNumber(item.previous, formatValue)}${unit}`}
-          barClass="bg-muted-foreground"
-          valueClass="text-muted-foreground"
-        />
       </div>
     </div>
   );
@@ -1010,33 +933,17 @@ interface OverviewComparisonCardProps {
 
 const OverviewComparisonCard = ({ items, labels, formatValue }: OverviewComparisonCardProps) => {
   if (items.length === 0) return null;
+  const visible = items.slice(0, 2);
 
   return (
     <section data-slot="assistant-overview-comparison" className={assistantOverviewCardClass}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <TrendingUp className="size-4 text-info" aria-hidden="true" />
-          <h2 className="m-0 text-sm font-semibold text-foreground">{labels.comparisonTitle}</h2>
-        </div>
-        <div className="flex items-center gap-3 text-xs text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="size-2 rounded-full bg-primary" aria-hidden="true" />
-            <span>{labels.currentMonthLabel}</span>
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="size-2 rounded-full bg-muted-foreground" aria-hidden="true" />
-            <span>{labels.previousMonthLabel}</span>
-          </span>
-        </div>
+      <div className="flex items-center gap-1.5">
+        <TrendingUp className="size-3.5 text-muted-foreground" aria-hidden="true" />
+        <h2 className="m-0 text-xs font-medium text-foreground">{labels.comparisonTitle}</h2>
       </div>
-      <div className="grid grid-cols-1 gap-4 @[640px]:grid-cols-2">
-        {items.map((item) => (
-          <OverviewComparisonTile
-            key={item.id}
-            item={item}
-            labels={labels}
-            formatValue={formatValue}
-          />
+      <div className="mt-auto grid grid-cols-2 gap-3 pt-2">
+        {visible.map((item) => (
+          <OverviewComparisonStat key={item.id} item={item} formatValue={formatValue} />
         ))}
       </div>
     </section>
@@ -1119,25 +1026,18 @@ interface AssistantOverviewBodyProps {
 }
 
 const OverviewWidgetsGrid = (p: AssistantOverviewBodyProps) => (
-  <div className="grid grid-cols-1 gap-4 @[780px]:grid-cols-12">
-    <div className="@[780px]:col-span-7">
+  <div className="grid w-full grid-cols-1 gap-2.5 @[680px]:grid-cols-4">
+    <div className="@[680px]:col-span-2">
       <OverviewActivityCard
         days={p.model.dailyActivity ?? []}
         selectedDate={p.selectedDay}
+        periodLabel={p.model.periodLabel}
         labels={p.labels}
         formatValue={p.formatValue}
         onSelectDay={p.onSelectDay}
       />
     </div>
-    <div className="@[780px]:col-span-5">
-      <OverviewQuotaCard
-        quota={p.model.quota}
-        labels={p.labels}
-        formatValue={p.formatValue}
-        onManageQuota={p.onManageQuota}
-      />
-    </div>
-    <div className="@[780px]:col-span-6">
+    <div className="@[680px]:col-span-2">
       <OverviewRecentChatsCard
         chats={p.model.recentChats ?? []}
         labels={p.labels}
@@ -1145,7 +1045,15 @@ const OverviewWidgetsGrid = (p: AssistantOverviewBodyProps) => (
         onOpenChat={p.onOpenChat}
       />
     </div>
-    <div className="@[780px]:col-span-6">
+    <div className="@[680px]:col-span-1">
+      <OverviewQuotaCard
+        quota={p.model.quota}
+        labels={p.labels}
+        formatValue={p.formatValue}
+        onManageQuota={p.onManageQuota}
+      />
+    </div>
+    <div className="@[680px]:col-span-2">
       <OverviewGeneratedFilesCard
         files={p.model.generatedFiles ?? []}
         labels={p.labels}
@@ -1153,7 +1061,7 @@ const OverviewWidgetsGrid = (p: AssistantOverviewBodyProps) => (
         onOpenFile={p.onOpenFile}
       />
     </div>
-    <div className="@[780px]:col-span-12">
+    <div className="@[680px]:col-span-1">
       <OverviewComparisonCard
         items={p.model.monthlyComparisons ?? []}
         labels={p.labels}
@@ -1169,20 +1077,22 @@ const AssistantOverviewBody = (p: AssistantOverviewBodyProps) => (
     tabIndex={0}
     className={assistantOverviewScrollClass}
   >
-    <AssistantOverviewHeader
-      title={p.model.title}
-      subtitle={p.model.subtitle}
-      periodLabel={p.model.periodLabel}
-      prompt={p.prompt}
-      placeholder={p.model.quickPromptPlaceholder ?? p.labels.quickPromptPlaceholder}
-      modes={p.model.quickModes ?? []}
-      activeModeId={p.modeId}
-      labels={p.labels}
-      onPromptChange={p.onPromptChange}
-      onSelectMode={p.onSelectMode}
-      onSubmit={p.onQuickSubmit}
-    />
-    <OverviewWidgetsGrid {...p} />
+    <div className="my-auto flex w-full max-w-[880px] flex-col items-center gap-7 pb-4">
+      <AssistantOverviewHeader
+        title={p.model.title}
+        subtitle={p.model.subtitle}
+        periodLabel={p.model.periodLabel}
+        prompt={p.prompt}
+        placeholder={p.model.quickPromptPlaceholder ?? p.labels.quickPromptPlaceholder}
+        modes={p.model.quickModes ?? []}
+        activeModeId={p.modeId}
+        labels={p.labels}
+        onPromptChange={p.onPromptChange}
+        onSelectMode={p.onSelectMode}
+        onSubmit={p.onQuickSubmit}
+      />
+      <OverviewWidgetsGrid {...p} />
+    </div>
   </div>
 );
 
@@ -1229,7 +1139,7 @@ export const AssistantOverviewScreen = <TSource = AssistantOverviewScreenData,>(
     </div>
   );
   return props.shell ? (
-    <AppShell frame={props.shell} data={props.shellData}>
+    <AppShell frame={props.shell} data={props.shellData} defaultWorkspaceOpen={false}>
       {content}
     </AppShell>
   ) : (

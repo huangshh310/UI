@@ -1,6 +1,6 @@
 "use client";
 
-import { AgentReleasesScreen, type AgentReleasesData } from "@matt-ui/ui";
+import { AgentReleasesScreen, type AgentReleasesData } from "@matt-ui/screens";
 import { RAW_RELEASE_PIPELINE_SNAPSHOT, type RawReleasePipelineSnapshot } from "./data";
 
 const buildPipelineMetrics = (

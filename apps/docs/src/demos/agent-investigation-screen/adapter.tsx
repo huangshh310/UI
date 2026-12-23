@@ -1,6 +1,6 @@
 "use client";
 
-import { AgentInvestigationScreen, type AgentInvestigationScreenData } from "@matt-ui/ui";
+import { AgentInvestigationScreen, type AgentInvestigationScreenData } from "@matt-ui/screens";
 import { RAW_INCIDENT_REPORT_PAYLOAD, type RawIncidentReportPayload } from "./data";
 
 const adaptIncidentReport = (raw: RawIncidentReportPayload): AgentInvestigationScreenData => ({

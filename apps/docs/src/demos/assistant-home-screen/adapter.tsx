@@ -1,6 +1,6 @@
 "use client";
 
-import { AssistantHomeScreen, type AssistantHomeScreenData } from "@matt-ui/ui";
+import { AssistantHomeScreen, type AssistantHomeScreenData } from "@matt-ui/screens";
 import { RAW_ASSISTANT_LAUNCHPAD, type RawAssistantLaunchpad } from "./data";
 
 const adaptLaunchpad = (raw: RawAssistantLaunchpad): AssistantHomeScreenData => ({

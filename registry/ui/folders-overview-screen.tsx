@@ -15,17 +15,18 @@ import {
   type DataStatusProps,
   useAdaptedData,
 } from "@/components/ui/data-state";
+import { FileType } from "@/components/ui/file-type";
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
 import {
   ArrowUpDown,
   ArrowUpRight,
-  FileStack,
   Folder,
-  FolderPlus,
   FolderSearch,
   LayoutGrid,
   List,
+  Lock,
+  Plus,
   Search,
   Users,
   X,
@@ -33,12 +34,12 @@ import {
 import { type ComponentProps, useCallback, useMemo, useState } from "react";
 
 export const foldersOverviewRootVariants = cva(
-  "@container relative box-border flex w-full min-w-0 flex-col bg-background text-sm text-foreground antialiased",
+  "@container relative box-border flex w-full min-w-0 flex-col bg-card text-sm text-foreground antialiased",
   {
     variants: {
       inShell: {
-        true: "min-h-full bg-card",
-        false: "min-h-[640px] overflow-hidden rounded-2xl border border-border",
+        true: "h-full min-h-0 bg-card",
+        false: "h-[740px] min-h-[580px] overflow-hidden rounded-2xl border border-border shadow-xs",
       },
     },
     defaultVariants: { inShell: false },
@@ -46,19 +47,18 @@ export const foldersOverviewRootVariants = cva(
 );
 
 export const foldersOverviewScrollClass =
-  "flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:p-6";
+  "flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 py-6 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[720px]:px-8 @[720px]:py-7";
 
 export const foldersOverviewPrimaryBtnClass =
-  "box-border inline-flex h-9 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3.5 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3 text-[12px] font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const foldersOverviewTabVariants = cva(
-  "box-border inline-flex cursor-pointer appearance-none items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border inline-flex h-7 cursor-pointer appearance-none items-center gap-1 rounded-lg border-0 px-2.5 text-[12px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
   {
     variants: {
       active: {
-        true: "border-border bg-secondary shadow-xs text-foreground",
-        false:
-          "border-transparent bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
+        true: "bg-secondary text-foreground",
+        false: "bg-transparent text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
       },
     },
     defaultVariants: { active: false },
@@ -66,12 +66,12 @@ export const foldersOverviewTabVariants = cva(
 );
 
 export const foldersOverviewViewBtnVariants = cva(
-  "box-border inline-flex size-8 cursor-pointer appearance-none items-center justify-center rounded-md border-0 transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
+  "box-border inline-flex size-7 cursor-pointer appearance-none items-center justify-center rounded-md border-0 transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
   {
     variants: {
       active: {
         true: "bg-secondary text-foreground",
-        false: "bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
+        false: "bg-transparent text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
       },
     },
     defaultVariants: { active: false },
@@ -79,20 +79,20 @@ export const foldersOverviewViewBtnVariants = cva(
 );
 
 export const foldersOverviewToneVariants = cva(
-  "inline-flex shrink-0 items-center justify-center rounded-xl",
+  "inline-flex shrink-0 items-center justify-center rounded-lg",
   {
     variants: {
       tone: {
-        primary: "bg-info/12 text-info",
-        info: "bg-info/12 text-info",
-        success: "bg-success/12 text-success",
-        warning: "bg-warning/14 text-warning",
-        signal: "bg-info/12 text-info",
-        neutral: "bg-muted text-muted-foreground",
+        primary: "bg-signal/12 text-signal",
+        info: "bg-palette-blue/14 text-palette-blue",
+        success: "bg-palette-green/14 text-palette-green",
+        warning: "bg-palette-amber/16 text-palette-amber",
+        signal: "bg-palette-purple/14 text-palette-purple",
+        neutral: "bg-secondary text-muted-foreground",
       },
       size: {
-        sm: "size-9",
-        md: "size-10",
+        sm: "size-8",
+        md: "size-9",
       },
     },
     defaultVariants: { tone: "primary", size: "md" },
@@ -100,23 +100,23 @@ export const foldersOverviewToneVariants = cva(
 );
 
 export const foldersOverviewCardClass =
-  "group box-border flex w-full min-w-0 cursor-pointer appearance-none flex-col gap-3 rounded-2xl border border-border bg-card p-4 text-left transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent/40 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "group box-border flex w-full min-w-0 cursor-pointer appearance-none items-center gap-3 rounded-xl border-0 bg-card px-3.5 py-3 text-left shadow-[0_0_0_0.5px_var(--ui-border),0_1px_2px_rgba(0,0,0,0.02)] transition-[background-color,box-shadow] duration-(--ui-duration-fast) outline-none hover:bg-secondary/45 hover:shadow-[0_0_0_0.5px_var(--ui-border),0_2px_6px_rgba(0,0,0,0.04)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const foldersOverviewRowClass =
-  "group box-border flex w-full min-w-0 cursor-pointer appearance-none items-center justify-between gap-3 rounded-xl border border-border bg-card px-3.5 py-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent/40 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "group box-border flex w-full min-w-0 cursor-pointer appearance-none items-center justify-between gap-3 border-0 bg-transparent px-3.5 py-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/45 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const foldersOverviewTemplateCardClass =
-  "group box-border flex w-full min-w-0 cursor-pointer appearance-none flex-col gap-2.5 rounded-2xl border border-border bg-card p-4 text-left transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent/40 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "group box-border flex w-full min-w-0 cursor-pointer appearance-none flex-col gap-2 border-0 bg-transparent p-0 text-left outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const foldersOverviewBadgeVariants = cva(
-  "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-medium",
+  "inline-flex shrink-0 items-center rounded-md px-1.5 py-0.5 text-[10px] font-medium leading-none",
   {
     variants: {
       kind: {
-        shared: "bg-info/12 text-info",
-        archived: "bg-muted text-muted-foreground",
+        shared: "bg-signal/10 text-signal",
+        archived: "bg-secondary text-muted-foreground",
         pinned: "bg-warning/14 text-warning",
-        category: "bg-secondary text-secondary-foreground",
+        category: "bg-secondary text-muted-foreground",
       },
     },
     defaultVariants: { kind: "category" },
@@ -410,47 +410,19 @@ const stripFoldersOverviewProps = (
 interface FoldersOverviewHeaderProps {
   title?: string;
   subtitle?: string;
-  visibleCount: number;
   labels: FoldersOverviewScreenLabels;
-  formatValue?: (value: number) => string;
-  onCreateFolder?: () => void;
 }
 
 const FoldersOverviewHeader = (p: FoldersOverviewHeaderProps) => (
-  <header
-    data-slot="folders-overview-header"
-    className="flex flex-wrap items-start justify-between gap-3"
-  >
-    <div className="min-w-0">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="m-0 text-lg font-semibold text-foreground">
-          {p.title ?? p.labels.defaultTitle}
-        </h2>
-        <span className="inline-flex items-center rounded-full bg-secondary px-2 py-0.5 font-mono text-[11px] font-medium text-secondary-foreground">
-          {p.labels.folderCountSummary(formatFoldersOverviewNumber(p.visibleCount, p.formatValue))}
-        </span>
-      </div>
-      {p.subtitle && <p className="m-0 mt-1 text-xs text-muted-foreground">{p.subtitle}</p>}
-    </div>
-    <button
-      type="button"
-      data-slot="folders-overview-create"
-      onClick={p.onCreateFolder}
-      className={foldersOverviewPrimaryBtnClass}
-    >
-      <FolderPlus className="size-4" aria-hidden="true" />
-      <span>{p.labels.createFolderAction}</span>
-    </button>
+  <header data-slot="folders-overview-header" className="min-w-0">
+    <h2 className="m-0 text-[19px] font-semibold tracking-tight text-foreground">
+      {p.title ?? p.labels.defaultTitle}
+    </h2>
+    {p.subtitle && <p className="m-0 mt-1 text-[12.5px] text-muted-foreground">{p.subtitle}</p>}
   </header>
 );
 
-const FoldersOverviewTabsBar = ({
-  folders,
-  activeTab,
-  labels,
-  formatValue,
-  onTabChange,
-}: {
+const FoldersOverviewTabsBar = (p: {
   folders: readonly FoldersOverviewFolderItem[];
   activeTab: FoldersOverviewTab;
   labels: FoldersOverviewScreenLabels;
@@ -461,21 +433,21 @@ const FoldersOverviewTabsBar = ({
     data-slot="folders-overview-tabs"
     className="m-0 flex flex-wrap items-center gap-1 border-0 p-0"
   >
-    <legend className="sr-only">{labels.tabsGroupLabel}</legend>
+    <legend className="sr-only">{p.labels.tabsGroupLabel}</legend>
     {FOLDERS_OVERVIEW_TAB_KEYS.map((tab) => {
-      const count = countFoldersForTab(folders, tab);
-      const isActive = activeTab === tab;
+      const count = countFoldersForTab(p.folders, tab);
+      const isActive = p.activeTab === tab;
       return (
         <button
           key={tab}
           type="button"
           aria-pressed={isActive}
-          onClick={() => onTabChange(tab)}
+          onClick={() => p.onTabChange(tab)}
           className={foldersOverviewTabVariants({ active: isActive })}
         >
-          <span>{getFoldersOverviewTabLabel(tab, labels)}</span>
-          <span className="font-mono text-[11px] text-muted-foreground">
-            {formatFoldersOverviewNumber(count, formatValue)}
+          <span>{getFoldersOverviewTabLabel(tab, p.labels)}</span>
+          <span className="font-mono text-[10.5px] text-muted-foreground tabular-nums">
+            {formatFoldersOverviewNumber(count, p.formatValue)}
           </span>
         </button>
       );
@@ -483,31 +455,27 @@ const FoldersOverviewTabsBar = ({
   </fieldset>
 );
 
-const FoldersOverviewSearchInput = ({
-  query,
-  labels,
-  onChange,
-}: {
+const FoldersOverviewSearchInput = (p: {
   query: string;
   labels: FoldersOverviewScreenLabels;
   onChange: (value: string) => void;
 }) => (
-  <div className="box-border flex h-9 min-w-48 flex-1 items-center gap-2 rounded-lg border border-border bg-card px-2.5 transition-colors duration-(--ui-duration-fast) focus-within:border-ring/50 focus-within:ring-2 focus-within:ring-ring/20 @[720px]:max-w-72">
+  <div className="box-border flex h-8 min-w-36 flex-1 items-center gap-1.5 rounded-lg bg-card px-2.5 shadow-[0_0_0_0.5px_var(--ui-border)] transition-shadow duration-(--ui-duration-fast) focus-within:shadow-[0_0_0_1px_var(--ui-ring)] @[720px]:max-w-52">
     <Search className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
     <input
       type="search"
-      value={query}
-      onChange={(event) => onChange(event.target.value)}
-      placeholder={labels.searchPlaceholder}
-      aria-label={labels.searchAriaLabel}
-      className="box-border min-w-0 flex-1 border-0 bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground"
+      value={p.query}
+      onChange={(event) => p.onChange(event.target.value)}
+      placeholder={p.labels.searchPlaceholder}
+      aria-label={p.labels.searchAriaLabel}
+      className="box-border min-w-0 flex-1 border-0 bg-transparent text-[12px] text-foreground outline-none placeholder:text-muted-foreground"
     />
-    {query.length > 0 && (
+    {p.query.length > 0 && (
       <button
         type="button"
-        aria-label={labels.clearSearchLabel}
-        onClick={() => onChange("")}
-        className="box-border inline-flex size-5 cursor-pointer appearance-none items-center justify-center rounded border-0 bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
+        aria-label={p.labels.clearSearchLabel}
+        onClick={() => p.onChange("")}
+        className="box-border inline-flex size-4 cursor-pointer appearance-none items-center justify-center rounded border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
       >
         <X className="size-3" aria-hidden="true" />
       </button>
@@ -515,94 +483,69 @@ const FoldersOverviewSearchInput = ({
   </div>
 );
 
-const FoldersOverviewSortSelect = ({
-  sortBy,
-  labels,
-  onSortChange,
-}: {
-  sortBy: FoldersOverviewSortBy;
-  labels: FoldersOverviewScreenLabels;
-  onSortChange: (sortBy: FoldersOverviewSortBy) => void;
-}) => (
-  <label className="box-border inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs text-muted-foreground focus-within:border-ring/50 focus-within:ring-2 focus-within:ring-ring/20">
-    <ArrowUpDown className="size-3.5 shrink-0" aria-hidden="true" />
-    <select
-      aria-label={labels.sortAriaLabel}
-      value={sortBy}
-      onChange={(event) => {
-        if (isFoldersOverviewSortBy(event.target.value)) onSortChange(event.target.value);
-      }}
-      className="box-border cursor-pointer border-0 bg-transparent text-xs font-medium text-foreground outline-none"
-    >
-      {FOLDERS_OVERVIEW_SORT_KEYS.map((option) => (
-        <option key={option} value={option}>
-          {getFoldersOverviewSortLabel(option, labels)}
-        </option>
-      ))}
-    </select>
-  </label>
-);
-
-const FoldersOverviewViewToggle = ({
-  viewMode,
-  labels,
-  onViewModeChange,
-}: {
+const ViewModeToggle = (p: {
   viewMode: FoldersOverviewViewMode;
   labels: FoldersOverviewScreenLabels;
   onViewModeChange: (mode: FoldersOverviewViewMode) => void;
 }) => (
   <fieldset
     data-slot="folders-overview-view-mode"
-    className="m-0 inline-flex items-center gap-0.5 rounded-lg border border-border bg-card p-0.5"
+    className="m-0 inline-flex items-center gap-0.5 rounded-lg border-0 bg-card p-0.5 shadow-[0_0_0_0.5px_var(--ui-border)]"
   >
-    <legend className="sr-only">{labels.viewModeGroupLabel}</legend>
+    <legend className="sr-only">{p.labels.viewModeGroupLabel}</legend>
     <button
       type="button"
-      aria-label={labels.gridViewLabel}
-      aria-pressed={viewMode === "grid"}
-      onClick={() => onViewModeChange("grid")}
-      className={foldersOverviewViewBtnVariants({ active: viewMode === "grid" })}
+      aria-label={p.labels.gridViewLabel}
+      aria-pressed={p.viewMode === "grid"}
+      onClick={() => p.onViewModeChange("grid")}
+      className={foldersOverviewViewBtnVariants({ active: p.viewMode === "grid" })}
     >
       <LayoutGrid className="size-3.5" aria-hidden="true" />
     </button>
     <button
       type="button"
-      aria-label={labels.listViewLabel}
-      aria-pressed={viewMode === "list"}
-      onClick={() => onViewModeChange("list")}
-      className={foldersOverviewViewBtnVariants({ active: viewMode === "list" })}
+      aria-label={p.labels.listViewLabel}
+      aria-pressed={p.viewMode === "list"}
+      onClick={() => p.onViewModeChange("list")}
+      className={foldersOverviewViewBtnVariants({ active: p.viewMode === "list" })}
     >
       <List className="size-3.5" aria-hidden="true" />
     </button>
   </fieldset>
 );
 
-const FoldersOverviewSortAndView = ({
-  sortBy,
-  viewMode,
-  labels,
-  onSortChange,
-  onViewModeChange,
-}: {
+const FoldersOverviewSortAndView = (p: {
   sortBy: FoldersOverviewSortBy;
   viewMode: FoldersOverviewViewMode;
   labels: FoldersOverviewScreenLabels;
   onSortChange: (sortBy: FoldersOverviewSortBy) => void;
   onViewModeChange: (mode: FoldersOverviewViewMode) => void;
 }) => (
-  <div className="flex flex-wrap items-center gap-2">
-    <FoldersOverviewSortSelect sortBy={sortBy} labels={labels} onSortChange={onSortChange} />
-    <FoldersOverviewViewToggle
-      viewMode={viewMode}
-      labels={labels}
-      onViewModeChange={onViewModeChange}
-    />
+  <div className="flex items-center gap-1.5">
+    <label className="box-border inline-flex h-8 items-center gap-1 rounded-lg bg-card px-2 text-[12px] text-muted-foreground shadow-[0_0_0_0.5px_var(--ui-border)] focus-within:shadow-[0_0_0_1px_var(--ui-ring)]">
+      <ArrowUpDown className="size-3 shrink-0" aria-hidden="true" />
+      <select
+        aria-label={p.labels.sortAriaLabel}
+        value={p.sortBy}
+        onChange={(event) => {
+          if (isFoldersOverviewSortBy(event.target.value)) p.onSortChange(event.target.value);
+        }}
+        className="box-border cursor-pointer border-0 bg-transparent text-[11.5px] font-medium text-foreground outline-none"
+      >
+        {FOLDERS_OVERVIEW_SORT_KEYS.map((option) => (
+          <option key={option} value={option}>
+            {getFoldersOverviewSortLabel(option, p.labels)}
+          </option>
+        ))}
+      </select>
+    </label>
+    <ViewModeToggle viewMode={p.viewMode} labels={p.labels} onViewModeChange={p.onViewModeChange} />
   </div>
 );
 
 interface FoldersOverviewControlsProps {
   folders: readonly FoldersOverviewFolderItem[];
+  visibleCount: number;
   activeTab: FoldersOverviewTab;
   searchQuery: string;
   sortBy: FoldersOverviewSortBy;
@@ -613,63 +556,75 @@ interface FoldersOverviewControlsProps {
   onSearchChange: (query: string) => void;
   onSortChange: (sortBy: FoldersOverviewSortBy) => void;
   onViewModeChange: (mode: FoldersOverviewViewMode) => void;
+  onCreateFolder?: () => void;
 }
 
 const FoldersOverviewControls = (p: FoldersOverviewControlsProps) => (
-  <div
-    data-slot="folders-overview-controls"
-    className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3"
-  >
-    <FoldersOverviewTabsBar
-      folders={p.folders}
-      activeTab={p.activeTab}
-      labels={p.labels}
-      formatValue={p.formatValue}
-      onTabChange={p.onTabChange}
-    />
-    <div className="flex flex-1 flex-wrap items-center justify-end gap-2">
-      <FoldersOverviewSearchInput
-        query={p.searchQuery}
+  <div data-slot="folders-overview-controls" className="flex flex-col gap-2.5">
+    <div className="flex items-center gap-2 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+      <span>文件夹</span>
+      <span className="font-mono font-normal tabular-nums">
+        {formatFoldersOverviewNumber(p.visibleCount, p.formatValue)}
+      </span>
+    </div>
+    <div className="flex flex-wrap items-center justify-between gap-2.5">
+      <FoldersOverviewTabsBar
+        folders={p.folders}
+        activeTab={p.activeTab}
         labels={p.labels}
-        onChange={p.onSearchChange}
+        formatValue={p.formatValue}
+        onTabChange={p.onTabChange}
       />
-      <FoldersOverviewSortAndView
-        sortBy={p.sortBy}
-        viewMode={p.viewMode}
-        labels={p.labels}
-        onSortChange={p.onSortChange}
-        onViewModeChange={p.onViewModeChange}
-      />
+      <div className="flex flex-1 flex-wrap items-center justify-end gap-2">
+        <FoldersOverviewSortAndView
+          sortBy={p.sortBy}
+          viewMode={p.viewMode}
+          labels={p.labels}
+          onSortChange={p.onSortChange}
+          onViewModeChange={p.onViewModeChange}
+        />
+        <FoldersOverviewSearchInput
+          query={p.searchQuery}
+          labels={p.labels}
+          onChange={p.onSearchChange}
+        />
+        <button
+          type="button"
+          data-slot="folders-overview-create"
+          onClick={p.onCreateFolder}
+          className={foldersOverviewPrimaryBtnClass}
+        >
+          <Plus className="size-3.5" aria-hidden="true" />
+          <span>{p.labels.createFolderAction}</span>
+        </button>
+      </div>
     </div>
   </div>
 );
-const FolderCollaboratorStack = ({
-  collaborators,
-  labels,
-}: {
+const FolderCollaboratorStack = (p: {
   collaborators?: readonly FoldersOverviewCollaborator[];
   labels: FoldersOverviewScreenLabels;
 }) => {
-  if (!collaborators || collaborators.length === 0) return null;
-  const visible = collaborators.slice(0, 3);
-  const extra = collaborators.length - visible.length;
-  const names = collaborators.map((item) => item.name).join("、");
+  if (!p.collaborators || p.collaborators.length === 0) return null;
+  const visible = p.collaborators.slice(0, 2);
+  const extra = p.collaborators.length - visible.length;
+  const names = p.collaborators.map((item) => item.name).join("、");
   return (
     <span
-      aria-label={labels.collaboratorsAriaLabel(names)}
+      aria-label={p.labels.collaboratorsAriaLabel(names)}
       title={names}
-      className="inline-flex shrink-0 items-center -space-x-1.5"
+      className="inline-flex shrink-0 items-center -space-x-1"
     >
       {visible.map((member) => (
         <span
           key={member.id}
-          className="inline-flex size-6 items-center justify-center rounded-full border border-card bg-secondary text-[10px] font-semibold text-secondary-foreground"
+          className="inline-flex size-5 items-center justify-center rounded-full border border-card bg-secondary text-[9px] font-semibold text-secondary-foreground"
         >
           {getFolderCollaboratorInitials(member)}
         </span>
       ))}
       {extra > 0 && (
-        <span className="inline-flex size-6 items-center justify-center rounded-full border border-card bg-muted font-mono text-[10px] font-medium text-muted-foreground">
+        <span className="inline-flex size-5 items-center justify-center rounded-full border border-card bg-muted font-mono text-[9px] font-medium text-muted-foreground">
           +{extra}
         </span>
       )}
@@ -677,34 +632,7 @@ const FolderCollaboratorStack = ({
   );
 };
 
-const FolderStatusBadges = ({
-  folder,
-  labels,
-}: {
-  folder: FoldersOverviewFolderItem;
-  labels: FoldersOverviewScreenLabels;
-}) => (
-  <span className="inline-flex flex-wrap items-center gap-1">
-    {folder.pinned && (
-      <span className={foldersOverviewBadgeVariants({ kind: "pinned" })}>{labels.pinnedBadge}</span>
-    )}
-    {folder.shared && (
-      <span className={foldersOverviewBadgeVariants({ kind: "shared" })}>{labels.sharedBadge}</span>
-    )}
-    {folder.archived && (
-      <span className={foldersOverviewBadgeVariants({ kind: "archived" })}>
-        {labels.archivedBadge}
-      </span>
-    )}
-  </span>
-);
-
-const FolderGridCard = ({
-  folder,
-  labels,
-  formatValue,
-  onSelect,
-}: {
+const FolderGridCard = (p: {
   folder: FoldersOverviewFolderItem;
   labels: FoldersOverviewScreenLabels;
   formatValue?: (value: number) => string;
@@ -713,45 +641,62 @@ const FolderGridCard = ({
   <button
     type="button"
     data-slot="folders-overview-card"
-    data-folder-id={folder.id}
-    onClick={() => onSelect?.(folder)}
+    data-folder-id={p.folder.id}
+    onClick={() => p.onSelect?.(p.folder)}
     className={foldersOverviewCardClass}
   >
-    <div className="flex w-full items-start justify-between gap-2">
-      <span
-        className={foldersOverviewToneVariants({ tone: folder.tone ?? "primary", size: "md" })}
-        aria-hidden="true"
-      >
-        <Folder className="size-5" />
-      </span>
-      <FolderStatusBadges folder={folder} labels={labels} />
-    </div>
-    <div className="min-w-0">
-      <span className="block truncate text-sm font-semibold text-foreground">{folder.name}</span>
-      {folder.description && (
-        <span className="mt-0.5 line-clamp-2 block text-xs text-muted-foreground">
-          {folder.description}
+    <span
+      className={foldersOverviewToneVariants({ tone: p.folder.tone ?? "primary", size: "md" })}
+      aria-hidden="true"
+    >
+      <Folder className="size-4 fill-current/15" />
+    </span>
+    <div className="min-w-0 flex-1">
+      <div className="flex items-center gap-1.5">
+        <span className="truncate text-[12.5px] font-semibold text-foreground">
+          {p.folder.name}
         </span>
-      )}
-    </div>
-    <div className="mt-auto flex w-full items-center justify-between gap-2 border-t border-border pt-2.5 text-xs">
-      <span className="font-mono text-muted-foreground">
-        {labels.filesCountLabel(formatFoldersOverviewNumber(folder.fileCount, formatValue))}
-      </span>
-      <div className="flex items-center gap-2">
-        <FolderCollaboratorStack collaborators={folder.collaborators} labels={labels} />
-        <span className="shrink-0 text-muted-foreground">{folder.updatedAt}</span>
+        {p.folder.archived && (
+          <span className={foldersOverviewBadgeVariants({ kind: "archived" })}>
+            {p.labels.archivedBadge}
+          </span>
+        )}
+      </div>
+      <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted-foreground tabular-nums">
+        {p.folder.shared ? (
+          <Users className="size-3 shrink-0" aria-hidden="true" />
+        ) : (
+          <Lock className="size-3 shrink-0" aria-hidden="true" />
+        )}
+        <span className="truncate">
+          {p.folder.shared ? p.labels.sharedBadge : "私有"} ·{" "}
+          {p.labels.filesCountLabel(formatFoldersOverviewNumber(p.folder.fileCount, p.formatValue))}
+        </span>
       </div>
     </div>
+    <FolderCollaboratorStack collaborators={p.folder.collaborators} labels={p.labels} />
   </button>
 );
 
-const FolderListRow = ({
-  folder,
-  labels,
-  formatValue,
-  onSelect,
-}: {
+const FolderRowBadges = (p: {
+  folder: FoldersOverviewFolderItem;
+  labels: FoldersOverviewScreenLabels;
+}) => (
+  <>
+    {p.folder.shared && (
+      <span className={foldersOverviewBadgeVariants({ kind: "shared" })}>
+        {p.labels.sharedBadge}
+      </span>
+    )}
+    {p.folder.archived && (
+      <span className={foldersOverviewBadgeVariants({ kind: "archived" })}>
+        {p.labels.archivedBadge}
+      </span>
+    )}
+  </>
+);
+
+const FolderListRow = (p: {
   folder: FoldersOverviewFolderItem;
   labels: FoldersOverviewScreenLabels;
   formatValue?: (value: number) => string;
@@ -760,62 +705,59 @@ const FolderListRow = ({
   <button
     type="button"
     data-slot="folders-overview-row"
-    data-folder-id={folder.id}
-    onClick={() => onSelect?.(folder)}
+    data-folder-id={p.folder.id}
+    onClick={() => p.onSelect?.(p.folder)}
     className={foldersOverviewRowClass}
   >
     <div className="flex min-w-0 flex-1 items-center gap-3">
       <span
-        className={foldersOverviewToneVariants({ tone: folder.tone ?? "primary", size: "sm" })}
+        className={foldersOverviewToneVariants({ tone: p.folder.tone ?? "primary", size: "sm" })}
         aria-hidden="true"
       >
-        <Folder className="size-4" />
+        <Folder className="size-3.5 fill-current/15" />
       </span>
       <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="truncate text-sm font-semibold text-foreground">{folder.name}</span>
-          <FolderStatusBadges folder={folder} labels={labels} />
+        <div className="flex items-center gap-2">
+          <span className="truncate text-[12.5px] font-semibold text-foreground">
+            {p.folder.name}
+          </span>
+          <FolderRowBadges folder={p.folder} labels={p.labels} />
         </div>
-        {folder.description && (
-          <span className="block truncate text-xs text-muted-foreground">{folder.description}</span>
+        {p.folder.description && (
+          <span className="block truncate text-[11.5px] text-muted-foreground">
+            {p.folder.description}
+          </span>
         )}
       </div>
     </div>
-    <div className="flex shrink-0 items-center gap-4 text-xs">
-      <span className="hidden items-center gap-1 font-mono text-muted-foreground @[520px]:inline-flex">
-        {labels.filesCountLabel(formatFoldersOverviewNumber(folder.fileCount, formatValue))}
+    <div className="flex shrink-0 items-center gap-3.5 text-[11.5px] text-muted-foreground tabular-nums">
+      <span className="hidden font-mono @[520px]:inline">
+        {p.labels.filesCountLabel(formatFoldersOverviewNumber(p.folder.fileCount, p.formatValue))}
       </span>
-      <FolderCollaboratorStack collaborators={folder.collaborators} labels={labels} />
-      <span className="inline-flex items-center gap-1 text-muted-foreground">
-        <Users className="size-3.5 @[520px]:hidden" aria-hidden="true" />
-        <span>{labels.updatedAtPrefix(folder.updatedAt)}</span>
-      </span>
+      <FolderCollaboratorStack collaborators={p.folder.collaborators} labels={p.labels} />
+      <span className="shrink-0">{p.folder.updatedAt}</span>
     </div>
   </button>
 );
 
-const FoldersFilteredEmpty = ({
-  labels,
-  onReset,
-}: {
-  labels: FoldersOverviewScreenLabels;
-  onReset: () => void;
-}) => (
+const FoldersFilteredEmpty = (p: { labels: FoldersOverviewScreenLabels; onReset: () => void }) => (
   <div
     data-slot="folders-overview-filtered-empty"
-    className="box-border flex flex-col items-center justify-center gap-2.5 rounded-2xl border border-dashed border-border bg-muted/30 px-4 py-10 text-center"
+    className="box-border flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-secondary/30 px-4 py-10 text-center"
   >
-    <span className="inline-flex size-10 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-      <FolderSearch className="size-5" aria-hidden="true" />
+    <span className="inline-flex size-9 items-center justify-center rounded-xl bg-secondary text-muted-foreground">
+      <FolderSearch className="size-4" aria-hidden="true" />
     </span>
-    <p className="m-0 text-sm font-semibold text-foreground">{labels.filteredEmptyTitle}</p>
-    <p className="m-0 max-w-sm text-xs text-muted-foreground">{labels.filteredEmptyDescription}</p>
+    <p className="m-0 text-[13px] font-semibold text-foreground">{p.labels.filteredEmptyTitle}</p>
+    <p className="m-0 max-w-sm text-[12px] text-muted-foreground">
+      {p.labels.filteredEmptyDescription}
+    </p>
     <button
       type="button"
-      onClick={onReset}
-      className="box-border mt-1 cursor-pointer appearance-none rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
+      onClick={p.onReset}
+      className="box-border mt-1 cursor-pointer appearance-none rounded-lg border-0 bg-card px-3 py-1.5 text-[12px] font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
-      {labels.resetFiltersAction}
+      {p.labels.resetFiltersAction}
     </button>
   </div>
 );
@@ -835,7 +777,10 @@ const FoldersOverviewCollection = (p: FoldersOverviewCollectionProps) => {
   }
   if (p.viewMode === "list") {
     return (
-      <div data-slot="folders-overview-list" className="flex flex-col gap-2">
+      <div
+        data-slot="folders-overview-list"
+        className="divide-y divide-border/60 overflow-hidden rounded-xl bg-card shadow-[0_0_0_0.5px_var(--ui-border)]"
+      >
         {p.folders.map((folder) => (
           <FolderListRow
             key={folder.id}
@@ -851,7 +796,7 @@ const FoldersOverviewCollection = (p: FoldersOverviewCollectionProps) => {
   return (
     <div
       data-slot="folders-overview-grid"
-      className="grid grid-cols-1 gap-3 @[540px]:grid-cols-2 @[880px]:grid-cols-3"
+      className="grid grid-cols-1 gap-3 @[540px]:grid-cols-2 @[860px]:grid-cols-3"
     >
       {p.folders.map((folder) => (
         <FolderGridCard
@@ -865,6 +810,15 @@ const FoldersOverviewCollection = (p: FoldersOverviewCollectionProps) => {
     </div>
   );
 };
+const resolveTemplateFileType = (tone?: FoldersOverviewTone): string => {
+  if (tone === "success") return "xlsx";
+  if (tone === "info") return "docx";
+  if (tone === "warning") return "pptx";
+  if (tone === "signal") return "fig";
+  if (tone === "neutral") return "md";
+  return "pdf";
+};
+
 interface FoldersOverviewTemplatesProps {
   templates: readonly FoldersOverviewTemplateItem[];
   labels: FoldersOverviewScreenLabels;
@@ -872,36 +826,12 @@ interface FoldersOverviewTemplatesProps {
   onUseTemplate?: (template: FoldersOverviewTemplateItem) => void;
 }
 
-interface FolderTemplateCardProps {
+const FolderTemplateCard = (p: {
   template: FoldersOverviewTemplateItem;
   labels: FoldersOverviewScreenLabels;
   formatValue?: (value: number) => string;
   onUseTemplate?: (template: FoldersOverviewTemplateItem) => void;
-}
-
-const FolderTemplateFooter = ({
-  fileCount,
-  labels,
-  formatValue,
-}: {
-  fileCount?: number;
-  labels: FoldersOverviewScreenLabels;
-  formatValue?: (value: number) => string;
 }) => (
-  <div className="mt-auto flex w-full items-center justify-between gap-2 pt-1 text-xs">
-    <span className="font-mono text-muted-foreground">
-      {fileCount !== undefined
-        ? labels.templateFilesCount(formatFoldersOverviewNumber(fileCount, formatValue))
-        : ""}
-    </span>
-    <span className="inline-flex items-center gap-1 font-medium text-info">
-      <span>{labels.useTemplateAction}</span>
-      <ArrowUpRight className="size-3.5" aria-hidden="true" />
-    </span>
-  </div>
-);
-
-const FolderTemplateCard = (p: FolderTemplateCardProps) => (
   <button
     type="button"
     data-slot="folders-overview-template-card"
@@ -909,52 +839,54 @@ const FolderTemplateCard = (p: FolderTemplateCardProps) => (
     onClick={() => p.onUseTemplate?.(p.template)}
     className={foldersOverviewTemplateCardClass}
   >
-    <div className="flex w-full items-start justify-between gap-2">
-      <span
-        className={foldersOverviewToneVariants({
-          tone: p.template.tone ?? "neutral",
-          size: "sm",
-        })}
-        aria-hidden="true"
-      >
-        <FileStack className="size-4" />
-      </span>
-      {p.template.category && (
-        <span className={foldersOverviewBadgeVariants({ kind: "category" })}>
-          {p.template.category}
-        </span>
-      )}
+    <div
+      aria-hidden="true"
+      className="flex h-[126px] w-full items-center justify-center rounded-xl bg-secondary/45 shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) group-hover:bg-secondary/75"
+    >
+      <FileType type={resolveTemplateFileType(p.template.tone)} size="lg" />
     </div>
-    <div className="min-w-0">
-      <span className="block truncate text-sm font-semibold text-foreground">
-        {p.template.title}
-      </span>
-      {p.template.description && (
-        <span className="mt-0.5 line-clamp-2 block text-xs text-muted-foreground">
-          {p.template.description}
+    <div className="min-w-0 px-0.5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="truncate text-[12.5px] font-semibold text-foreground">
+          {p.template.title}
         </span>
-      )}
+        <ArrowUpRight
+          className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity duration-(--ui-duration-fast) group-hover:opacity-100"
+          aria-hidden="true"
+        />
+      </div>
+      <span className="mt-0.5 block truncate text-[11px] text-muted-foreground tabular-nums">
+        {[
+          p.template.category,
+          p.template.fileCount !== undefined
+            ? p.labels.templateFilesCount(
+                formatFoldersOverviewNumber(p.template.fileCount, p.formatValue),
+              )
+            : undefined,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      </span>
     </div>
-    <FolderTemplateFooter
-      fileCount={p.template.fileCount}
-      labels={p.labels}
-      formatValue={p.formatValue}
-    />
   </button>
 );
 
 const FoldersOverviewTemplatesSection = (p: FoldersOverviewTemplatesProps) => {
   if (p.templates.length === 0) return null;
   return (
-    <section
-      data-slot="folders-overview-templates"
-      className="flex flex-col gap-3 border-t border-border pt-5"
-    >
-      <div className="min-w-0">
-        <h2 className="m-0 text-sm font-semibold text-foreground">{p.labels.templatesHeading}</h2>
-        <p className="m-0 mt-0.5 text-xs text-muted-foreground">{p.labels.templatesSubtitle}</p>
+    <section data-slot="folders-overview-templates" className="flex flex-col gap-3 pt-1">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+          <span>{p.labels.templatesHeading}</span>
+          <span className="font-mono font-normal tabular-nums">
+            {formatFoldersOverviewNumber(p.templates.length, p.formatValue)}
+          </span>
+        </div>
+        <span className="hidden text-[11.5px] text-muted-foreground @[640px]:inline">
+          {p.labels.templatesSubtitle}
+        </span>
       </div>
-      <div className="grid grid-cols-1 gap-3 @[540px]:grid-cols-2 @[880px]:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 @[540px]:grid-cols-2 @[860px]:grid-cols-3">
         {p.templates.map((template) => (
           <FolderTemplateCard
             key={template.id}
@@ -1049,13 +981,11 @@ const FoldersOverviewBody = <TSource,>(p: {
     <FoldersOverviewHeader
       title={p.state.model.title}
       subtitle={p.state.model.subtitle}
-      visibleCount={p.state.visibleFolders.length}
       labels={p.state.labels}
-      formatValue={p.props.formatValue}
-      onCreateFolder={p.props.onCreateFolder}
     />
     <FoldersOverviewControls
       folders={p.state.folders}
+      visibleCount={p.state.visibleFolders.length}
       activeTab={p.state.activeTab}
       searchQuery={p.state.searchQuery}
       sortBy={p.state.sortBy}
@@ -1066,6 +996,7 @@ const FoldersOverviewBody = <TSource,>(p: {
       onSearchChange={p.state.setSearchQuery}
       onSortChange={p.state.setSortBy}
       onViewModeChange={p.state.setViewMode}
+      onCreateFolder={p.props.onCreateFolder}
     />
     <FoldersOverviewCollection
       folders={p.state.visibleFolders}

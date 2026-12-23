@@ -1,6 +1,6 @@
 "use client";
 
-import { PromptExplorerScreen, type PromptExplorerScreenData } from "@matt-ui/ui";
+import { PromptExplorerScreen, type PromptExplorerScreenData } from "@matt-ui/screens";
 import { RAW_PROMPT_INSIGHTS_PAYLOAD, type RawPromptInsightsPayload } from "./data";
 
 const adaptPromptInsights = (raw: RawPromptInsightsPayload): PromptExplorerScreenData => ({

@@ -1,6 +1,6 @@
 "use client";
 
-import { AgentActivityScreen, type AgentActivityScreenData } from "@matt-ui/ui";
+import { AgentActivityScreen, type AgentActivityScreenData } from "@matt-ui/screens";
 import { RAW_AUDIT_STREAM_PAYLOAD, type RawAuditStreamPayload } from "./data";
 
 const adaptAuditStream = (raw: RawAuditStreamPayload): AgentActivityScreenData => ({

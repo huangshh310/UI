@@ -23,7 +23,16 @@ import {
 } from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
-import { Activity, Clock, Plus, Search, SlidersHorizontal, Users, X } from "lucide-react";
+import {
+  Activity,
+  Clock,
+  LayoutGrid,
+  List,
+  Plus,
+  Search,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
 import {
   type ComponentProps,
   type FormEvent,
@@ -39,8 +48,8 @@ export const agentsDirectoryRootVariants = cva(
   {
     variants: {
       inShell: {
-        false: "h-[800px] min-h-[660px] rounded-2xl border border-border shadow-xs",
-        true: "h-full min-h-[660px]",
+        false: "h-[800px] min-h-[660px] rounded-2xl shadow-[0_0_0_0.5px_var(--ui-border)]",
+        true: "h-full min-h-0 bg-card",
       },
     },
     defaultVariants: { inShell: false },
@@ -48,12 +57,12 @@ export const agentsDirectoryRootVariants = cva(
 );
 
 export const agentsDirectoryStatusBadgeVariants = cva(
-  "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium leading-none",
+  "inline-flex shrink-0 items-center gap-1 rounded-[5px] px-1.5 py-0.5 text-[10.5px] font-medium leading-none",
   {
     variants: {
       status: {
         active: "bg-success/12 text-success",
-        idle: "bg-secondary text-muted-foreground",
+        idle: "bg-secondary/80 text-muted-foreground",
         paused: "bg-warning/14 text-warning",
         degraded: "bg-destructive/12 text-destructive",
       },
@@ -63,7 +72,7 @@ export const agentsDirectoryStatusBadgeVariants = cva(
 );
 
 export const agentsDirectoryRunStatusVariants = cva(
-  "inline-flex shrink-0 items-center rounded-md px-1.5 py-0.5 text-[10px] font-medium leading-none",
+  "inline-flex shrink-0 items-center rounded-[5px] px-1.5 py-0.5 text-[10.5px] font-medium leading-none",
   {
     variants: {
       status: {
@@ -77,12 +86,26 @@ export const agentsDirectoryRunStatusVariants = cva(
 );
 
 export const agentsDirectoryCardVariants = cva(
-  "box-border flex w-full cursor-pointer appearance-none flex-col justify-between gap-4 rounded-2xl border p-5 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+  "box-border flex w-full cursor-pointer appearance-none flex-col justify-between gap-3 rounded-xl border-0 bg-card p-4 text-left transition-all duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       selected: {
-        false: "border-border bg-card hover:bg-accent/40",
-        true: "border-border bg-secondary/75 ring-1 ring-ring/45 ring-1 ring-ring",
+        false:
+          "shadow-[0_0_0_0.5px_var(--ui-border)] hover:bg-secondary/35 hover:shadow-[0_0_0_0.5px_var(--ui-border-strong)]",
+        true: "bg-signal/[0.04] shadow-[0_0_0_1.5px_var(--ui-signal)]",
+      },
+    },
+    defaultVariants: { selected: false },
+  },
+);
+
+export const agentsDirectoryListRowVariants = cva(
+  "box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-3 border-0 border-b border-border/50 bg-card px-4 py-2.5 text-left transition-colors duration-(--ui-duration-fast) last:border-b-0 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+  {
+    variants: {
+      selected: {
+        false: "hover:bg-secondary/35",
+        true: "bg-signal/[0.04] ring-1 ring-inset ring-signal/35",
       },
     },
     defaultVariants: { selected: false },
@@ -90,32 +113,56 @@ export const agentsDirectoryCardVariants = cva(
 );
 
 export const agentsDirectoryFilterChipVariants = cva(
-  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-lg border px-2.5 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+  "box-border inline-flex h-6 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-md border-0 px-2 text-[11.5px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       active: {
-        false: "border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground",
-        true: "border-info/30 bg-info/12 text-info",
+        false: "bg-transparent text-muted-foreground hover:text-foreground",
+        true: "bg-card text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { active: false },
   },
 );
 
+export const agentsDirectoryViewToggleVariants = cva(
+  "box-border inline-flex h-6 w-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-md border-0 transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none",
+  {
+    variants: {
+      active: {
+        false: "bg-transparent text-muted-foreground hover:text-foreground",
+        true: "bg-secondary/80 text-foreground",
+      },
+    },
+    defaultVariants: { active: false },
+  },
+);
+
+export const AGENT_AVATAR_TONE_CLASSES: readonly string[] = [
+  "bg-info/12 text-info",
+  "bg-success/12 text-success",
+  "bg-warning/14 text-warning",
+  "bg-signal/12 text-signal",
+  "bg-secondary text-foreground",
+];
+
+export const agentsDirectoryHeaderClass =
+  "box-border flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5";
+
 export const agentsDirectoryPrimaryButtonClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-2.5 text-[11.5px] font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground motion-reduce:transition-none";
 
 export const agentsDirectorySecondaryButtonClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-card px-2.5 text-[11.5px] font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground motion-reduce:transition-none";
 
 export const agentsDirectoryIconButtonClass =
-  "box-border inline-flex size-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
+  "box-border inline-flex size-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-card text-muted-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 
 export const agentsDirectoryInputClass =
-  "box-border h-8 w-full rounded-lg border border-border bg-background px-2.5 text-xs text-foreground outline-none placeholder:text-muted-foreground focus:border-ring/50 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
+  "box-border h-7 w-full rounded-lg border-0 bg-card px-2.5 text-xs text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] outline-none placeholder:text-muted-foreground focus-visible:shadow-[0_0_0_1px_var(--ui-ring)]";
 
 export const agentsDirectoryScrollAreaClass =
-  "min-h-0 flex-1 overflow-auto outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "min-h-0 flex-1 overflow-auto bg-card outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 /** 智能体运行状态 */
 export type AgentDirectoryStatus = "active" | "idle" | "paused" | "degraded";
 
@@ -153,6 +200,7 @@ export interface AgentDirectoryItem {
   model: string;
   owner?: string;
   successRate?: number;
+  costLabel?: string;
   totalRuns: number;
   lastActiveAt: string;
   config: AgentDirectoryConfig;
@@ -231,7 +279,13 @@ export interface AgentsDirectoryLabels extends DataStateLabels {
   cancelAction: string;
   submitCreateAction: string;
   justCreatedTime: string;
+  gridViewAriaLabel?: string;
+  listViewAriaLabel?: string;
+  viewModeLegend?: string;
 }
+
+/** 目录展示模式 */
+export type AgentDirectoryViewMode = "grid" | "list";
 
 export interface AgentsDirectoryScreenBaseProps
   extends Omit<ComponentProps<"div">, "children">, DataStatusProps {
@@ -257,6 +311,12 @@ export interface AgentsDirectoryScreenBaseProps
   defaultSearchQuery?: string;
   /** 搜索词变更时触发 */
   onSearchQueryChange?: (query: string) => void;
+  /** 受控视图模式（卡片网格或通透列表） */
+  viewMode?: AgentDirectoryViewMode;
+  /** 非受控初始视图模式 */
+  defaultViewMode?: AgentDirectoryViewMode;
+  /** 切换视图模式时触发 */
+  onViewModeChange?: (mode: AgentDirectoryViewMode) => void;
   /** 受控新建智能体面板开关状态 */
   createOpen?: boolean;
   /** 非受控新建面板默认打开状态 */
@@ -341,6 +401,9 @@ export const DEFAULT_AGENTS_DIRECTORY_LABELS: AgentsDirectoryLabels = {
   cancelAction: "取消",
   submitCreateAction: "创建智能体",
   justCreatedTime: "刚刚",
+  gridViewAriaLabel: "卡片网格视图",
+  listViewAriaLabel: "列表视图",
+  viewModeLegend: "切换目录展示视图",
 };
 
 interface AgentPixelCell {
@@ -370,6 +433,19 @@ const hashAgentName = (seed: string): number => {
   return hash >>> 0;
 };
 
+const resolveAgentAvatarInitial = (name: string): string => {
+  const trimmed = name.trim();
+  return trimmed ? trimmed.slice(0, 1).toUpperCase() : "A";
+};
+
+const resolveAgentAvatarToneClass = (name: string): string => {
+  const idx =
+    hashAgentName(name.trim().toLowerCase() || "agent") % AGENT_AVATAR_TONE_CLASSES.length;
+  return (
+    AGENT_AVATAR_TONE_CLASSES[idx] ?? AGENT_AVATAR_TONE_CLASSES[0] ?? "bg-secondary text-foreground"
+  );
+};
+
 const resolveCellTone = (
   bitOn: boolean,
   accentOn: boolean,
@@ -396,10 +472,8 @@ const buildPlaceholderPixelMark = (): AgentPixelMarkSpec => {
   };
 };
 
-const toneToChar = (tone: AgentPixelCell["tone"]): string => {
-  if (tone === "off") return "0";
-  return tone === "accent" ? "2" : "1";
-};
+const toneToChar = (tone: AgentPixelCell["tone"]): string =>
+  tone === "off" ? "0" : tone === "accent" ? "2" : "1";
 
 const buildHashedPixelCells = (
   h1: number,
@@ -424,19 +498,18 @@ const buildHashedPixelCells = (
 export const buildAgentPixelMark = (name: string): AgentPixelMarkSpec => {
   const normalized = name.trim().toLowerCase();
   if (!normalized) return buildPlaceholderPixelMark();
-
   const h1 = hashAgentName(normalized);
   const h2 = hashAgentName(`${normalized}#mark`);
   const fillToken = PIXEL_MARK_PALETTE[h1 % PIXEL_MARK_PALETTE.length] ?? "var(--ui-primary)";
   const { cells, patternKey } = buildHashedPixelCells(h1, h2);
-
+  const seedHex = `PX-${(h1 & 0xffff).toString(16).toUpperCase().padStart(4, "0")}`;
   return {
     cells,
     fillToken,
     accentToken: "var(--ui-foreground)",
     emptyToken: "var(--ui-muted)",
     patternKey,
-    seedHex: `PX-${(h1 & 0xffff).toString(16).toUpperCase().padStart(4, "0")}`,
+    seedHex,
   };
 };
 
@@ -480,9 +553,9 @@ const filterDirectoryAgents = (
   return agents.filter((agent) => {
     if (statusFilter !== "all" && agent.status !== statusFilter) return false;
     if (!needle) return true;
-    const haystack =
-      `${agent.name} ${agent.role} ${agent.description} ${agent.model}`.toLowerCase();
-    return haystack.includes(needle);
+    return `${agent.name} ${agent.role} ${agent.description} ${agent.model}`
+      .toLowerCase()
+      .includes(needle);
   });
 };
 
@@ -525,41 +598,15 @@ const useDirectoryControlledState = <T,>(
   return [value, setValue] as const;
 };
 
+const DIRECTORY_OWN_PROP_KEYS = new Set(
+  "data adapter status error onRetry loadingState emptyState errorState shell shellData selectedAgentId defaultSelectedAgentId onSelectAgent statusFilter defaultStatusFilter onStatusFilterChange searchQuery defaultSearchQuery onSearchQueryChange viewMode defaultViewMode onViewModeChange createOpen defaultCreateOpen onCreateOpenChange onCreateAgent formatValue labels className style".split(
+    " ",
+  ),
+);
+
 const stripAgentsDirectoryProps = (
   props: AgentsDirectoryScreenBaseProps & { data?: unknown; adapter?: unknown },
-) => {
-  const {
-    data: _dt,
-    adapter: _ad,
-    status: _st,
-    error: _err,
-    onRetry: _or,
-    loadingState: _ls,
-    emptyState: _es,
-    errorState: _ers,
-    shell: _sh,
-    shellData: _sd,
-    selectedAgentId: _sai,
-    defaultSelectedAgentId: _dsai,
-    onSelectAgent: _osa,
-    statusFilter: _sf,
-    defaultStatusFilter: _dsf,
-    onStatusFilterChange: _osfc,
-    searchQuery: _sq,
-    defaultSearchQuery: _dsq,
-    onSearchQueryChange: _osqc,
-    createOpen: _co,
-    defaultCreateOpen: _dco,
-    onCreateOpenChange: _ococ,
-    onCreateAgent: _oca,
-    formatValue: _fv,
-    labels: _lb,
-    className: _cn,
-    style: _sy,
-    ...domProps
-  } = props;
-  return domProps;
-};
+) => Object.fromEntries(Object.entries(props).filter(([key]) => !DIRECTORY_OWN_PROP_KEYS.has(key)));
 interface AgentPixelMarkProps {
   name: string;
   size?: number;
@@ -568,7 +615,7 @@ interface AgentPixelMarkProps {
 
 const AgentPixelMark = ({
   name,
-  size = 36,
+  size = 24,
   slot = "agents-directory-pixel-mark",
 }: AgentPixelMarkProps) => {
   const spec = buildAgentPixelMark(name);
@@ -615,28 +662,83 @@ interface DirectoryHeaderBarProps {
   activeCount: number;
   statusFilter: AgentDirectoryStatusFilter;
   searchQuery: string;
+  viewMode: AgentDirectoryViewMode;
   labels: AgentsDirectoryLabels;
   formatValue?: (value: number) => string;
   onStatusFilterChange: (next: AgentDirectoryStatusFilter) => void;
   onSearchQueryChange: (query: string) => void;
+  onViewModeChange: (mode: AgentDirectoryViewMode) => void;
   onOpenCreate: () => void;
 }
 
+const DirectoryStatusTabs = ({
+  statusFilter,
+  labels,
+  onStatusFilterChange,
+}: Pick<DirectoryHeaderBarProps, "statusFilter" | "labels" | "onStatusFilterChange">) => (
+  <fieldset className="m-0 inline-flex h-7 flex-wrap items-center gap-0.5 rounded-lg border-0 bg-secondary/60 p-0.5">
+    <legend className="sr-only">{labels.filterLegend}</legend>
+    <button
+      type="button"
+      aria-pressed={statusFilter === "all"}
+      onClick={() => onStatusFilterChange("all")}
+      className={agentsDirectoryFilterChipVariants({ active: statusFilter === "all" })}
+    >
+      {labels.filterAll}
+    </button>
+    {DIRECTORY_STATUS_ORDER.map((status) => (
+      <button
+        key={status}
+        type="button"
+        aria-pressed={statusFilter === status}
+        onClick={() => onStatusFilterChange(status)}
+        className={agentsDirectoryFilterChipVariants({ active: statusFilter === status })}
+      >
+        {getDirectoryStatusLabel(status, labels)}
+      </button>
+    ))}
+  </fieldset>
+);
+
+const DirectoryViewToggle = ({
+  viewMode,
+  labels,
+  onViewModeChange,
+}: Pick<DirectoryHeaderBarProps, "viewMode" | "labels" | "onViewModeChange">) => (
+  <fieldset className="m-0 inline-flex h-7 shrink-0 items-center gap-0.5 rounded-lg border-0 bg-card p-0.5 shadow-[0_0_0_0.5px_var(--ui-border)]">
+    <legend className="sr-only">{labels.viewModeLegend ?? "切换目录展示视图"}</legend>
+    <button
+      type="button"
+      aria-label={labels.gridViewAriaLabel ?? "卡片网格视图"}
+      aria-pressed={viewMode === "grid"}
+      data-slot="agents-directory-view-grid"
+      onClick={() => onViewModeChange("grid")}
+      className={agentsDirectoryViewToggleVariants({ active: viewMode === "grid" })}
+    >
+      <LayoutGrid className="size-3.5" aria-hidden="true" />
+    </button>
+    <button
+      type="button"
+      aria-label={labels.listViewAriaLabel ?? "列表视图"}
+      aria-pressed={viewMode === "list"}
+      data-slot="agents-directory-view-list"
+      onClick={() => onViewModeChange("list")}
+      className={agentsDirectoryViewToggleVariants({ active: viewMode === "list" })}
+    >
+      <List className="size-3.5" aria-hidden="true" />
+    </button>
+  </fieldset>
+);
+
 const DirectoryHeaderActions = (
-  props: Pick<
-    DirectoryHeaderBarProps,
-    "totalCount" | "activeCount" | "labels" | "formatValue" | "onOpenCreate"
-  >,
+  props: Pick<DirectoryHeaderBarProps, "viewMode" | "labels" | "onViewModeChange" | "onOpenCreate">,
 ) => (
-  <div className="flex flex-wrap items-center gap-2">
-    <span className="rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-medium text-foreground">
-      {props.labels.totalAgentsSummary(formatDirectoryNumber(props.totalCount, props.formatValue))}
-    </span>
-    <span className="rounded-full bg-success/12 px-2.5 py-0.5 text-[11px] font-medium text-success">
-      {props.labels.activeAgentsSummary(
-        formatDirectoryNumber(props.activeCount, props.formatValue),
-      )}
-    </span>
+  <div className="flex shrink-0 items-center gap-1.5">
+    <DirectoryViewToggle
+      viewMode={props.viewMode}
+      labels={props.labels}
+      onViewModeChange={props.onViewModeChange}
+    />
     <button
       type="button"
       data-slot="agents-directory-create-trigger"
@@ -649,119 +751,56 @@ const DirectoryHeaderActions = (
   </div>
 );
 
-const DirectoryHeaderTop = (
-  props: Pick<
-    DirectoryHeaderBarProps,
-    | "title"
-    | "subtitle"
-    | "teamName"
-    | "totalCount"
-    | "activeCount"
-    | "labels"
-    | "formatValue"
-    | "onOpenCreate"
-  >,
-) => (
-  <div className="flex flex-wrap items-center justify-between gap-3">
-    <div className="flex min-w-0 items-center gap-2.5">
-      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-secondary text-info">
-        <Users className="size-4" aria-hidden="true" />
-      </span>
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="m-0 truncate text-sm font-semibold text-foreground">{props.title}</h2>
-          {props.teamName && (
-            <span className="rounded-md bg-secondary px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
-              {props.teamName}
-            </span>
-          )}
-        </div>
-        {props.subtitle && (
-          <p className="m-0 truncate text-xs text-muted-foreground">{props.subtitle}</p>
-        )}
-      </div>
-    </div>
-    <DirectoryHeaderActions
-      totalCount={props.totalCount}
-      activeCount={props.activeCount}
-      labels={props.labels}
-      formatValue={props.formatValue}
-      onOpenCreate={props.onOpenCreate}
-    />
-  </div>
-);
-
-const DirectoryFilterRow = (
-  props: Pick<
-    DirectoryHeaderBarProps,
-    "statusFilter" | "searchQuery" | "labels" | "onStatusFilterChange" | "onSearchQueryChange"
-  >,
-) => (
-  <div className="flex flex-wrap items-center justify-between gap-2.5">
-    <div className="relative w-full max-w-xs">
-      <Search
-        className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
-        aria-hidden="true"
-      />
-      <input
-        type="search"
-        value={props.searchQuery}
-        onChange={(ev) => props.onSearchQueryChange(ev.target.value)}
-        aria-label={props.labels.searchAriaLabel}
-        placeholder={props.labels.searchPlaceholder}
-        className={`${agentsDirectoryInputClass} pl-8`}
-      />
-    </div>
-    <fieldset className="m-0 flex flex-wrap items-center gap-1 border-0 p-0">
-      <legend className="sr-only">{props.labels.filterLegend}</legend>
-      <button
-        type="button"
-        aria-pressed={props.statusFilter === "all"}
-        onClick={() => props.onStatusFilterChange("all")}
-        className={agentsDirectoryFilterChipVariants({ active: props.statusFilter === "all" })}
-      >
-        {props.labels.filterAll}
-      </button>
-      {DIRECTORY_STATUS_ORDER.map((status) => (
-        <button
-          key={status}
-          type="button"
-          aria-pressed={props.statusFilter === status}
-          onClick={() => props.onStatusFilterChange(status)}
-          className={agentsDirectoryFilterChipVariants({ active: props.statusFilter === status })}
-        >
-          {getDirectoryStatusLabel(status, props.labels)}
-        </button>
-      ))}
-    </fieldset>
-  </div>
-);
-
 const DirectoryHeaderBar = (props: DirectoryHeaderBarProps) => (
   <header
     data-slot="agents-directory-header"
-    className="flex shrink-0 flex-col gap-3 border-b border-border bg-card px-5 py-3.5"
+    className="flex shrink-0 flex-col border-b border-border/60 bg-card"
   >
-    <DirectoryHeaderTop
-      title={props.title}
-      subtitle={props.subtitle}
-      teamName={props.teamName}
-      totalCount={props.totalCount}
-      activeCount={props.activeCount}
-      labels={props.labels}
-      formatValue={props.formatValue}
-      onOpenCreate={props.onOpenCreate}
-    />
-    <DirectoryFilterRow
-      statusFilter={props.statusFilter}
-      searchQuery={props.searchQuery}
-      labels={props.labels}
-      onStatusFilterChange={props.onStatusFilterChange}
-      onSearchQueryChange={props.onSearchQueryChange}
-    />
+    <div className={`${agentsDirectoryHeaderClass} border-b-0`}>
+      <div className="flex min-w-0 items-center gap-2">
+        <h2 className="m-0 truncate text-[13px] font-semibold text-foreground">{props.title}</h2>
+        {props.teamName && (
+          <span className="hidden rounded-[5px] bg-secondary/75 px-1.5 py-0.5 text-[10.5px] font-medium text-muted-foreground @[640px]:inline">
+            {props.teamName}
+          </span>
+        )}
+        <span className="shrink-0 rounded-[5px] bg-secondary/75 px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-muted-foreground tabular-nums">
+          {props.labels.totalAgentsSummary(
+            formatDirectoryNumber(props.totalCount, props.formatValue),
+          )}
+        </span>
+      </div>
+      <DirectoryHeaderActions
+        viewMode={props.viewMode}
+        labels={props.labels}
+        onViewModeChange={props.onViewModeChange}
+        onOpenCreate={props.onOpenCreate}
+      />
+    </div>
+    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/50 px-4 py-1.5">
+      <DirectoryStatusTabs
+        statusFilter={props.statusFilter}
+        labels={props.labels}
+        onStatusFilterChange={props.onStatusFilterChange}
+      />
+      <div className="relative w-52">
+        <Search
+          className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground"
+          aria-hidden="true"
+        />
+        <input
+          type="search"
+          value={props.searchQuery}
+          onChange={(ev) => props.onSearchQueryChange(ev.target.value)}
+          aria-label={props.labels.searchAriaLabel}
+          placeholder={props.labels.searchPlaceholder}
+          className={`${agentsDirectoryInputClass} pl-7`}
+        />
+      </div>
+    </div>
   </header>
 );
-interface DirectoryAgentCardProps {
+interface DirectoryAgentItemProps {
   agent: AgentDirectoryItem;
   selected: boolean;
   labels: AgentsDirectoryLabels;
@@ -769,13 +808,56 @@ interface DirectoryAgentCardProps {
   onSelect: (agentId: string) => void;
 }
 
+const AgentIdentityBadge = ({ name, compact = false }: { name: string; compact?: boolean }) => (
+  <span className="relative inline-flex shrink-0 items-center">
+    <span
+      className={cn(
+        "inline-flex shrink-0 items-center justify-center rounded-lg font-semibold",
+        compact ? "size-7 text-xs" : "size-9 text-sm",
+        resolveAgentAvatarToneClass(name),
+      )}
+    >
+      {resolveAgentAvatarInitial(name)}
+    </span>
+    <span className="ml-1.5 inline-flex items-center justify-center rounded-md bg-secondary/45 p-0.5">
+      <AgentPixelMark name={name} size={compact ? 16 : 20} />
+    </span>
+  </span>
+);
+
+const DirectoryAgentCardFooter = ({
+  agent,
+  labels,
+  formatValue,
+}: Pick<DirectoryAgentItemProps, "agent" | "labels" | "formatValue">) => (
+  <div className="flex w-full flex-wrap items-center justify-between gap-2 border-t border-border/50 pt-2.5 text-[11px] text-muted-foreground">
+    <div className="flex flex-wrap items-center gap-1.5">
+      <span className="rounded-[5px] bg-secondary/75 px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-foreground">
+        {agent.model}
+      </span>
+      <span className="font-mono text-[11px] tabular-nums">
+        {labels.runsCountLabel(formatDirectoryNumber(agent.totalRuns, formatValue))}
+      </span>
+      {agent.costLabel && (
+        <span className="font-mono text-[11px] text-foreground tabular-nums">
+          {agent.costLabel}
+        </span>
+      )}
+    </div>
+    <span className="inline-flex items-center gap-1 font-mono text-[10.5px] tabular-nums">
+      <Clock className="size-3" aria-hidden="true" />
+      {agent.lastActiveAt}
+    </span>
+  </div>
+);
+
 const DirectoryAgentCard = ({
   agent,
   selected,
   labels,
   formatValue,
   onSelect,
-}: DirectoryAgentCardProps) => (
+}: DirectoryAgentItemProps) => (
   <button
     type="button"
     aria-pressed={selected}
@@ -785,14 +867,12 @@ const DirectoryAgentCard = ({
     onClick={() => onSelect(agent.id)}
     className={agentsDirectoryCardVariants({ selected })}
   >
-    <div className="flex w-full items-start justify-between gap-3">
-      <div className="flex min-w-0 items-center gap-3">
-        <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl border border-border bg-background p-1">
-          <AgentPixelMark name={agent.name} size={32} />
-        </span>
+    <div className="flex w-full items-start justify-between gap-2.5">
+      <div className="flex min-w-0 items-center gap-2.5">
+        <AgentIdentityBadge name={agent.name} />
         <div className="min-w-0">
-          <h2 className="m-0 truncate text-sm font-semibold text-foreground">{agent.name}</h2>
-          <p className="m-0 mt-0.5 truncate text-xs text-muted-foreground">{agent.role}</p>
+          <h3 className="m-0 truncate text-[13px] font-semibold text-foreground">{agent.name}</h3>
+          <p className="m-0 mt-0.5 truncate text-[11.5px] text-muted-foreground">{agent.role}</p>
         </div>
       </div>
       <span className={agentsDirectoryStatusBadgeVariants({ status: agent.status })}>
@@ -802,17 +882,54 @@ const DirectoryAgentCard = ({
     <p className="m-0 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
       {agent.description}
     </p>
-    <div className="flex w-full flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-[11px] text-muted-foreground">
-      <div className="flex items-center gap-2">
-        <span className="rounded-md bg-secondary px-1.5 py-0.5 font-mono text-[10px] font-medium text-foreground">
-          {agent.model}
-        </span>
-        <span className="font-mono">
-          {labels.runsCountLabel(formatDirectoryNumber(agent.totalRuns, formatValue))}
-        </span>
+    <DirectoryAgentCardFooter agent={agent} labels={labels} formatValue={formatValue} />
+  </button>
+);
+
+const DirectoryAgentRow = ({
+  agent,
+  selected,
+  labels,
+  formatValue,
+  onSelect,
+}: DirectoryAgentItemProps) => (
+  <button
+    type="button"
+    aria-pressed={selected}
+    data-slot="agents-directory-card"
+    data-agent-id={agent.id}
+    data-status={agent.status}
+    onClick={() => onSelect(agent.id)}
+    className={agentsDirectoryListRowVariants({ selected })}
+  >
+    <div className="flex min-w-0 flex-1 items-center gap-2.5">
+      <AgentIdentityBadge name={agent.name} compact />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2">
+          <span className="truncate text-[13px] font-semibold text-foreground">{agent.name}</span>
+          <span className="hidden truncate text-[11.5px] text-muted-foreground @[700px]:inline">
+            {agent.role}
+          </span>
+        </div>
+        <p className="m-0 truncate text-[11.5px] text-muted-foreground">{agent.description}</p>
       </div>
-      <span className="inline-flex items-center gap-1 font-mono text-[10px]">
-        <Clock className="size-3" aria-hidden="true" />
+    </div>
+    <div className="flex shrink-0 items-center gap-2.5">
+      <span className="hidden rounded-[5px] bg-secondary/75 px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-foreground @[640px]:inline-flex">
+        {agent.model}
+      </span>
+      <span className={agentsDirectoryStatusBadgeVariants({ status: agent.status })}>
+        {getDirectoryStatusLabel(agent.status, labels)}
+      </span>
+      <span className="w-20 text-right font-mono text-[11px] text-muted-foreground tabular-nums">
+        {labels.runsCountLabel(formatDirectoryNumber(agent.totalRuns, formatValue))}
+      </span>
+      {agent.costLabel && (
+        <span className="w-16 text-right font-mono text-[11px] text-foreground tabular-nums">
+          {agent.costLabel}
+        </span>
+      )}
+      <span className="hidden w-16 text-right font-mono text-[10.5px] text-muted-foreground tabular-nums @[820px]:inline">
         {agent.lastActiveAt}
       </span>
     </div>
@@ -824,46 +941,78 @@ interface DirectoryGridPaneProps {
   agents: readonly AgentDirectoryItem[];
   selectedAgentId: string;
   hasDrawerOpen: boolean;
+  viewMode: AgentDirectoryViewMode;
   labels: AgentsDirectoryLabels;
   formatValue?: (value: number) => string;
   onSelectAgent: (agentId: string) => void;
 }
 
+const DirectoryAgentCollection = (props: Omit<DirectoryGridPaneProps, "regionLabel">) => {
+  if (props.agents.length === 0) {
+    return (
+      <div className="p-4">
+        <p className="m-0 rounded-xl bg-secondary/45 px-6 py-12 text-center text-xs text-muted-foreground">
+          {props.labels.emptyFilterHint}
+        </p>
+      </div>
+    );
+  }
+  if (props.viewMode === "list") {
+    return (
+      <div className="flex flex-col">
+        {props.agents.map((agent) => (
+          <DirectoryAgentRow
+            key={agent.id}
+            agent={agent}
+            selected={agent.id === props.selectedAgentId}
+            labels={props.labels}
+            formatValue={props.formatValue}
+            onSelect={props.onSelectAgent}
+          />
+        ))}
+      </div>
+    );
+  }
+  const gridColsClass = props.hasDrawerOpen
+    ? "grid grid-cols-1 gap-3 @[860px]:grid-cols-2"
+    : "grid grid-cols-1 gap-3 @[640px]:grid-cols-2 @[1060px]:grid-cols-3";
+  return (
+    <div className={gridColsClass}>
+      {props.agents.map((agent) => (
+        <DirectoryAgentCard
+          key={agent.id}
+          agent={agent}
+          selected={agent.id === props.selectedAgentId}
+          labels={props.labels}
+          formatValue={props.formatValue}
+          onSelect={props.onSelectAgent}
+        />
+      ))}
+    </div>
+  );
+};
+
 const DirectoryGridPane = (props: DirectoryGridPaneProps) => (
   <section
     aria-label={props.regionLabel}
     data-slot="agents-directory-grid"
-    className="flex min-h-0 flex-1 flex-col bg-background"
+    data-view-mode={props.viewMode}
+    className="flex min-h-0 flex-1 flex-col bg-card"
   >
     <div
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
-      className={`${agentsDirectoryScrollAreaClass} p-5`}
+      className={cn(agentsDirectoryScrollAreaClass, props.viewMode === "grid" ? "p-4" : "p-0")}
     >
-      {props.agents.length === 0 ? (
-        <p className="m-0 rounded-2xl border border-dashed border-border bg-card px-6 py-12 text-center text-xs text-muted-foreground">
-          {props.labels.emptyFilterHint}
-        </p>
-      ) : (
-        <div
-          className={
-            props.hasDrawerOpen
-              ? "grid grid-cols-1 gap-4 @[860px]:grid-cols-2"
-              : "grid grid-cols-1 gap-4 @[640px]:grid-cols-2 @[1060px]:grid-cols-3"
-          }
-        >
-          {props.agents.map((agent) => (
-            <DirectoryAgentCard
-              key={agent.id}
-              agent={agent}
-              selected={agent.id === props.selectedAgentId}
-              labels={props.labels}
-              formatValue={props.formatValue}
-              onSelect={props.onSelectAgent}
-            />
-          ))}
-        </div>
-      )}
+      <DirectoryAgentCollection
+        agents={props.agents}
+        selectedAgentId={props.selectedAgentId}
+        hasDrawerOpen={props.hasDrawerOpen}
+        viewMode={props.viewMode}
+        labels={props.labels}
+        formatValue={props.formatValue}
+        onSelectAgent={props.onSelectAgent}
+      />
     </div>
   </section>
 );
@@ -877,27 +1026,27 @@ const DirectoryConfigParams = ({
   formatValue?: (value: number) => string;
 }) => (
   <dl className="m-0 grid grid-cols-2 gap-2">
-    <div className="rounded-lg border border-border bg-card px-2.5 py-2">
-      <dt className="text-[10px] text-muted-foreground">{labels.modelLabel}</dt>
+    <div className="rounded-lg bg-secondary/45 px-2.5 py-2">
+      <dt className="text-[10.5px] text-muted-foreground">{labels.modelLabel}</dt>
       <dd className="m-0 mt-0.5 truncate font-mono text-xs font-medium text-foreground">
         {agent.model}
       </dd>
     </div>
-    <div className="rounded-lg border border-border bg-card px-2.5 py-2">
-      <dt className="text-[10px] text-muted-foreground">{labels.temperatureLabel}</dt>
-      <dd className="m-0 mt-0.5 font-mono text-xs font-medium text-foreground">
+    <div className="rounded-lg bg-secondary/45 px-2.5 py-2">
+      <dt className="text-[10.5px] text-muted-foreground">{labels.temperatureLabel}</dt>
+      <dd className="m-0 mt-0.5 font-mono text-xs font-medium text-foreground tabular-nums">
         {formatDirectoryNumber(agent.config.temperature, formatValue)}
       </dd>
     </div>
-    <div className="rounded-lg border border-border bg-card px-2.5 py-2">
-      <dt className="text-[10px] text-muted-foreground">{labels.maxTokensLabel}</dt>
-      <dd className="m-0 mt-0.5 font-mono text-xs font-medium text-foreground">
+    <div className="rounded-lg bg-secondary/45 px-2.5 py-2">
+      <dt className="text-[10.5px] text-muted-foreground">{labels.maxTokensLabel}</dt>
+      <dd className="m-0 mt-0.5 font-mono text-xs font-medium text-foreground tabular-nums">
         {formatDirectoryNumber(agent.config.maxTokens, formatValue)}
       </dd>
     </div>
-    <div className="rounded-lg border border-border bg-card px-2.5 py-2">
-      <dt className="text-[10px] text-muted-foreground">{labels.timeoutLabel}</dt>
-      <dd className="m-0 mt-0.5 font-mono text-xs font-medium text-foreground">
+    <div className="rounded-lg bg-secondary/45 px-2.5 py-2">
+      <dt className="text-[10.5px] text-muted-foreground">{labels.timeoutLabel}</dt>
+      <dd className="m-0 mt-0.5 font-mono text-xs font-medium text-foreground tabular-nums">
         {formatDirectoryNumber(agent.config.timeoutSec, formatValue)}s
       </dd>
     </div>
@@ -913,9 +1062,9 @@ const DirectoryConfigSection = ({
   labels: AgentsDirectoryLabels;
   formatValue?: (value: number) => string;
 }) => (
-  <div className="space-y-2.5 rounded-xl border border-border bg-background p-3.5">
+  <div className="space-y-2.5 border-t border-border/50 pt-3.5">
     <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-      <SlidersHorizontal className="size-3.5 text-info" aria-hidden="true" />
+      <SlidersHorizontal className="size-3.5 text-muted-foreground" aria-hidden="true" />
       <h3 className="m-0 text-xs font-semibold">{labels.configHeading}</h3>
     </div>
     <DirectoryConfigParams agent={agent} labels={labels} formatValue={formatValue} />
@@ -926,7 +1075,7 @@ const DirectoryConfigSection = ({
           {agent.config.tools.map((tool) => (
             <span
               key={tool}
-              className="rounded-md border border-border bg-card px-2 py-0.5 font-mono text-[10px] text-foreground"
+              className="rounded-[5px] bg-secondary/75 px-2 py-0.5 font-mono text-[10.5px] text-foreground"
             >
               {tool}
             </span>
@@ -935,11 +1084,11 @@ const DirectoryConfigSection = ({
       </div>
     )}
     {agent.config.systemPromptExcerpt && (
-      <div className="space-y-1">
+      <div className="space-y-1.5">
         <p className="m-0 text-[11px] font-medium text-muted-foreground">
           {labels.promptExcerptLabel}
         </p>
-        <p className="m-0 rounded-lg border border-border bg-card p-2.5 text-xs leading-relaxed text-foreground">
+        <p className="m-0 rounded-lg bg-secondary/45 p-3 text-xs leading-relaxed text-foreground">
           {agent.config.systemPromptExcerpt}
         </p>
       </div>
@@ -954,26 +1103,26 @@ const DirectoryRunsSection = ({
   agent: AgentDirectoryItem;
   labels: AgentsDirectoryLabels;
 }) => (
-  <div className="space-y-2.5 rounded-xl border border-border bg-background p-3.5">
+  <div className="space-y-2 border-t border-border/50 pt-3.5">
     <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-      <Activity className="size-3.5 text-info" aria-hidden="true" />
+      <Activity className="size-3.5 text-muted-foreground" aria-hidden="true" />
       <h3 className="m-0 text-xs font-semibold">{labels.recentRunsHeading}</h3>
     </div>
     {agent.recentRuns.length === 0 ? (
-      <p className="m-0 rounded-lg border border-dashed border-border bg-card px-3 py-4 text-center text-xs text-muted-foreground">
+      <p className="m-0 rounded-lg bg-secondary/45 px-3 py-4 text-center text-xs text-muted-foreground">
         {labels.emptyRunsHint}
       </p>
     ) : (
-      <ul className="m-0 flex list-none flex-col gap-2 p-0">
+      <ul className="m-0 flex list-none flex-col p-0">
         {agent.recentRuns.map((run) => (
           <li
             key={run.id}
             data-slot="agents-directory-run-item"
-            className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card px-3 py-2"
+            className="flex items-center justify-between gap-2 border-b border-border/50 py-2 last:border-b-0"
           >
             <div className="min-w-0">
               <p className="m-0 truncate text-xs font-medium text-foreground">{run.taskTitle}</p>
-              <p className="m-0 mt-0.5 font-mono text-[10px] text-muted-foreground">
+              <p className="m-0 mt-0.5 font-mono text-[10.5px] text-muted-foreground tabular-nums">
                 {run.id} · {run.durationLabel} · {run.timestamp}
               </p>
             </div>
@@ -987,6 +1136,39 @@ const DirectoryRunsSection = ({
   </div>
 );
 
+const DirectoryDrawerMetrics = ({
+  agent,
+  labels,
+  formatValue,
+}: {
+  agent: AgentDirectoryItem;
+  labels: AgentsDirectoryLabels;
+  formatValue?: (value: number) => string;
+}) => (
+  <dl className="m-0 grid grid-cols-3 gap-2">
+    <div className="rounded-lg bg-secondary/45 px-2.5 py-2">
+      <dt className="text-[10.5px] text-muted-foreground">{labels.successRateLabel}</dt>
+      <dd className="m-0 mt-0.5 font-mono text-xs font-semibold text-foreground tabular-nums">
+        {agent.successRate !== undefined
+          ? `${formatDirectoryNumber(agent.successRate, formatValue)}%`
+          : "—"}
+      </dd>
+    </div>
+    <div className="rounded-lg bg-secondary/45 px-2.5 py-2">
+      <dt className="text-[10.5px] text-muted-foreground">{labels.totalRunsLabel}</dt>
+      <dd className="m-0 mt-0.5 font-mono text-xs font-semibold text-foreground tabular-nums">
+        {formatDirectoryNumber(agent.totalRuns, formatValue)}
+      </dd>
+    </div>
+    <div className="rounded-lg bg-secondary/45 px-2.5 py-2">
+      <dt className="text-[10.5px] text-muted-foreground">{labels.lastActiveLabel}</dt>
+      <dd className="m-0 mt-0.5 truncate font-mono text-xs font-medium text-foreground tabular-nums">
+        {agent.lastActiveAt}
+      </dd>
+    </div>
+  </dl>
+);
+
 const DirectoryDrawerIdentity = ({
   agent,
   labels,
@@ -998,9 +1180,19 @@ const DirectoryDrawerIdentity = ({
 }) => (
   <>
     <div className="flex items-start gap-3">
-      <span className="inline-flex size-14 shrink-0 items-center justify-center rounded-2xl border border-border bg-background p-1.5">
-        <AgentPixelMark name={agent.name} size={42} />
-      </span>
+      <div className="flex shrink-0 flex-col items-center gap-1.5">
+        <span
+          className={cn(
+            "inline-flex size-10 shrink-0 items-center justify-center rounded-xl text-sm font-semibold",
+            resolveAgentAvatarToneClass(agent.name),
+          )}
+        >
+          {resolveAgentAvatarInitial(agent.name)}
+        </span>
+        <span className="inline-flex items-center justify-center rounded-md bg-secondary/45 p-1">
+          <AgentPixelMark name={agent.name} size={22} slot="agents-directory-drawer-mark" />
+        </span>
+      </div>
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-center gap-1.5">
           <h3 className="m-0 truncate text-sm font-semibold text-foreground">{agent.name}</h3>
@@ -1012,28 +1204,7 @@ const DirectoryDrawerIdentity = ({
         <p className="m-0 text-xs leading-relaxed text-foreground">{agent.description}</p>
       </div>
     </div>
-    <dl className="m-0 grid grid-cols-3 gap-2">
-      <div className="rounded-xl border border-border bg-background px-2.5 py-2">
-        <dt className="text-[10px] text-muted-foreground">{labels.successRateLabel}</dt>
-        <dd className="m-0 mt-0.5 font-mono text-xs font-semibold text-foreground">
-          {agent.successRate !== undefined
-            ? `${formatDirectoryNumber(agent.successRate, formatValue)}%`
-            : "—"}
-        </dd>
-      </div>
-      <div className="rounded-xl border border-border bg-background px-2.5 py-2">
-        <dt className="text-[10px] text-muted-foreground">{labels.totalRunsLabel}</dt>
-        <dd className="m-0 mt-0.5 font-mono text-xs font-semibold text-foreground">
-          {formatDirectoryNumber(agent.totalRuns, formatValue)}
-        </dd>
-      </div>
-      <div className="rounded-xl border border-border bg-background px-2.5 py-2">
-        <dt className="text-[10px] text-muted-foreground">{labels.lastActiveLabel}</dt>
-        <dd className="m-0 mt-0.5 truncate font-mono text-xs font-medium text-foreground">
-          {agent.lastActiveAt}
-        </dd>
-      </div>
-    </dl>
+    <DirectoryDrawerMetrics agent={agent} labels={labels} formatValue={formatValue} />
   </>
 );
 
@@ -1056,9 +1227,9 @@ const DirectoryDetailDrawer = ({
     aria-label={regionLabel}
     data-slot="agents-directory-drawer"
     data-agent-id={agent.id}
-    className="flex min-h-0 flex-col border-t border-border bg-card @[940px]:w-[380px] @[940px]:shrink-0 @[940px]:border-t-0 @[940px]:border-l"
+    className="flex min-h-0 flex-col border-t border-border/60 bg-card @[940px]:w-[368px] @[940px]:shrink-0 @[940px]:border-t-0 @[940px]:border-l"
   >
-    <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-4 py-3">
+    <div className="flex min-h-10 shrink-0 items-center justify-between gap-2 border-b border-border/60 px-4 py-1.5">
       <h2 className="m-0 truncate text-xs font-semibold text-foreground">{labels.drawerHeading}</h2>
       <button
         type="button"
@@ -1072,7 +1243,7 @@ const DirectoryDetailDrawer = ({
     <div
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
-      className={`${agentsDirectoryScrollAreaClass} flex flex-col gap-4 p-4`}
+      className={`${agentsDirectoryScrollAreaClass} flex flex-col gap-3.5 p-4`}
     >
       <DirectoryDrawerIdentity agent={agent} labels={labels} formatValue={formatValue} />
       <DirectoryRunsSection agent={agent} labels={labels} />
@@ -1146,17 +1317,17 @@ const CreatePreviewBanner = ({
   return (
     <div
       data-slot="agents-directory-create-preview"
-      className="flex items-center gap-3.5 rounded-xl border border-border bg-background p-3.5"
+      className="flex items-center gap-3 rounded-xl bg-secondary/45 p-3"
     >
-      <span className="inline-flex size-14 shrink-0 items-center justify-center rounded-2xl border border-border bg-card p-1.5">
-        <AgentPixelMark name={name} size={44} slot="agents-directory-create-preview-mark" />
+      <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-xl bg-card p-1.5 shadow-[0_0_0_0.5px_var(--ui-border)]">
+        <AgentPixelMark name={name} size={36} slot="agents-directory-create-preview-mark" />
       </span>
       <div className="min-w-0 flex-1 space-y-0.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[10px] font-medium text-muted-foreground">
+          <span className="text-[10.5px] font-medium text-muted-foreground">
             {labels.createPreviewHeading}
           </span>
-          <span className="rounded bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+          <span className="rounded-[5px] bg-card px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground shadow-[0_0_0_0.5px_var(--ui-border)]">
             {markSpec.seedHex}
           </span>
         </div>
@@ -1216,7 +1387,7 @@ const CreateIdentityFields = ({
         onChange={(ev) => patch({ description: ev.target.value })}
         aria-label={labels.createDescriptionLabel}
         placeholder={labels.createDescriptionPlaceholder}
-        className="box-border w-full rounded-lg border border-border bg-background px-2.5 py-2 text-xs text-foreground outline-none placeholder:text-muted-foreground focus:border-ring/50 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
+        className="box-border w-full rounded-lg border-0 bg-card px-2.5 py-2 text-xs text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] outline-none placeholder:text-muted-foreground focus-visible:shadow-[0_0_0_1px_var(--ui-ring)]"
       />
     </label>
   </>
@@ -1286,7 +1457,11 @@ const CreateToolsPicker = ({
           type="button"
           aria-pressed={active}
           onClick={() => onToggleTool(tool)}
-          className={agentsDirectoryFilterChipVariants({ active })}
+          className={
+            active
+              ? "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center rounded-lg border-0 bg-primary px-2.5 text-[11px] font-medium text-primary-foreground outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
+              : "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center rounded-lg border-0 bg-card px-2.5 text-[11px] font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] outline-none hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
+          }
         >
           <span className="font-mono text-[11px]">{tool}</span>
         </button>
@@ -1369,12 +1544,12 @@ const DirectoryCreateDialog = ({
   if (!open) return null;
 
   return (
-    <div className="absolute inset-0 z-(--ui-z-modal) flex items-center justify-center bg-foreground/20 p-4">
+    <div className="absolute inset-0 z-(--ui-z-modal) flex items-center justify-center bg-foreground/20 p-4 backdrop-blur-[1px]">
       <dialog
         open
         aria-labelledby={titleId}
         data-slot="agents-directory-create-dialog"
-        className="static m-0 box-border flex max-h-full w-full max-w-md flex-col gap-3 overflow-y-auto rounded-2xl border border-border bg-card p-5 text-foreground shadow-lg"
+        className="static m-0 box-border flex max-h-full w-full max-w-md flex-col gap-3 overflow-y-auto rounded-2xl border-0 bg-card p-5 text-foreground shadow-[0_0_0_0.5px_var(--ui-border),0_12px_32px_rgba(0,0,0,0.08)]"
       >
         <div className="flex items-start justify-between gap-2">
           <div className="space-y-0.5">
@@ -1424,6 +1599,11 @@ const useDirectoryViewControls = <TSource,>(props: AgentsDirectoryScreenProps<TS
     props.defaultSearchQuery ?? "",
     props.onSearchQueryChange,
   );
+  const [viewMode, setViewMode] = useDirectoryControlledState<AgentDirectoryViewMode>(
+    props.viewMode,
+    props.defaultViewMode ?? "grid",
+    props.onViewModeChange,
+  );
   const [createOpen, setCreateOpen] = useDirectoryControlledState(
     props.createOpen,
     props.defaultCreateOpen ?? false,
@@ -1436,6 +1616,8 @@ const useDirectoryViewControls = <TSource,>(props: AgentsDirectoryScreenProps<TS
     setStatusFilter,
     searchQuery,
     setSearchQuery,
+    viewMode,
+    setViewMode,
     createOpen,
     setCreateOpen,
   };
@@ -1490,6 +1672,7 @@ const DirectoryMainBody = ({
       agents={state.filteredAgents}
       selectedAgentId={state.selectedAgentId}
       hasDrawerOpen={Boolean(state.selectedAgent)}
+      viewMode={state.viewMode}
       labels={state.labels}
       formatValue={formatValue}
       onSelectAgent={state.setSelectedAgentId}
@@ -1531,10 +1714,12 @@ const DirectoryWorkspace = ({
         activeCount={activeCount}
         statusFilter={state.statusFilter}
         searchQuery={state.searchQuery}
+        viewMode={state.viewMode}
         labels={state.labels}
         formatValue={formatValue}
         onStatusFilterChange={state.setStatusFilter}
         onSearchQueryChange={state.setSearchQuery}
+        onViewModeChange={state.setViewMode}
         onOpenCreate={() => state.setCreateOpen(true)}
       />
       <DirectoryMainBody uid={uid} state={state} formatValue={formatValue} />
@@ -1595,7 +1780,7 @@ export const AgentsDirectoryScreen = <TSource = AgentsDirectoryData,>(
         emptyState={props.emptyState}
         errorState={props.errorState}
         labels={state.labels}
-        className="flex min-h-full flex-1 flex-col"
+        className="flex min-h-0 flex-1 flex-col"
       >
         <DirectoryWorkspace
           uid={uid}

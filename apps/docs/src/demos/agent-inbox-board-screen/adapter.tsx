@@ -1,6 +1,6 @@
 "use client";
 
-import { AgentInboxBoardScreen, type AgentInboxBoardData } from "@matt-ui/ui";
+import { AgentInboxBoardScreen, type AgentInboxBoardData } from "@matt-ui/screens";
 import { RAW_AGENT_QUEUE_SNAPSHOT, type RawAgentQueueSnapshot } from "./data";
 
 const adaptAgentQueueSnapshot = (raw: RawAgentQueueSnapshot): AgentInboxBoardData => ({

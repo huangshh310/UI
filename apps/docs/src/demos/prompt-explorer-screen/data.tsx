@@ -1,4 +1,4 @@
-import type { PromptExplorerScreenData } from "@matt-ui/ui";
+import type { PromptExplorerScreenData } from "@matt-ui/screens";
 import { APP_SHELL_SAMPLE_DATA } from "../app-shell-inset/data";
 
 export { APP_SHELL_SAMPLE_DATA };

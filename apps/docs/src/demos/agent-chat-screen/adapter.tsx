@@ -1,6 +1,6 @@
 "use client";
 
-import { AgentChatScreen, type AgentChatScreenData } from "@matt-ui/ui";
+import { AgentChatScreen, type AgentChatScreenData } from "@matt-ui/screens";
 import { RAW_ORCHESTRATION_SESSION, type RawOrchestrationSession } from "./data";
 
 const adaptSession = (raw: RawOrchestrationSession): AgentChatScreenData => ({

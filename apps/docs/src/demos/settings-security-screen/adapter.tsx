@@ -1,6 +1,6 @@
 "use client";
 
-import { SettingsSecurityScreen, type SettingsSecurityScreenData } from "@matt-ui/ui";
+import { SettingsSecurityScreen, type SettingsSecurityScreenData } from "@matt-ui/screens";
 import { RAW_ORG_ACCESS_CONTROL_POLICY, type RawOrgAccessControlPolicy } from "./data";
 
 const adaptOrgAccessControlPolicy = (

@@ -3,8 +3,6 @@
 
 /**
  * AgentExecutionsScreen：多智能体共享时间轴瀑布流运行台。
- * 左侧/主体在同一共享时间轴上以瀑布流横条呈现团队全部智能体运行记录（含耗时、状态色、子阶段区间、待审批标记），
- * 支持状态筛选与搜索；点击任意运行条在右侧详情抽屉查看执行上下文并执行批准、重试或追踪关注。
  */
 
 import {
@@ -46,8 +44,8 @@ export const agentExecutionsRootVariants = cva(
   {
     variants: {
       embedded: {
-        false: "h-[740px] min-h-[600px] rounded-2xl border border-border shadow-xs",
-        true: "h-full min-h-[600px]",
+        false: "h-[740px] min-h-[600px] rounded-2xl shadow-[0_0_0_0.5px_var(--ui-border)]",
+        true: "h-full min-h-0 bg-card",
       },
     },
     defaultVariants: { embedded: false },
@@ -55,12 +53,13 @@ export const agentExecutionsRootVariants = cva(
 );
 
 export const agentExecutionsFilterPillVariants = cva(
-  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-md border-0 px-2 text-[11.5px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       active: {
-        false: "border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground",
-        true: "border-info/30 bg-info/12 text-info",
+        false:
+          "bg-card text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] hover:bg-secondary/60",
+        true: "bg-primary text-primary-foreground",
       },
     },
     defaultVariants: { active: false },
@@ -68,15 +67,15 @@ export const agentExecutionsFilterPillVariants = cva(
 );
 
 export const agentExecutionsStatusBadgeVariants = cva(
-  "box-border inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium leading-none",
+  "box-border inline-flex shrink-0 items-center gap-1 rounded-[5px] px-1.5 py-0.5 text-[10.5px] font-medium leading-none",
   {
     variants: {
       status: {
         running: "bg-info/12 text-info",
         succeeded: "bg-success/12 text-success",
-        awaiting_approval: "bg-warning/14 text-warning",
+        awaiting_approval: "bg-warning/15 text-warning",
         failed: "bg-destructive/12 text-destructive",
-        queued: "bg-muted text-muted-foreground",
+        queued: "bg-secondary text-muted-foreground",
       },
     },
     defaultVariants: { status: "running" },
@@ -84,12 +83,12 @@ export const agentExecutionsStatusBadgeVariants = cva(
 );
 
 export const agentExecutionsRowVariants = cva(
-  "box-border grid w-full cursor-pointer appearance-none grid-cols-[minmax(168px,230px)_minmax(220px,1fr)_76px] items-center gap-3 border-0 border-b border-border px-4 py-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+  "box-border grid w-full cursor-pointer appearance-none grid-cols-[minmax(188px,244px)_minmax(170px,1fr)_80px_96px] items-center gap-3 border-0 border-b border-border/50 px-4 py-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       selected: {
-        false: "bg-card hover:bg-accent/40",
-        true: "bg-info/12",
+        false: "bg-card hover:bg-secondary/35",
+        true: "bg-signal/[0.04] ring-1 ring-inset ring-signal/35",
       },
     },
     defaultVariants: { selected: false },
@@ -97,19 +96,19 @@ export const agentExecutionsRowVariants = cva(
 );
 
 export const agentExecutionsBarShellVariants = cva(
-  "box-border absolute top-1.5 bottom-1.5 flex items-center overflow-hidden rounded-lg border transition-colors duration-(--ui-duration-fast) motion-reduce:transition-none",
+  "box-border absolute top-1.5 bottom-1.5 flex items-center overflow-hidden rounded-md transition-colors duration-(--ui-duration-fast) motion-reduce:transition-none",
   {
     variants: {
       status: {
-        running: "border-border bg-secondary/75 ring-1 ring-ring/45",
-        succeeded: "border-success bg-success/12",
-        awaiting_approval: "border-warning bg-warning/14",
-        failed: "border-destructive bg-destructive/12",
-        queued: "border-border bg-muted",
+        running: "bg-info/12 shadow-[0_0_0_0.5px_var(--ui-info)]",
+        succeeded: "bg-success/12 shadow-[0_0_0_0.5px_var(--ui-success)]",
+        awaiting_approval: "bg-warning/15 shadow-[0_0_0_0.5px_var(--ui-warning)]",
+        failed: "bg-destructive/12 shadow-[0_0_0_0.5px_var(--ui-destructive)]",
+        queued: "bg-secondary/80 shadow-[0_0_0_0.5px_var(--ui-border)]",
       },
       selected: {
         false: "",
-        true: "ring-2 ring-ring",
+        true: "ring-1 ring-signal",
       },
     },
     defaultVariants: { status: "running", selected: false },
@@ -117,13 +116,13 @@ export const agentExecutionsBarShellVariants = cva(
 );
 
 export const agentExecutionsStageSegmentVariants = cva(
-  "box-border absolute top-1 bottom-1 rounded-sm",
+  "box-border absolute top-1 bottom-1 rounded-[3px]",
   {
     variants: {
       kind: {
-        plan: "bg-secondary border border-border shadow-xs",
+        plan: "bg-secondary shadow-[0_0_0_0.5px_var(--ui-border)]",
         model: "bg-primary",
-        tool: "bg-accent border border-border shadow-xs",
+        tool: "bg-info/80",
         approval: "bg-warning",
         verify: "bg-success",
       },
@@ -137,16 +136,16 @@ export const agentExecutionsStageSegmentVariants = cva(
 );
 
 export const executionsPrimaryButtonClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-md border-0 bg-primary px-2.5 text-[11.5px] font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground motion-reduce:transition-none";
 
 export const executionsSecondaryButtonClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-md border-0 bg-card px-2.5 text-[11.5px] font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground motion-reduce:transition-none";
 
 export const executionsFollowedButtonClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-border bg-secondary/75 ring-1 ring-ring/45 px-2.5 text-xs font-medium text-info transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-md border-0 bg-info/12 px-2.5 text-[11.5px] font-medium text-info shadow-[0_0_0_0.5px_var(--ui-info)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-info/18 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 
 export const executionsScrollAreaClass =
-  "min-h-0 flex-1 overflow-auto outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "min-h-0 flex-1 overflow-auto bg-card outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 /** 智能体运行状态 */
 export type AgentExecutionStatus =
   "running" | "succeeded" | "awaiting_approval" | "failed" | "queued";
@@ -600,35 +599,33 @@ const ExecutionsHeaderSummary = (
     | "formatValue"
   >,
 ) => (
-  <div className="flex flex-wrap items-center justify-between gap-2">
-    <div className="flex min-w-0 items-center gap-2.5">
-      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-secondary text-info">
-        <Activity className="size-4" aria-hidden="true" />
-      </span>
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="m-0 truncate text-sm font-semibold text-foreground">{props.title}</h2>
-          {props.timeWindowLabel && (
-            <span className="rounded-md bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-              {props.timeWindowLabel}
-            </span>
-          )}
-        </div>
-        {props.subtitle && (
-          <p className="m-0 truncate text-xs text-muted-foreground">{props.subtitle}</p>
-        )}
+  <div className="box-border flex min-h-10 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5">
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <div className="flex min-w-0 items-center gap-1.5 rounded-md bg-card px-2 py-0.5 shadow-[0_0_0_0.5px_var(--ui-border)]">
+        <Activity className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <h2 className="m-0 truncate text-[12px] font-semibold text-foreground">{props.title}</h2>
       </div>
+      {props.timeWindowLabel && (
+        <span className="rounded-[5px] bg-secondary/80 px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-muted-foreground tabular-nums">
+          {props.timeWindowLabel}
+        </span>
+      )}
+      {props.subtitle && (
+        <p className="m-0 hidden truncate text-[11px] text-muted-foreground @[860px]:inline">
+          {props.subtitle}
+        </p>
+      )}
     </div>
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex shrink-0 flex-wrap items-center gap-1.5">
       {props.pendingApprovalCount > 0 && (
-        <span className="inline-flex items-center gap-1 rounded-full bg-warning/14 px-2.5 py-1 text-[11px] font-medium text-warning">
+        <span className="inline-flex h-6 items-center gap-1 rounded-[5px] bg-warning/15 px-2 text-[11px] font-medium text-warning">
           <ShieldAlert className="size-3" aria-hidden="true" />
           {props.labels.pendingApprovalsSummary(
             formatExecutionNumber(props.pendingApprovalCount, props.formatValue),
           )}
         </span>
       )}
-      <span className="rounded-lg bg-secondary px-2.5 py-1 font-mono text-[11px] font-medium text-foreground tabular-nums">
+      <span className="inline-flex h-6 items-center rounded-[5px] bg-secondary/75 px-2 font-mono text-[11px] font-medium text-foreground tabular-nums">
         {props.labels.runsSummary(
           formatExecutionNumber(props.visibleCount, props.formatValue),
           formatExecutionNumber(props.totalCount, props.formatValue),
@@ -688,14 +685,14 @@ const ExecutionsSearchInput = ({
         value={searchQuery}
         placeholder={labels.searchPlaceholder}
         onChange={(event) => onSearchChange(event.target.value)}
-        className="box-border h-8 w-full rounded-lg border border-border shadow-xs bg-background pr-7 pl-8 text-xs text-foreground placeholder:text-muted-foreground outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
+        className="box-border h-7 w-full rounded-md border-0 bg-card pr-7 pl-8 text-xs text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] outline-none placeholder:text-muted-foreground focus-visible:shadow-[0_0_0_1px_var(--ui-ring)]"
       />
       {searchQuery && (
         <button
           type="button"
           aria-label={labels.clearSearchLabel}
           onClick={() => onSearchChange("")}
-          className="absolute right-1.5 inline-flex size-5 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground hover:bg-accent hover:text-foreground"
+          className="absolute right-1 inline-flex size-5 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
         >
           <X className="size-3" aria-hidden="true" />
         </button>
@@ -705,10 +702,7 @@ const ExecutionsSearchInput = ({
 };
 
 const ExecutionsToolbar = (props: ExecutionsToolbarProps) => (
-  <header
-    data-slot="agent-executions-header"
-    className="flex shrink-0 flex-col gap-3 border-b border-border bg-card px-4 py-3"
-  >
+  <header data-slot="agent-executions-header" className="flex shrink-0 flex-col bg-card">
     <ExecutionsHeaderSummary
       title={props.title}
       subtitle={props.subtitle}
@@ -721,7 +715,7 @@ const ExecutionsToolbar = (props: ExecutionsToolbarProps) => (
     />
     <section
       aria-label={props.regionLabel}
-      className="flex flex-wrap items-center justify-between gap-2"
+      className="box-border flex min-h-10 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5"
     >
       <ExecutionsStatusPills
         statusFilter={props.statusFilter}
@@ -781,7 +775,7 @@ const WaterfallAxisHeader = ({
   labels: AgentExecutionsScreenLabels;
   formatValue?: (value: number) => string;
 }) => (
-  <div className="sticky top-0 z-10 grid grid-cols-[minmax(168px,230px)_minmax(220px,1fr)_76px] items-center gap-3 border-b border-border bg-background px-4 py-2 text-[11px] font-semibold text-muted-foreground">
+  <div className="sticky top-0 z-10 grid min-w-[560px] grid-cols-[minmax(188px,244px)_minmax(170px,1fr)_80px_96px] items-center gap-3 border-b border-border/60 bg-card px-4 py-2 text-[11px] font-medium text-muted-foreground">
     <span>{labels.timelineHeaderRun}</span>
     <div className="relative flex items-center justify-between">
       <span className="sr-only">{labels.timelineHeaderTrack}</span>
@@ -792,6 +786,9 @@ const WaterfallAxisHeader = ({
       ))}
     </div>
     <span className="text-right">{labels.timelineHeaderDuration}</span>
+    <span className="text-right">
+      {labels.tokensHeading} / {labels.costHeading}
+    </span>
   </div>
 );
 
@@ -808,20 +805,30 @@ const WaterfallRowIdentity = ({
   isFollowed: boolean;
   labels: AgentExecutionsScreenLabels;
 }) => (
-  <span className="flex min-w-0 flex-col gap-0.5">
+  <span className="flex min-w-0 flex-col gap-1">
     <span className="flex min-w-0 items-center gap-1.5">
       <ExecutionStatusIcon status={effectiveStatus} />
-      <span className="truncate text-xs font-semibold text-foreground">{run.title}</span>
+      <span className="truncate text-xs font-medium text-foreground">{run.title}</span>
     </span>
-    <span className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
-      <span className="truncate">{run.agentName}</span>
+    <span className="flex flex-wrap items-center gap-1 text-[10.5px] text-muted-foreground">
+      <span className={agentExecutionsStatusBadgeVariants({ status: effectiveStatus })}>
+        {getExecutionStatusLabel(effectiveStatus, labels)}
+      </span>
+      <span className="truncate rounded-[5px] bg-secondary/80 px-1.5 py-0.5 font-medium text-muted-foreground">
+        {run.agentName}
+      </span>
+      {run.workflowName && (
+        <span className="truncate rounded-[5px] bg-secondary/60 px-1.5 py-0.5 text-muted-foreground">
+          {run.workflowName}
+        </span>
+      )}
       {needsApproval && (
-        <span className="rounded-full bg-warning/14 px-1.5 py-0.5 text-[10px] font-medium text-warning">
+        <span className="rounded-[5px] bg-warning/15 px-1.5 py-0.5 text-[10px] font-medium text-warning">
           {labels.approvalRequiredTag}
         </span>
       )}
       {isFollowed && (
-        <span className="inline-flex items-center gap-0.5 rounded-full bg-info/12 px-1.5 py-0.5 text-[10px] font-medium text-info">
+        <span className="inline-flex items-center gap-0.5 rounded-[5px] bg-info/12 px-1.5 py-0.5 text-[10px] font-medium text-info">
           <BellRing className="size-2.5" aria-hidden="true" />
           {labels.followingTag}
         </span>
@@ -847,13 +854,13 @@ const WaterfallRunTrack = ({
 }) => {
   const bar = computeRunBarPercent(run, totalTimelineMs);
   return (
-    <span className="relative block h-9 w-full rounded-lg bg-background">
+    <span className="relative block h-8 w-full rounded-md bg-secondary/40">
       {ticks.map((tick) => (
         <span
           key={tick.pct}
           aria-hidden="true"
           style={{ left: `${tick.pct}%` }}
-          className="pointer-events-none absolute top-0 bottom-0 w-px bg-border"
+          className="pointer-events-none absolute top-0 bottom-0 w-px bg-border/50"
         />
       ))}
       <span
@@ -880,7 +887,30 @@ const WaterfallRunTrack = ({
   );
 };
 
-const WaterfallRunRow = (props: {
+const WaterfallRunMetrics = ({
+  run,
+  formatValue,
+}: {
+  run: AgentExecutionRun;
+  formatValue?: (value: number) => string;
+}) => (
+  <>
+    <span className="flex flex-col items-end font-mono tabular-nums">
+      <span className="text-xs font-medium text-foreground">
+        {formatExecutionDuration(run.durationMs, formatValue)}
+      </span>
+      <span className="text-[10px] text-muted-foreground">{run.startedAtLabel}</span>
+    </span>
+    <span className="flex flex-col items-end font-mono tabular-nums">
+      <span className="text-[11px] font-medium text-foreground">
+        {run.tokensUsed !== undefined ? formatExecutionNumber(run.tokensUsed, formatValue) : "—"}
+      </span>
+      <span className="text-[10px] text-muted-foreground">{formatExecutionCost(run.costUsd)}</span>
+    </span>
+  </>
+);
+
+interface WaterfallRunRowProps {
   run: AgentExecutionRun;
   totalTimelineMs: number;
   ticks: readonly { pct: number; ms: number }[];
@@ -891,9 +921,12 @@ const WaterfallRunRow = (props: {
   labels: AgentExecutionsScreenLabels;
   formatValue?: (value: number) => string;
   onSelect: () => void;
-}) => (
+}
+
+const WaterfallRunRow = (props: WaterfallRunRowProps) => (
   <button
     type="button"
+    aria-label={`${props.run.title} · ${props.run.agentName}`}
     aria-pressed={props.selected}
     data-slot="agent-executions-row"
     data-run-id={props.run.id}
@@ -915,12 +948,7 @@ const WaterfallRunRow = (props: {
       selected={props.selected}
       formatValue={props.formatValue}
     />
-    <span className="flex flex-col items-end font-mono tabular-nums">
-      <span className="text-xs font-semibold text-foreground">
-        {formatExecutionDuration(props.run.durationMs, props.formatValue)}
-      </span>
-      <span className="text-[10px] text-muted-foreground">{props.run.startedAtLabel}</span>
-    </span>
+    <WaterfallRunMetrics run={props.run} formatValue={props.formatValue} />
   </button>
 );
 
@@ -940,7 +968,7 @@ const ExecutionsWaterfallPane = (props: ExecutionsWaterfallPaneProps) => {
           {props.labels.noMatchingRunsHint}
         </div>
       ) : (
-        <div className="flex min-w-[520px] flex-col">
+        <div className="flex min-w-[560px] flex-col bg-card">
           {props.runs.map((run) => {
             const effectiveStatus = resolveEffectiveExecutionStatus(
               run,
@@ -982,27 +1010,27 @@ const DrawerMetricsGrid = ({
   formatValue?: (value: number) => string;
 }) => (
   <dl className="m-0 grid grid-cols-2 gap-2">
-    <div className="rounded-lg border border-border bg-background px-2.5 py-2">
-      <dt className="text-[10px] text-muted-foreground">{labels.startedAtHeading}</dt>
-      <dd className="m-0 mt-0.5 font-mono text-xs font-semibold text-foreground">
+    <div className="rounded-xl bg-card px-2.5 py-2 shadow-[0_0_0_0.5px_var(--ui-border)]">
+      <dt className="text-[10.5px] text-muted-foreground">{labels.startedAtHeading}</dt>
+      <dd className="m-0 mt-0.5 font-mono text-xs font-semibold text-foreground tabular-nums">
         {run.startedAtLabel}
       </dd>
     </div>
-    <div className="rounded-lg border border-border bg-background px-2.5 py-2">
-      <dt className="text-[10px] text-muted-foreground">{labels.durationHeading}</dt>
-      <dd className="m-0 mt-0.5 font-mono text-xs font-semibold text-foreground">
+    <div className="rounded-xl bg-card px-2.5 py-2 shadow-[0_0_0_0.5px_var(--ui-border)]">
+      <dt className="text-[10.5px] text-muted-foreground">{labels.durationHeading}</dt>
+      <dd className="m-0 mt-0.5 font-mono text-xs font-semibold text-foreground tabular-nums">
         {formatExecutionDuration(run.durationMs, formatValue)}
       </dd>
     </div>
-    <div className="rounded-lg border border-border bg-background px-2.5 py-2">
-      <dt className="text-[10px] text-muted-foreground">{labels.tokensHeading}</dt>
-      <dd className="m-0 mt-0.5 font-mono text-xs font-medium text-foreground">
+    <div className="rounded-xl bg-card px-2.5 py-2 shadow-[0_0_0_0.5px_var(--ui-border)]">
+      <dt className="text-[10.5px] text-muted-foreground">{labels.tokensHeading}</dt>
+      <dd className="m-0 mt-0.5 font-mono text-xs font-medium text-foreground tabular-nums">
         {run.tokensUsed !== undefined ? formatExecutionNumber(run.tokensUsed, formatValue) : "—"}
       </dd>
     </div>
-    <div className="rounded-lg border border-border bg-background px-2.5 py-2">
-      <dt className="text-[10px] text-muted-foreground">{labels.costHeading}</dt>
-      <dd className="m-0 mt-0.5 font-mono text-xs font-medium text-foreground">
+    <div className="rounded-xl bg-card px-2.5 py-2 shadow-[0_0_0_0.5px_var(--ui-border)]">
+      <dt className="text-[10.5px] text-muted-foreground">{labels.costHeading}</dt>
+      <dd className="m-0 mt-0.5 font-mono text-xs font-medium text-foreground tabular-nums">
         {formatExecutionCost(run.costUsd)}
       </dd>
     </div>
@@ -1020,24 +1048,21 @@ const DrawerStagesSection = ({
 }) => {
   if (stages.length === 0) return null;
   return (
-    <section className="rounded-xl border border-border bg-background p-3">
-      <h3 className="m-0 mb-2 flex items-center gap-1.5 text-xs font-semibold text-foreground">
-        <Layers className="size-3.5 text-info" aria-hidden="true" />
+    <section className="overflow-hidden rounded-xl bg-card shadow-[0_0_0_0.5px_var(--ui-border)]">
+      <h3 className="m-0 flex items-center gap-1.5 border-b border-border/50 px-3 py-2 text-[11.5px] font-semibold text-foreground">
+        <Layers className="size-3.5 text-muted-foreground" aria-hidden="true" />
         {labels.stagesHeading}
       </h3>
-      <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+      <ul className="m-0 flex list-none flex-col divide-y divide-border/50 p-0">
         {stages.map((stage) => (
-          <li
-            key={stage.id}
-            className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs"
-          >
+          <li key={stage.id} className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
             <span className="flex min-w-0 items-center gap-1.5">
-              <span className="shrink-0 rounded-md bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+              <span className="shrink-0 rounded-[5px] bg-secondary/80 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
                 {getExecutionStageKindLabel(stage.kind, labels)}
               </span>
               <span className="truncate text-foreground">{stage.label}</span>
             </span>
-            <span className="shrink-0 font-mono text-[10px] text-muted-foreground tabular-nums">
+            <span className="shrink-0 font-mono text-[10.5px] text-muted-foreground tabular-nums">
               +{formatExecutionDuration(stage.offsetMs, formatValue)} ·{" "}
               {formatExecutionDuration(stage.durationMs, formatValue)}
             </span>
@@ -1059,11 +1084,11 @@ const DrawerApprovalBlock = ({
 }) => {
   if (!run.pendingApproval) return null;
   return (
-    <section className="rounded-xl border border-warning bg-warning/14 p-3">
+    <section className="rounded-xl bg-warning/10 p-3 shadow-[0_0_0_0.5px_var(--ui-warning)]">
       <div className="flex items-center justify-between gap-2 text-xs font-semibold text-warning">
         <span>{labels.approvalHeading}</span>
         {isApproved && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-success/12 px-2 py-0.5 text-[10px] text-success">
+          <span className="inline-flex items-center gap-1 rounded-[5px] bg-success/12 px-1.5 py-0.5 text-[10.5px] text-success">
             <CheckCircle2 className="size-3" aria-hidden="true" />
             {labels.approvedTag}
           </span>
@@ -1074,7 +1099,7 @@ const DrawerApprovalBlock = ({
         {run.pendingApproval.summary}
       </p>
       {run.pendingApproval.commandPreview && (
-        <pre className="mt-2 mb-0 overflow-x-auto rounded-lg border border-border bg-card p-2 font-mono text-[11px] whitespace-pre-wrap text-foreground">
+        <pre className="mt-2 mb-0 overflow-x-auto rounded-lg bg-secondary/45 p-2.5 font-mono text-[11px] whitespace-pre-wrap text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]">
           {run.pendingApproval.commandPreview}
         </pre>
       )}
@@ -1093,12 +1118,12 @@ const DrawerSnapshotBlock = ({
 }) => {
   if (!content) return null;
   return (
-    <section className="rounded-xl border border-border bg-background p-3">
-      <h3 className="m-0 mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-foreground">
-        {withIcon && <Terminal className="size-3.5 text-info" aria-hidden="true" />}
+    <section className="flex flex-col gap-1.5">
+      <h3 className="m-0 flex items-center gap-1.5 text-[11.5px] font-semibold text-foreground">
+        {withIcon && <Terminal className="size-3.5 text-muted-foreground" aria-hidden="true" />}
         {heading}
       </h3>
-      <pre className="m-0 overflow-x-auto rounded-lg border border-border bg-card p-2 font-mono text-[11px] whitespace-pre-wrap text-foreground">
+      <pre className="m-0 overflow-x-auto rounded-lg bg-secondary/45 p-2.5 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]">
         {content}
       </pre>
     </section>
@@ -1117,7 +1142,7 @@ const DrawerContextBlocks = ({
   <>
     <DrawerApprovalBlock run={run} isApproved={isApproved} labels={labels} />
     {run.errorMessage && (
-      <section className="rounded-xl border border-destructive bg-destructive/12 p-3">
+      <section className="rounded-xl bg-destructive/10 p-3 shadow-[0_0_0_0.5px_var(--ui-destructive)]">
         <div className="flex items-center gap-1.5 text-xs font-semibold text-destructive">
           <AlertTriangle className="size-3.5" aria-hidden="true" />
           <span>{labels.errorHeading}</span>
@@ -1128,8 +1153,10 @@ const DrawerContextBlocks = ({
       </section>
     )}
     {run.contextSummary && (
-      <section className="rounded-xl border border-border bg-background p-3">
-        <h3 className="m-0 mb-1 text-xs font-semibold text-foreground">{labels.contextHeading}</h3>
+      <section className="rounded-xl bg-card p-3 shadow-[0_0_0_0.5px_var(--ui-border)]">
+        <h3 className="m-0 mb-1 text-[11.5px] font-semibold text-foreground">
+          {labels.contextHeading}
+        </h3>
         <p className="m-0 text-xs leading-relaxed text-muted-foreground">{run.contextSummary}</p>
       </section>
     )}
@@ -1164,21 +1191,21 @@ const DrawerHeaderBar = ({
   labels: AgentExecutionsScreenLabels;
   onClose: () => void;
 }) => (
-  <div className="flex shrink-0 items-start justify-between gap-2 border-b border-border px-4 py-3">
+  <div className="flex min-h-10 shrink-0 items-start justify-between gap-2 border-b border-border/60 bg-card px-4 py-2.5">
     <div className="min-w-0">
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="text-[11px] font-medium text-muted-foreground">{labels.drawerTitle}</span>
-        <span className="rounded-md bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+        <span className="rounded-[5px] bg-secondary/80 px-1.5 py-0.5 font-mono text-[10.5px] text-muted-foreground tabular-nums">
           {run.id}
         </span>
         <span className={agentExecutionsStatusBadgeVariants({ status: effectiveStatus })}>
           {getExecutionStatusLabel(effectiveStatus, labels)}
         </span>
       </div>
-      <h2 id={headingId} className="m-0 mt-1 text-sm font-semibold text-foreground">
+      <h2 id={headingId} className="m-0 mt-1 text-xs font-semibold text-foreground">
         {run.title}
       </h2>
-      <p className="mt-0.5 mb-0 text-xs text-muted-foreground">
+      <p className="mt-0.5 mb-0 text-[11px] text-muted-foreground">
         {run.agentName}
         {run.agentRole ? ` · ${run.agentRole}` : ""}
         {run.workflowName ? ` · ${run.workflowName}` : ""}
@@ -1303,7 +1330,7 @@ const ExecutionsDetailDrawer = (props: ExecutionsDetailDrawerProps) => {
       aria-label={props.regionLabel}
       aria-labelledby={headingId}
       data-slot="agent-executions-drawer"
-      className="flex min-h-0 flex-col border-t border-border bg-card @[900px]:border-t-0 @[900px]:border-l"
+      className="flex min-h-0 flex-col border-t border-border/60 bg-card @[900px]:border-t-0 @[900px]:border-l"
     >
       <DrawerHeaderBar
         headingId={headingId}
@@ -1408,7 +1435,6 @@ const useAgentExecutionsState = <TSource,>(props: AgentExecutionsScreenProps<TSo
     controls.approvedIds,
     controls.retriedIds,
   );
-
   return {
     model,
     labels,
@@ -1579,7 +1605,7 @@ export const AgentExecutionsScreen = <TSource = AgentExecutionsScreenData,>(
         emptyState={props.emptyState}
         errorState={props.errorState}
         labels={state.labels}
-        className="min-h-full flex-1"
+        className="flex min-h-0 flex-1 flex-col"
       >
         <ExecutionsWorkspace
           uid={uid}

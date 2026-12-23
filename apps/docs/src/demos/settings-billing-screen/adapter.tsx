@@ -1,6 +1,6 @@
 "use client";
 
-import { SettingsBillingScreen, type SettingsBillingScreenData } from "@matt-ui/ui";
+import { SettingsBillingScreen, type SettingsBillingScreenData } from "@matt-ui/screens";
 import { RAW_BILLING_LEDGER_PAYLOAD, type RawBillingLedgerPayload } from "./data";
 
 const adaptBillingLedger = (raw: RawBillingLedgerPayload): SettingsBillingScreenData => ({

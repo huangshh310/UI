@@ -17,16 +17,17 @@ import {
 } from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
-import { Cpu, Globe, KeyRound, Plus, Server, ShieldOff, Trash2 } from "lucide-react";
+import { Plus, ShieldOff, Trash2 } from "lucide-react";
 import { type ComponentProps, useCallback, useId, useMemo, useState } from "react";
 
 export const settingsModelsRootVariants = cva(
-  "@container relative box-border flex w-full min-w-0 flex-col bg-background text-sm text-foreground antialiased",
+  "@container relative box-border flex w-full min-w-0 flex-col bg-card text-sm text-foreground antialiased",
   {
     variants: {
       inShell: {
-        true: "min-h-full bg-card",
-        false: "min-h-[640px] overflow-hidden rounded-2xl border border-border",
+        true: "h-full min-h-0 bg-card",
+        false:
+          "min-h-[640px] overflow-hidden rounded-2xl bg-card shadow-[0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { inShell: false },
@@ -34,13 +35,12 @@ export const settingsModelsRootVariants = cva(
 );
 
 export const settingsModelsNavItemVariants = cva(
-  "box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border-0 px-2.5 py-1.5 text-left text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       active: {
-        true: "border-border bg-secondary shadow-xs text-foreground",
-        false:
-          "border-transparent bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
+        true: "bg-card text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]",
+        false: "bg-transparent text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
       },
     },
     defaultVariants: { active: false },
@@ -48,13 +48,13 @@ export const settingsModelsNavItemVariants = cva(
 );
 
 export const settingsModelsRegionPillVariants = cva(
-  "box-border inline-flex shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-md border-0 px-2.5 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       active: {
-        true: "border-border bg-secondary shadow-xs text-foreground",
+        true: "bg-primary text-primary-foreground",
         false:
-          "border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground",
+          "bg-card text-muted-foreground shadow-[0_0_0_0.5px_var(--ui-border)] hover:bg-secondary/60 hover:text-foreground",
       },
     },
     defaultVariants: { active: false },
@@ -62,12 +62,12 @@ export const settingsModelsRegionPillVariants = cva(
 );
 
 export const settingsModelsSwitchTrackVariants = cva(
-  "relative box-border inline-flex h-5 w-9 shrink-0 cursor-pointer appearance-none items-center rounded-full border p-0.5 transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "relative box-border inline-flex h-5 w-8 shrink-0 cursor-pointer appearance-none items-center rounded-full border-0 p-0.5 transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       checked: {
-        true: "border-transparent bg-primary",
-        false: "border-border bg-muted",
+        true: "bg-primary",
+        false: "bg-muted shadow-[inset_0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { checked: false },
@@ -75,11 +75,11 @@ export const settingsModelsSwitchTrackVariants = cva(
 );
 
 export const settingsModelsSwitchThumbVariants = cva(
-  "pointer-events-none block size-3.5 rounded-full bg-background transition-transform duration-(--ui-duration-fast)",
+  "pointer-events-none block size-3.5 rounded-full bg-background shadow-xs transition-transform duration-(--ui-duration-fast) motion-reduce:transition-none",
   {
     variants: {
       checked: {
-        true: "translate-x-4",
+        true: "translate-x-3.5",
         false: "translate-x-0",
       },
     },
@@ -88,14 +88,14 @@ export const settingsModelsSwitchThumbVariants = cva(
 );
 
 export const settingsModelsBadgeVariants = cva(
-  "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-medium",
+  "inline-flex shrink-0 items-center rounded-[5px] px-1.5 py-0.5 text-[11px] leading-none font-medium",
   {
     variants: {
       tone: {
         success: "bg-success/12 text-success",
         warning: "bg-warning/14 text-warning",
         destructive: "bg-destructive/12 text-destructive",
-        muted: "bg-muted text-muted-foreground",
+        muted: "bg-secondary text-muted-foreground",
       },
     },
     defaultVariants: { tone: "muted" },
@@ -103,25 +103,25 @@ export const settingsModelsBadgeVariants = cva(
 );
 
 export const settingsModelsScrollClass =
-  "flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:p-6";
+  "flex min-h-0 flex-1 flex-col overflow-y-auto bg-card outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const settingsModelsCardClass =
-  "box-border flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-4 @[640px]:p-5";
+  "box-border flex min-w-0 flex-col overflow-hidden rounded-xl bg-card shadow-[0_0_0_0.5px_var(--ui-border)]";
 
 export const settingsModelsInputClass =
-  "box-border h-9 w-full min-w-0 rounded-lg border border-border shadow-xs bg-background px-3 text-xs text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border h-8 w-full min-w-0 rounded-md border-0 bg-card px-2.5 text-xs text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
 
 export const settingsModelsSelectClass =
-  "box-border h-9 w-full min-w-0 cursor-pointer rounded-lg border border-border shadow-xs bg-background px-2.5 text-xs text-foreground outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border h-8 w-full min-w-0 cursor-pointer rounded-md border-0 bg-card px-2.5 text-xs text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
 
 export const settingsModelsPrimaryBtnClass =
-  "box-border inline-flex h-9 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3.5 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
+  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-md border-0 bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none";
 
 export const settingsModelsSecondaryBtnClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-md border-0 bg-card px-2.5 text-xs font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none";
 
 export const settingsModelsDangerGhostBtnClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-destructive transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/12 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-md border-0 bg-card px-2.5 text-xs font-medium text-destructive shadow-[0_0_0_0.5px_var(--ui-destructive)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none";
 export type SettingsModelsCapability = "chat" | "image" | "vision" | "embedding" | "audio";
 
 export type SettingsModelsKeyStatus = "active" | "revoked";
@@ -549,7 +549,7 @@ const SettingsModelsNavGroupBlock = ({
           >
             <span className="truncate">{item.label}</span>
             {item.badge && (
-              <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+              <span className="shrink-0 rounded-[5px] bg-secondary/70 px-1.5 py-0.5 font-mono text-[10.5px] leading-none text-muted-foreground tabular-nums">
                 {item.badge}
               </span>
             )}
@@ -574,7 +574,7 @@ const SettingsModelsSidebar = ({
   return (
     <div
       data-slot="settings-models-sidebar"
-      className="box-border flex shrink-0 flex-col gap-3 border-b border-border bg-muted/40 p-3 @[760px]:border-r @[760px]:border-b-0 @[760px]:p-4"
+      className="box-border flex shrink-0 flex-col gap-3 border-b border-border/50 bg-secondary/30 p-3 @[760px]:border-r @[760px]:border-b-0 @[760px]:p-4"
     >
       <p className="m-0 px-2 text-xs font-semibold text-foreground">
         {heading ?? labels.settingsNavHeading}
@@ -602,9 +602,11 @@ interface SettingsModelsHeaderProps {
 const SettingsModelsHeader = ({ title, subtitle, labels }: SettingsModelsHeaderProps) => (
   <header
     data-slot="settings-models-header"
-    className="flex flex-col gap-1 border-b border-border pb-4"
+    className="flex flex-col gap-1 border-b border-border/50 pb-4"
   >
-    <h2 className="m-0 text-lg font-semibold text-foreground">{title ?? labels.defaultTitle}</h2>
+    <h2 className="m-0 text-base font-semibold tracking-tight text-foreground">
+      {title ?? labels.defaultTitle}
+    </h2>
     {subtitle && <p className="m-0 text-xs text-muted-foreground">{subtitle}</p>}
   </header>
 );
@@ -621,7 +623,7 @@ const ModelsDefaultSelectField = ({
 }) => {
   const fieldId = useId();
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
       <label htmlFor={fieldId} className="text-xs font-medium text-foreground">
         {label}
       </label>
@@ -629,7 +631,7 @@ const ModelsDefaultSelectField = ({
         id={fieldId}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className={settingsModelsSelectClass}
+        className={`${settingsModelsSelectClass} @[480px]:w-64`}
       >
         {options.map((item) => (
           <option key={item.id} value={item.id}>
@@ -658,32 +660,27 @@ const SettingsModelsDefaultsSection = ({
   const imageCandidates = models.filter((item) => item.capability === "image");
 
   return (
-    <section data-slot="settings-models-defaults-section" className={settingsModelsCardClass}>
-      <div className="flex items-start gap-2.5">
-        <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-info">
-          <Cpu className="size-4" aria-hidden="true" />
-        </span>
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <h2 className="m-0 text-sm font-semibold text-foreground">
-            {labels.defaultsSectionTitle}
-          </h2>
-          <p className="m-0 text-xs text-muted-foreground">{labels.defaultsSectionDescription}</p>
-        </div>
+    <section data-slot="settings-models-defaults-section" className="flex min-w-0 flex-col gap-2.5">
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <h2 className="m-0 text-sm font-semibold text-foreground">{labels.defaultsSectionTitle}</h2>
+        <p className="m-0 text-xs text-muted-foreground">{labels.defaultsSectionDescription}</p>
       </div>
-      <fieldset className="m-0 grid grid-cols-1 gap-3 border-0 p-0 @[640px]:grid-cols-2">
-        <ModelsDefaultSelectField
-          label={labels.defaultChatModelLabel}
-          value={defaults.chatModelId}
-          options={chatCandidates.length > 0 ? chatCandidates : models}
-          onChange={(chatModelId) => onChangeDefaults({ ...defaults, chatModelId })}
-        />
-        <ModelsDefaultSelectField
-          label={labels.defaultImageModelLabel}
-          value={defaults.imageModelId}
-          options={imageCandidates.length > 0 ? imageCandidates : models}
-          onChange={(imageModelId) => onChangeDefaults({ ...defaults, imageModelId })}
-        />
-      </fieldset>
+      <div className={settingsModelsCardClass}>
+        <fieldset className="m-0 flex flex-col divide-y divide-border/50 border-0 p-0">
+          <ModelsDefaultSelectField
+            label={labels.defaultChatModelLabel}
+            value={defaults.chatModelId}
+            options={chatCandidates.length > 0 ? chatCandidates : models}
+            onChange={(chatModelId) => onChangeDefaults({ ...defaults, chatModelId })}
+          />
+          <ModelsDefaultSelectField
+            label={labels.defaultImageModelLabel}
+            value={defaults.imageModelId}
+            options={imageCandidates.length > 0 ? imageCandidates : models}
+            onChange={(imageModelId) => onChangeDefaults({ ...defaults, imageModelId })}
+          />
+        </fieldset>
+      </div>
     </section>
   );
 };
@@ -700,11 +697,11 @@ const ModelsCatalogItemRow = ({
   <li
     data-slot="settings-models-catalog-item"
     data-model-id={item.id}
-    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-background px-3.5 py-2.5"
+    className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
   >
     <div className="flex min-w-0 flex-1 flex-col gap-1">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-semibold text-foreground">{item.name}</span>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="text-xs font-medium text-foreground">{item.name}</span>
         <span className={settingsModelsBadgeVariants({ tone: "muted" })}>{item.provider}</span>
         <span className={settingsModelsBadgeVariants({ tone: "muted" })}>
           {resolveSettingsModelsCapabilityLabel(item.capability, labels)}
@@ -715,8 +712,8 @@ const ModelsCatalogItemRow = ({
       </div>
       <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
         {item.description && <span>{item.description}</span>}
-        {item.contextWindow && <span className="font-mono">{item.contextWindow}</span>}
-        {item.latencyHint && <span className="font-mono">{item.latencyHint}</span>}
+        {item.contextWindow && <span className="font-mono tabular-nums">{item.contextWindow}</span>}
+        {item.latencyHint && <span className="font-mono tabular-nums">{item.latencyHint}</span>}
       </div>
     </div>
     <div className="flex shrink-0 items-center gap-2">
@@ -737,89 +734,91 @@ const ModelsCatalogItemRow = ({
   </li>
 );
 
-const ModelsRegionGroupBlock = ({
-  bucket,
-  labels,
-  formatValue,
-  onToggleModel,
-}: {
+const ModelsRegionGroupHeader = (props: {
+  bucket: SettingsModelsRegionBucket;
+  enabledCount: number;
+  labels: SettingsModelsScreenLabels;
+  formatValue?: (value: number) => string;
+}) => (
+  <div className="flex flex-col gap-1 border-b border-border/50 bg-secondary/45 px-4 py-2.5">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="m-0 text-xs font-semibold text-foreground">{props.bucket.region.name}</h3>
+        {props.bucket.region.complianceTag && (
+          <span className={settingsModelsBadgeVariants({ tone: "success" })}>
+            {props.bucket.region.complianceTag}
+          </span>
+        )}
+      </div>
+      <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+        {props.labels.regionEnabledSummary(
+          formatSettingsModelsNumber(props.enabledCount, props.formatValue),
+          formatSettingsModelsNumber(props.bucket.models.length, props.formatValue),
+        )}
+      </span>
+    </div>
+    {props.bucket.region.description && (
+      <p className="m-0 text-[11px] text-muted-foreground">{props.bucket.region.description}</p>
+    )}
+  </div>
+);
+
+const ModelsRegionGroupBlock = (props: {
   bucket: SettingsModelsRegionBucket;
   labels: SettingsModelsScreenLabels;
   formatValue?: (value: number) => string;
   onToggleModel: (modelId: string, enabled: boolean) => void;
-}) => {
-  const enabledCount = bucket.models.filter((item) => item.enabled).length;
+}) => (
+  <div
+    data-slot="settings-models-region-group"
+    data-region-id={props.bucket.region.id}
+    className={settingsModelsCardClass}
+  >
+    <ModelsRegionGroupHeader
+      bucket={props.bucket}
+      enabledCount={props.bucket.models.filter((item) => item.enabled).length}
+      labels={props.labels}
+      formatValue={props.formatValue}
+    />
+    <ul className="m-0 flex list-none flex-col divide-y divide-border/50 p-0">
+      {props.bucket.models.map((item) => (
+        <ModelsCatalogItemRow
+          key={item.id}
+          item={item}
+          labels={props.labels}
+          onToggle={() => props.onToggleModel(item.id, !item.enabled)}
+        />
+      ))}
+    </ul>
+  </div>
+);
 
-  return (
-    <div
-      data-slot="settings-models-region-group"
-      data-region-id={bucket.region.id}
-      className="flex flex-col gap-2.5 rounded-xl border border-border bg-muted/40 p-3.5"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <h3 className="m-0 text-xs font-semibold text-foreground">{bucket.region.name}</h3>
-          {bucket.region.complianceTag && (
-            <span className={settingsModelsBadgeVariants({ tone: "success" })}>
-              {bucket.region.complianceTag}
-            </span>
-          )}
-        </div>
-        <span className="font-mono text-[11px] text-muted-foreground">
-          {labels.regionEnabledSummary(
-            formatSettingsModelsNumber(enabledCount, formatValue),
-            formatSettingsModelsNumber(bucket.models.length, formatValue),
-          )}
-        </span>
-      </div>
-      {bucket.region.description && (
-        <p className="m-0 text-[11px] text-muted-foreground">{bucket.region.description}</p>
-      )}
-      <ul className="m-0 flex list-none flex-col gap-2 p-0">
-        {bucket.models.map((item) => (
-          <ModelsCatalogItemRow
-            key={item.id}
-            item={item}
-            labels={labels}
-            onToggle={() => onToggleModel(item.id, !item.enabled)}
-          />
-        ))}
-      </ul>
-    </div>
-  );
-};
-
-const ModelsRegionFilterBar = ({
-  buckets,
-  activeRegionId,
-  labels,
-  onSelectRegion,
-}: {
+const ModelsRegionFilterBar = (props: {
   buckets: readonly SettingsModelsRegionBucket[];
   activeRegionId: string;
   labels: SettingsModelsScreenLabels;
   onSelectRegion: (regionId: string) => void;
 }) => (
   <fieldset
-    aria-label={labels.regionFilterLabel}
+    aria-label={props.labels.regionFilterLabel}
     className="m-0 flex flex-wrap items-center gap-1.5 border-0 p-0"
   >
     <button
       type="button"
-      aria-pressed={activeRegionId === "all"}
-      onClick={() => onSelectRegion("all")}
-      className={settingsModelsRegionPillVariants({ active: activeRegionId === "all" })}
+      aria-pressed={props.activeRegionId === "all"}
+      onClick={() => props.onSelectRegion("all")}
+      className={settingsModelsRegionPillVariants({ active: props.activeRegionId === "all" })}
     >
-      {labels.regionFilterAll}
+      {props.labels.regionFilterAll}
     </button>
-    {buckets.map((bucket) => (
+    {props.buckets.map((bucket) => (
       <button
         key={bucket.region.id}
         type="button"
-        aria-pressed={activeRegionId === bucket.region.id}
-        onClick={() => onSelectRegion(bucket.region.id)}
+        aria-pressed={props.activeRegionId === bucket.region.id}
+        onClick={() => props.onSelectRegion(bucket.region.id)}
         className={settingsModelsRegionPillVariants({
-          active: activeRegionId === bucket.region.id,
+          active: props.activeRegionId === bucket.region.id,
         })}
       >
         {bucket.region.name}
@@ -852,18 +851,13 @@ const SettingsModelsCatalogSection = ({
       : buckets.filter((bucket) => bucket.region.id === activeRegionId);
 
   return (
-    <section data-slot="settings-models-catalog-section" className={settingsModelsCardClass}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-start gap-2.5">
-          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-info">
-            <Globe className="size-4" aria-hidden="true" />
-          </span>
-          <div className="flex min-w-0 flex-col gap-0.5">
-            <h2 className="m-0 text-sm font-semibold text-foreground">
-              {labels.catalogSectionTitle}
-            </h2>
-            <p className="m-0 text-xs text-muted-foreground">{labels.catalogSectionDescription}</p>
-          </div>
+    <section data-slot="settings-models-catalog-section" className="flex min-w-0 flex-col gap-2.5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <h2 className="m-0 text-sm font-semibold text-foreground">
+            {labels.catalogSectionTitle}
+          </h2>
+          <p className="m-0 text-xs text-muted-foreground">{labels.catalogSectionDescription}</p>
         </div>
         <ModelsRegionFilterBar
           buckets={buckets}
@@ -990,7 +984,11 @@ const ModelsEndpointFormFooter = ({
   onSubmit: () => void;
 }) => (
   <div className="flex items-center justify-end gap-2">
-    <button type="button" onClick={onCancel} className={settingsModelsSecondaryBtnClass}>
+    <button
+      type="button"
+      onClick={onCancel}
+      className={`${settingsModelsSecondaryBtnClass} h-8 px-3`}
+    >
       {labels.cancelAction}
     </button>
     <button
@@ -1034,7 +1032,7 @@ const ModelsEndpointForm = ({ labels, onCancel, onSubmit }: ModelsEndpointFormPr
   return (
     <fieldset
       data-slot="settings-models-endpoint-form"
-      className="m-0 flex flex-col gap-3 rounded-xl border border-border shadow-xs bg-background p-3.5"
+      className="m-0 flex flex-col gap-3 border-0 border-b border-border/50 bg-secondary/45 px-4 py-3.5"
     >
       <ModelsEndpointFormFields draft={draft} labels={labels} onPatch={patchDraft} />
       {error && (
@@ -1063,12 +1061,14 @@ const ModelsEndpointRow = ({
   <li
     data-slot="settings-models-endpoint-row"
     data-endpoint-id={endpoint.id}
-    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-background p-3.5"
+    className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
   >
     <div className="flex min-w-0 flex-1 flex-col gap-1">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-semibold text-foreground">{endpoint.name}</span>
-        <span className={settingsModelsBadgeVariants({ tone: "muted" })}>{endpoint.modelId}</span>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="text-xs font-medium text-foreground">{endpoint.name}</span>
+        <span className={`${settingsModelsBadgeVariants({ tone: "muted" })} font-mono`}>
+          {endpoint.modelId}
+        </span>
         {endpoint.regionLabel && (
           <span className={settingsModelsBadgeVariants({ tone: "muted" })}>
             {endpoint.regionLabel}
@@ -1082,7 +1082,7 @@ const ModelsEndpointRow = ({
       </div>
       <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
         <code className="break-all font-mono text-foreground">{endpoint.baseUrl}</code>
-        {endpoint.updatedAt && <span>{endpoint.updatedAt}</span>}
+        {endpoint.updatedAt && <span className="font-mono tabular-nums">{endpoint.updatedAt}</span>}
       </div>
     </div>
     <button
@@ -1104,17 +1104,10 @@ const EndpointsSectionHeader = ({
   labels: SettingsModelsScreenLabels;
   onToggleAdd: () => void;
 }) => (
-  <div className="flex flex-wrap items-start justify-between gap-3">
-    <div className="flex items-start gap-2.5">
-      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-info">
-        <Server className="size-4" aria-hidden="true" />
-      </span>
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <h2 className="m-0 text-sm font-semibold text-foreground">
-          {labels.endpointsSectionTitle}
-        </h2>
-        <p className="m-0 text-xs text-muted-foreground">{labels.endpointsSectionDescription}</p>
-      </div>
+  <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="flex min-w-0 flex-col gap-0.5">
+      <h2 className="m-0 text-sm font-semibold text-foreground">{labels.endpointsSectionTitle}</h2>
+      <p className="m-0 text-xs text-muted-foreground">{labels.endpointsSectionDescription}</p>
     </div>
     <button
       type="button"
@@ -1149,31 +1142,38 @@ const SettingsModelsEndpointsSection = ({
   };
 
   return (
-    <section data-slot="settings-models-endpoints-section" className={settingsModelsCardClass}>
+    <section
+      data-slot="settings-models-endpoints-section"
+      className="flex min-w-0 flex-col gap-2.5"
+    >
       <EndpointsSectionHeader labels={labels} onToggleAdd={() => setAdding((prev) => !prev)} />
-      {adding && (
-        <ModelsEndpointForm
-          labels={labels}
-          onCancel={() => setAdding(false)}
-          onSubmit={handleSubmit}
-        />
-      )}
-      {endpoints.length === 0 ? (
-        <p className="m-0 rounded-xl border border-dashed border-border bg-muted/40 p-4 text-center text-xs text-muted-foreground">
-          {labels.endpointsEmpty}
-        </p>
-      ) : (
-        <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
-          {endpoints.map((endpoint) => (
-            <ModelsEndpointRow
-              key={endpoint.id}
-              endpoint={endpoint}
-              labels={labels}
-              onRemove={() => onRemoveEndpoint(endpoint.id)}
-            />
-          ))}
-        </ul>
-      )}
+      <div className={settingsModelsCardClass}>
+        {adding && (
+          <ModelsEndpointForm
+            labels={labels}
+            onCancel={() => setAdding(false)}
+            onSubmit={handleSubmit}
+          />
+        )}
+        {endpoints.length === 0 ? (
+          <div className="p-4">
+            <p className="m-0 rounded-[10px] bg-secondary/45 px-4 py-3.5 text-center text-xs text-muted-foreground">
+              {labels.endpointsEmpty}
+            </p>
+          </div>
+        ) : (
+          <ul className="m-0 flex list-none flex-col divide-y divide-border/50 p-0">
+            {endpoints.map((endpoint) => (
+              <ModelsEndpointRow
+                key={endpoint.id}
+                endpoint={endpoint}
+                labels={labels}
+                onRemove={() => onRemoveEndpoint(endpoint.id)}
+              />
+            ))}
+          </ul>
+        )}
+      </div>
     </section>
   );
 };
@@ -1222,7 +1222,11 @@ const ModelsApiKeyFormFooter = ({
   onSubmit: () => void;
 }) => (
   <div className="flex items-center justify-end gap-2">
-    <button type="button" onClick={onCancel} className={settingsModelsSecondaryBtnClass}>
+    <button
+      type="button"
+      onClick={onCancel}
+      className={`${settingsModelsSecondaryBtnClass} h-8 px-3`}
+    >
       {labels.cancelAction}
     </button>
     <button
@@ -1260,7 +1264,7 @@ const ModelsApiKeyForm = ({ labels, onCancel, onSubmit }: ModelsApiKeyFormProps)
   return (
     <fieldset
       data-slot="settings-models-apikey-form"
-      className="m-0 flex flex-col gap-3 rounded-xl border border-border shadow-xs bg-background p-3.5"
+      className="m-0 flex flex-col gap-3 border-0 border-b border-border/50 bg-secondary/45 px-4 py-3.5"
     >
       <div className="grid grid-cols-1 gap-2.5 @[640px]:grid-cols-3">
         <ApiKeyTextField
@@ -1294,6 +1298,26 @@ const ModelsApiKeyForm = ({ labels, onCancel, onSubmit }: ModelsApiKeyFormProps)
   );
 };
 
+const ModelsApiKeyMeta = ({
+  apiKey,
+  labels,
+}: {
+  apiKey: SettingsModelsApiKeyItem;
+  labels: SettingsModelsScreenLabels;
+}) => (
+  <div className="flex flex-wrap items-center gap-2.5 text-[11px] text-muted-foreground">
+    <code className="rounded-[5px] bg-secondary/60 px-1.5 py-0.5 font-mono text-foreground tabular-nums">
+      {apiKey.maskedKey}
+    </code>
+    {apiKey.lastUsedAt && (
+      <span className="font-mono tabular-nums">
+        {labels.apiKeyLastUsedPrefix(apiKey.lastUsedAt)}
+      </span>
+    )}
+    {apiKey.createdAt && <span className="font-mono tabular-nums">{apiKey.createdAt}</span>}
+  </div>
+);
+
 const ModelsApiKeyRow = ({
   apiKey,
   labels,
@@ -1309,11 +1333,11 @@ const ModelsApiKeyRow = ({
     <li
       data-slot="settings-models-apikey-row"
       data-key-id={apiKey.id}
-      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-background p-3.5"
+      className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
     >
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold text-foreground">{apiKey.name}</span>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-xs font-medium text-foreground">{apiKey.name}</span>
           <span className={settingsModelsBadgeVariants({ tone: "muted" })}>{apiKey.provider}</span>
           <span
             className={settingsModelsBadgeVariants({ tone: revoked ? "destructive" : "success" })}
@@ -1321,13 +1345,7 @@ const ModelsApiKeyRow = ({
             {revoked ? labels.apiKeyStatusRevoked : labels.apiKeyStatusActive}
           </span>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5 text-[11px] text-muted-foreground">
-          <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-foreground">
-            {apiKey.maskedKey}
-          </code>
-          {apiKey.lastUsedAt && <span>{labels.apiKeyLastUsedPrefix(apiKey.lastUsedAt)}</span>}
-          {apiKey.createdAt && <span>{apiKey.createdAt}</span>}
-        </div>
+        <ModelsApiKeyMeta apiKey={apiKey} labels={labels} />
       </div>
       <button
         type="button"
@@ -1350,15 +1368,10 @@ const ApiKeysSectionHeader = ({
   labels: SettingsModelsScreenLabels;
   onToggleAdd: () => void;
 }) => (
-  <div className="flex flex-wrap items-start justify-between gap-3">
-    <div className="flex items-start gap-2.5">
-      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-info">
-        <KeyRound className="size-4" aria-hidden="true" />
-      </span>
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <h2 className="m-0 text-sm font-semibold text-foreground">{labels.apiKeysSectionTitle}</h2>
-        <p className="m-0 text-xs text-muted-foreground">{labels.apiKeysSectionDescription}</p>
-      </div>
+  <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="flex min-w-0 flex-col gap-0.5">
+      <h2 className="m-0 text-sm font-semibold text-foreground">{labels.apiKeysSectionTitle}</h2>
+      <p className="m-0 text-xs text-muted-foreground">{labels.apiKeysSectionDescription}</p>
     </div>
     <button
       type="button"
@@ -1393,31 +1406,35 @@ const SettingsModelsApiKeysSection = ({
   };
 
   return (
-    <section data-slot="settings-models-apikeys-section" className={settingsModelsCardClass}>
+    <section data-slot="settings-models-apikeys-section" className="flex min-w-0 flex-col gap-2.5">
       <ApiKeysSectionHeader labels={labels} onToggleAdd={() => setAdding((prev) => !prev)} />
-      {adding && (
-        <ModelsApiKeyForm
-          labels={labels}
-          onCancel={() => setAdding(false)}
-          onSubmit={handleSubmit}
-        />
-      )}
-      {apiKeys.length === 0 ? (
-        <p className="m-0 rounded-xl border border-dashed border-border bg-muted/40 p-4 text-center text-xs text-muted-foreground">
-          {labels.apiKeysEmpty}
-        </p>
-      ) : (
-        <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
-          {apiKeys.map((apiKey) => (
-            <ModelsApiKeyRow
-              key={apiKey.id}
-              apiKey={apiKey}
-              labels={labels}
-              onRevoke={() => onRevokeApiKey(apiKey.id)}
-            />
-          ))}
-        </ul>
-      )}
+      <div className={settingsModelsCardClass}>
+        {adding && (
+          <ModelsApiKeyForm
+            labels={labels}
+            onCancel={() => setAdding(false)}
+            onSubmit={handleSubmit}
+          />
+        )}
+        {apiKeys.length === 0 ? (
+          <div className="p-4">
+            <p className="m-0 rounded-[10px] bg-secondary/45 px-4 py-3.5 text-center text-xs text-muted-foreground">
+              {labels.apiKeysEmpty}
+            </p>
+          </div>
+        ) : (
+          <ul className="m-0 flex list-none flex-col divide-y divide-border/50 p-0">
+            {apiKeys.map((apiKey) => (
+              <ModelsApiKeyRow
+                key={apiKey.id}
+                apiKey={apiKey}
+                labels={labels}
+                onRevoke={() => onRevokeApiKey(apiKey.id)}
+              />
+            ))}
+          </ul>
+        )}
+      </div>
     </section>
   );
 };
@@ -1612,12 +1629,14 @@ const SettingsModelsContent = ({
       tabIndex={0}
       className={settingsModelsScrollClass}
     >
-      <SettingsModelsHeader
-        title={state.model.title}
-        subtitle={state.model.subtitle}
-        labels={state.labels}
-      />
-      <SettingsModelsMainSections state={state} formatValue={formatValue} />
+      <div className="mx-auto flex w-full max-w-[760px] flex-col gap-6 px-6 py-8">
+        <SettingsModelsHeader
+          title={state.model.title}
+          subtitle={state.model.subtitle}
+          labels={state.labels}
+        />
+        <SettingsModelsMainSections state={state} formatValue={formatValue} />
+      </div>
     </div>
   </div>
 );
@@ -1644,7 +1663,7 @@ export const SettingsModelsScreen = <TSource = SettingsModelsScreenData,>(
         emptyState={props.emptyState}
         errorState={props.errorState}
         labels={state.labels}
-        className="flex min-h-full flex-1 flex-col"
+        className="flex min-h-0 flex-1 flex-col"
       >
         <SettingsModelsContent state={state} formatValue={props.formatValue} />
       </DataState>

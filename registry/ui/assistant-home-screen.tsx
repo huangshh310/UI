@@ -45,21 +45,22 @@ export const assistantHomeRootVariants = cva(
 );
 
 export const assistantHomeScrollClass =
-  "flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-4 py-10 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:px-8 @[640px]:py-14";
+  "flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-4 py-10 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:px-8 @[640px]:py-12";
 
 export const assistantHomeComposerTrayClass =
-  "box-border flex w-full flex-col rounded-[18px] bg-secondary p-1";
+  "box-border flex w-full flex-col rounded-[16px] bg-secondary/75 shadow-[0_0_0_0.5px_var(--ui-border)]";
 
 export const assistantHomeComposerClass =
-  "box-border flex w-full flex-col rounded-[14px] bg-card shadow-xs transition-shadow duration-(--ui-duration-fast) focus-within:shadow-sm focus-within:ring-2 focus-within:ring-ring/25";
+  "box-border flex w-full flex-col rounded-[16px] bg-card shadow-[0_0_0_0.5px_var(--ui-border),0_1px_1px_-1px_rgba(0,0,0,0.08),0_1px_2px_0_rgba(0,0,0,0.04)] transition-shadow duration-(--ui-duration-fast) focus-within:shadow-[0_0_0_0.5px_var(--ui-input),0_2px_6px_rgba(0,0,0,0.06)]";
 
 export const assistantHomeToolButtonVariants = cva(
-  "box-border inline-flex h-7 cursor-pointer appearance-none items-center gap-1.5 rounded-lg border-0 px-2.5 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+  "box-border inline-flex h-7 cursor-pointer appearance-none items-center gap-1.5 rounded-lg border-0 px-2 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       active: {
-        true: "bg-secondary text-foreground shadow-xs",
-        false: "bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
+        true: "bg-foreground/[0.055] text-foreground dark:bg-white/10",
+        false:
+          "bg-transparent text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground dark:hover:bg-white/[0.07]",
       },
     },
     defaultVariants: { active: false },
@@ -67,21 +68,22 @@ export const assistantHomeToolButtonVariants = cva(
 );
 
 export const assistantHomeModelTriggerClass =
-  "box-border inline-flex h-7 cursor-pointer appearance-none items-center gap-1.5 rounded-lg border-0 bg-transparent px-2 text-xs font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
+  "box-border inline-flex h-7 cursor-pointer appearance-none items-center gap-1.5 rounded-lg border-0 bg-transparent px-2 text-xs font-medium text-foreground/85 transition-colors duration-(--ui-duration-fast) outline-none hover:bg-foreground/[0.04] hover:text-foreground dark:hover:bg-white/[0.07] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 
 export const assistantHomeModelMenuClass =
-  "box-border absolute right-0 bottom-full z-(--ui-z-dropdown) mb-2 w-64 overflow-hidden rounded-xl border-0 bg-popover p-1 text-popover-foreground shadow-lg";
+  "box-border absolute right-0 top-full z-(--ui-z-dropdown) mt-1.5 w-64 overflow-hidden rounded-xl border-0 bg-popover p-1 text-popover-foreground shadow-lg ring-1 ring-border/70";
 
 export const assistantHomeSendButtonClass =
-  "box-border inline-flex size-8 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-full border-0 bg-primary p-0 text-primary-foreground shadow-xs transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none motion-reduce:transition-none";
+  "box-border inline-flex size-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-full border-0 bg-primary p-0 text-primary-foreground shadow-2xs transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground disabled:shadow-none motion-reduce:transition-none";
 
 export const assistantHomeAppPillVariants = cva(
-  "box-border inline-flex h-6 cursor-pointer appearance-none items-center gap-1.5 rounded-full border-0 px-2.5 text-[11px] font-medium transition-all duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+  "box-border inline-flex h-6 cursor-pointer appearance-none items-center gap-1.5 rounded-full border-0 px-2 text-[11px] font-medium transition-all duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       enabled: {
-        true: "bg-card text-foreground shadow-xs",
-        false: "bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
+        true: "bg-card text-foreground shadow-[0_0_0_0.5px_var(--ui-border),0_1px_2px_rgba(0,0,0,0.04)]",
+        false:
+          "bg-transparent text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground dark:hover:bg-white/[0.08]",
       },
     },
     defaultVariants: { enabled: false },
@@ -89,15 +91,16 @@ export const assistantHomeAppPillVariants = cva(
 );
 
 export const assistantHomeSuggestionCardClass =
-  "group box-border inline-flex h-8 max-w-full cursor-pointer appearance-none items-center gap-1.5 rounded-full border-0 bg-secondary/75 px-3.5 text-xs font-medium text-foreground transition-all duration-(--ui-duration-fast) outline-none hover:bg-accent hover:shadow-xs focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
+  "group box-border inline-flex h-8 max-w-full cursor-pointer appearance-none items-center gap-1.5 rounded-full border-0 bg-transparent px-3 text-xs font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-foreground/[0.045] hover:text-foreground dark:hover:bg-white/[0.08] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 
 export const assistantHomeCategoryTabVariants = cva(
   "box-border cursor-pointer appearance-none rounded-full border-0 px-2.5 py-1 text-[11px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       active: {
-        true: "bg-secondary text-foreground",
-        false: "bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
+        true: "bg-foreground/[0.06] text-foreground dark:bg-white/10",
+        false:
+          "bg-transparent text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground dark:hover:bg-white/[0.07]",
       },
     },
     defaultVariants: { active: false },
@@ -502,7 +505,7 @@ const HomeComposerFooter = ({
         onClick={onSubmit}
         className={assistantHomeSendButtonClass}
       >
-        <ArrowUp className="size-4" aria-hidden="true" />
+        <ArrowUp className="size-3.5" aria-hidden="true" />
       </button>
     </div>
   </div>
@@ -534,13 +537,13 @@ const AssistantHomeComposer = ({
     <div data-slot="assistant-home-composer" className={assistantHomeComposerClass}>
       <textarea
         ref={textareaRef}
-        rows={3}
+        rows={2}
         value={prompt}
         onChange={(event) => onPromptChange(event.target.value)}
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
         aria-label={labels.promptInputLabel}
-        className="box-border w-full resize-none border-0 bg-transparent px-4 pt-3.5 pb-1.5 text-sm leading-relaxed text-foreground outline-none placeholder:text-muted-foreground"
+        className="box-border min-h-[44px] w-full resize-none border-0 bg-transparent px-4 pt-3.5 pb-1.5 text-sm leading-relaxed text-foreground outline-none placeholder:text-muted-foreground"
       />
       <HomeComposerFooter
         canSubmit={canSubmit}
@@ -614,11 +617,11 @@ const AssistantHomeAppsBar = ({
     <section
       aria-label={`${labels.appsSectionTitle} (${sectionId})`}
       data-slot="assistant-home-apps"
-      className="flex min-h-[37px] w-full flex-wrap items-center justify-between gap-2 px-3 py-1.5"
+      className="flex min-h-[38px] w-full flex-wrap items-center justify-between gap-2 px-3.5 py-1.5"
     >
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
-          <Plug className="size-3 shrink-0" aria-hidden="true" />
+        <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-muted-foreground">
+          <Plug className="size-3.5 shrink-0 text-signal" aria-hidden="true" />
           <span>{labels.appsSectionTitle}</span>
         </span>
         <fieldset className="m-0 flex flex-wrap items-center gap-1 border-0 p-0">
@@ -748,7 +751,7 @@ const AssistantHomeSuggestionsGrid = ({
         navLabel={labels.categoryNavLabel}
         onSelect={setActiveCategory}
       />
-      <div className="flex flex-wrap items-center justify-center gap-2">
+      <div className="flex max-w-[620px] flex-wrap items-center justify-center gap-x-2 gap-y-1.5">
         {visible.map((item) => (
           <HomeSuggestionChip key={item.id} item={item} onSelect={() => onSelectSuggestion(item)} />
         ))}
@@ -854,7 +857,7 @@ const AssistantHomeHero = ({
     <header className="flex flex-col items-center gap-1.5 text-center">
       {eyebrow && <span className="text-xs font-medium text-muted-foreground">{eyebrow}</span>}
       {greeting && (
-        <h2 className="m-0 text-[26px] font-medium tracking-[-0.025em] text-foreground @[640px]:text-[30px]">
+        <h2 className="m-0 text-[26px] font-medium tracking-[-0.025em] text-foreground @[640px]:text-[28px]">
           {greeting}
         </h2>
       )}
@@ -916,7 +919,7 @@ const AssistantHomeBody = (p: AssistantHomeBodyProps) => {
       tabIndex={0}
       className={assistantHomeScrollClass}
     >
-      <div className="my-auto flex w-full max-w-[672px] flex-col gap-5">
+      <div className="my-auto flex w-full max-w-[672px] flex-col gap-6 pb-8">
         <AssistantHomeHero
           eyebrow={p.model.greetingEyebrow}
           greeting={p.model.greeting}

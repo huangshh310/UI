@@ -25,6 +25,7 @@ import {
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
 import {
+  Activity,
   AlertTriangle,
   Bot,
   Check,
@@ -58,8 +59,8 @@ export const agentThreadRootVariants = cva(
   {
     variants: {
       embedded: {
-        false: "h-[740px] min-h-[600px] rounded-2xl border border-border shadow-xs",
-        true: "h-full min-h-[600px]",
+        false: "h-[740px] min-h-[600px] rounded-2xl shadow-[0_0_0_0.5px_var(--ui-border)]",
+        true: "h-full min-h-0 bg-card",
       },
     },
     defaultVariants: { embedded: false },
@@ -67,13 +68,16 @@ export const agentThreadRootVariants = cva(
 );
 
 export const agentThreadConnectionBarVariants = cva(
-  "flex shrink-0 flex-wrap items-center justify-between gap-2 border-b px-4 py-2 text-xs transition-colors duration-(--ui-duration-fast) motion-reduce:transition-none",
+  "transition-colors duration-(--ui-duration-fast) motion-reduce:transition-none",
   {
     variants: {
       connectionStatus: {
-        connected: "border-border bg-background text-foreground",
-        disconnected: "border-warning bg-warning/14 text-warning",
-        reconnecting: "border-info/30 bg-info/12 text-info",
+        connected:
+          "inline-flex shrink-0 items-center gap-1.5 rounded-[5px] bg-success/12 px-2 py-0.5 text-[11px] font-medium text-success",
+        disconnected:
+          "flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-warning/25 bg-warning/10 px-4 py-1.5 text-xs text-warning",
+        reconnecting:
+          "flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-info/25 bg-info/10 px-4 py-1.5 text-xs text-info",
       },
     },
     defaultVariants: { connectionStatus: "connected" },
@@ -81,13 +85,13 @@ export const agentThreadConnectionBarVariants = cva(
 );
 
 export const agentThreadStatusBadgeVariants = cva(
-  "box-border inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium leading-none",
+  "box-border inline-flex shrink-0 items-center gap-1 rounded-[5px] px-1.5 py-0.5 text-[10.5px] font-medium leading-tight",
   {
     variants: {
       status: {
         running: "bg-info/12 text-info",
         completed: "bg-success/12 text-success",
-        waiting: "bg-muted text-muted-foreground",
+        waiting: "bg-secondary text-muted-foreground",
         paused: "bg-warning/14 text-warning",
         failed: "bg-destructive/12 text-destructive",
         pending: "bg-warning/14 text-warning",
@@ -99,12 +103,13 @@ export const agentThreadStatusBadgeVariants = cva(
 );
 
 export const agentThreadBubbleVariants = cva(
-  "box-border flex max-w-[85%] flex-col gap-1 rounded-2xl border px-3.5 py-2.5 text-xs leading-relaxed",
+  "box-border flex flex-col gap-1.5 rounded-2xl text-[13px] leading-[1.6]",
   {
     variants: {
       role: {
-        user: "ml-auto border-border bg-secondary/75 ring-1 ring-ring/45 text-foreground",
-        agent: "mr-auto border-border bg-card text-foreground",
+        user: "ml-auto max-w-[78%] bg-secondary/65 px-3.5 py-2.5 text-foreground",
+        agent:
+          "mr-auto w-full bg-secondary/45 px-4 py-3 text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { role: "agent" },
@@ -112,34 +117,41 @@ export const agentThreadBubbleVariants = cva(
 );
 
 export const agentThreadDecisionOptionVariants = cva(
-  "box-border flex w-full cursor-pointer appearance-none items-start justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+  "box-border flex w-full cursor-pointer appearance-none items-start justify-between gap-2 rounded-xl border-0 px-3 py-2 text-left text-xs transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       selected: {
-        false: "border-border bg-card text-foreground hover:bg-accent/40",
-        true: "border-border bg-secondary/75 ring-1 ring-ring/45 text-foreground ring-1 ring-ring",
+        false:
+          "bg-secondary/45 text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] hover:bg-secondary/75",
+        true: "bg-card text-foreground shadow-[0_0_0_1px_var(--ui-ring)]",
       },
       tone: {
         primary: "",
         neutral: "",
-        destructive: "border-destructive",
+        destructive: "shadow-[0_0_0_0.5px_var(--ui-destructive)]",
       },
     },
     defaultVariants: { selected: false, tone: "neutral" },
   },
 );
 
+export const threadHairlineBlockClass =
+  "rounded-xl bg-secondary/45 shadow-[0_0_0_0.5px_var(--ui-border)]";
+
 export const threadPrimaryButtonClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-2.5 text-[11.5px] font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground motion-reduce:transition-none";
 
 export const threadSecondaryButtonClass =
-  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-[11px] font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-card px-2.5 text-[11.5px] font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
+
+export const threadComposerBoxClass =
+  "flex items-center gap-2 rounded-2xl bg-card px-3 py-1.5 shadow-[0_0_0_0.5px_var(--ui-border),0_1px_3px_rgba(0,0,0,0.03)] transition-shadow duration-(--ui-duration-fast) focus-within:shadow-[0_0_0_1px_var(--ui-ring)] motion-reduce:transition-none";
 
 export const threadComposerInputClass =
-  "box-border h-9 min-w-0 flex-1 rounded-xl border border-border shadow-xs bg-background px-3 text-xs text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
+  "box-border h-7 min-w-0 flex-1 border-0 bg-transparent px-1 text-xs text-foreground outline-none placeholder:text-muted-foreground";
 
 export const threadScrollAreaClass =
-  "min-h-0 flex-1 overflow-auto outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "min-h-0 flex-1 overflow-y-auto outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 /** 单线程连接状态 */
 export type AgentThreadConnectionStatus = "connected" | "disconnected" | "reconnecting";
 
@@ -452,81 +464,92 @@ const ThreadConnectionIcon = ({ status }: { status: AgentThreadConnectionStatus 
       />
     );
   }
-  return <Wifi className="size-3.5 shrink-0 text-success" aria-hidden="true" />;
+  return <Wifi className="size-3 shrink-0" aria-hidden="true" />;
 };
 
-const ThreadTitleBar = (
-  props: Pick<
-    ThreadConnectionBarProps,
-    "threadId" | "title" | "subtitle" | "agentName" | "labels" | "onSimulateDisconnect"
-  > & { isOffline: boolean },
-) => (
-  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
-    <div className="flex min-w-0 items-center gap-2.5">
-      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-secondary text-info">
-        <Bot className="size-4" aria-hidden="true" />
-      </span>
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="m-0 truncate text-sm font-semibold text-foreground">{props.title}</h2>
-          {props.threadId && (
-            <span className="rounded-md bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-              {props.threadId}
-            </span>
-          )}
-        </div>
-        <p className="m-0 truncate text-xs text-muted-foreground">
-          {props.agentName}
-          {props.subtitle ? ` · ${props.subtitle}` : ""}
-        </p>
-      </div>
-    </div>
-    {!props.isOffline && (
-      <button
-        type="button"
-        data-slot="agent-thread-simulate-disconnect"
-        onClick={props.onSimulateDisconnect}
-        className={threadSecondaryButtonClass}
-      >
-        <Unplug className="size-3" aria-hidden="true" />
-        {props.labels.simulateDisconnectAction}
-      </button>
-    )}
-  </div>
-);
-
-const ThreadConnectionNoticeBar = ({
+const ThreadConnectedActions = ({
   connectionStatus,
   labels,
-  onReconnect,
-}: Pick<ThreadConnectionBarProps, "connectionStatus" | "labels" | "onReconnect">) => {
-  const isOffline = connectionStatus !== "connected";
-  return (
+  onSimulateDisconnect,
+}: Pick<ThreadConnectionBarProps, "connectionStatus" | "labels" | "onSimulateDisconnect">) => (
+  <div className="flex shrink-0 items-center gap-2">
     <output
       aria-live="polite"
       data-slot="agent-thread-connection-bar"
       data-connection-status={connectionStatus}
       className={agentThreadConnectionBarVariants({ connectionStatus })}
     >
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <ThreadConnectionIcon status={connectionStatus} />
-        <span className="font-semibold">{getThreadConnectionLabel(connectionStatus, labels)}</span>
-        {isOffline && <span className="text-foreground">· {labels.backgroundRunningNotice}</span>}
-      </div>
-      {isOffline && (
-        <button
-          type="button"
-          data-slot="agent-thread-reconnect"
-          onClick={onReconnect}
-          className={threadPrimaryButtonClass}
-        >
-          <RefreshCw className="size-3.5" aria-hidden="true" />
-          {labels.reconnectAction}
-        </button>
-      )}
+      <ThreadConnectionIcon status={connectionStatus} />
+      <span>{getThreadConnectionLabel(connectionStatus, labels)}</span>
     </output>
-  );
-};
+    <button
+      type="button"
+      data-slot="agent-thread-simulate-disconnect"
+      onClick={onSimulateDisconnect}
+      className={threadSecondaryButtonClass}
+    >
+      <Unplug className="size-3" aria-hidden="true" />
+      <span>{labels.simulateDisconnectAction}</span>
+    </button>
+  </div>
+);
+
+const ThreadTitleBar = (props: Omit<ThreadConnectionBarProps, "onReconnect">) => (
+  <div className="flex min-h-10 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5">
+    <div className="flex min-w-0 items-center gap-2">
+      <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-[5px] bg-info/12 text-info">
+        <Bot className="size-3" aria-hidden="true" />
+      </span>
+      <h2 className="m-0 truncate text-[13px] font-semibold tracking-[-0.01em] text-foreground">
+        {props.title}
+      </h2>
+      {props.threadId && (
+        <span className="shrink-0 rounded-[5px] bg-secondary/75 px-1.5 py-0.5 font-mono text-[10.5px] text-muted-foreground">
+          {props.threadId}
+        </span>
+      )}
+      <span className="hidden truncate text-xs text-muted-foreground @[640px]:inline">
+        · {props.agentName}
+        {props.subtitle ? ` · ${props.subtitle}` : ""}
+      </span>
+    </div>
+    {props.connectionStatus === "connected" && (
+      <ThreadConnectedActions
+        connectionStatus={props.connectionStatus}
+        labels={props.labels}
+        onSimulateDisconnect={props.onSimulateDisconnect}
+      />
+    )}
+  </div>
+);
+
+const ThreadOfflineNoticeBar = ({
+  connectionStatus,
+  labels,
+  onReconnect,
+}: Pick<ThreadConnectionBarProps, "connectionStatus" | "labels" | "onReconnect">) => (
+  <output
+    aria-live="polite"
+    data-slot="agent-thread-connection-bar"
+    data-connection-status={connectionStatus}
+    className={agentThreadConnectionBarVariants({ connectionStatus })}
+  >
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <ThreadConnectionIcon status={connectionStatus} />
+      <span className="font-medium">{getThreadConnectionLabel(connectionStatus, labels)}</span>
+      <span className="text-foreground/85">· {labels.backgroundRunningNotice}</span>
+    </div>
+    <button
+      type="button"
+      data-slot="agent-thread-reconnect"
+      onClick={onReconnect}
+      className={threadPrimaryButtonClass}
+    >
+      <RefreshCw className="size-3" aria-hidden="true" />
+      <span>{labels.reconnectAction}</span>
+    </button>
+  </output>
+);
 
 const ThreadHeaderSection = (props: ThreadConnectionBarProps) => (
   <header data-slot="agent-thread-header" className="shrink-0 bg-card">
@@ -535,15 +558,17 @@ const ThreadHeaderSection = (props: ThreadConnectionBarProps) => (
       title={props.title}
       subtitle={props.subtitle}
       agentName={props.agentName}
-      labels={props.labels}
-      isOffline={props.connectionStatus !== "connected"}
-      onSimulateDisconnect={props.onSimulateDisconnect}
-    />
-    <ThreadConnectionNoticeBar
       connectionStatus={props.connectionStatus}
       labels={props.labels}
-      onReconnect={props.onReconnect}
+      onSimulateDisconnect={props.onSimulateDisconnect}
     />
+    {props.connectionStatus !== "connected" && (
+      <ThreadOfflineNoticeBar
+        connectionStatus={props.connectionStatus}
+        labels={props.labels}
+        onReconnect={props.onReconnect}
+      />
+    )}
   </header>
 );
 const ThreadStepIcon = ({ status }: { status: AgentThreadStepStatus }) => {
@@ -569,7 +594,7 @@ const ThreadProgressStepsList = ({ steps }: { steps: readonly AgentThreadProgres
     {steps.map((step) => (
       <li
         key={step.id}
-        className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-0.5 text-[11px] text-foreground"
+        className="inline-flex items-center gap-1 rounded-[5px] bg-card px-2 py-0.5 text-[11px] text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]"
       >
         <ThreadStepIcon status={step.status} />
         <span>{step.label}</span>
@@ -591,15 +616,17 @@ const ThreadProgressCard = ({
   return (
     <article
       data-slot="agent-thread-progress-card"
-      className="rounded-xl border border-border bg-card p-3 shadow-xs"
+      className={cn(threadHairlineBlockClass, "p-3.5")}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1.5">
           <ListChecks className="size-3.5 shrink-0 text-info" aria-hidden="true" />
-          <h2 className="m-0 truncate text-xs font-semibold text-foreground">{entry.title}</h2>
+          <h2 className="m-0 truncate text-[12.5px] font-semibold text-foreground">
+            {entry.title}
+          </h2>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <span className="font-mono text-[11px] text-muted-foreground">
+          <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
             {labels.progressStepsSummary(
               formatThreadNumber(entry.completedSteps, formatValue),
               formatThreadNumber(entry.totalSteps, formatValue),
@@ -611,10 +638,13 @@ const ThreadProgressCard = ({
         </div>
       </div>
       <progress aria-label={entry.title} value={percent} max={100} className="sr-only" />
-      <div aria-hidden="true" className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+      <div
+        aria-hidden="true"
+        className="mt-2.5 h-1 w-full overflow-hidden rounded-full bg-secondary"
+      >
         <div
           style={{ width: `${percent}%` }}
-          className="h-full rounded-full bg-primary transition-all duration-(--ui-duration-fast) motion-reduce:transition-none"
+          className="h-full rounded-full bg-signal transition-all duration-(--ui-duration-fast) motion-reduce:transition-none"
         />
       </div>
       <ThreadProgressStepsList steps={entry.steps} />
@@ -649,7 +679,7 @@ const ThreadDecisionOptionButton = ({
       )}
     </span>
     {selected && (
-      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[10px] font-medium text-primary-foreground">
+      <span className="inline-flex shrink-0 items-center gap-1 rounded-[5px] bg-primary px-1.5 py-0.5 text-[10px] font-medium text-primary-foreground">
         <Check className="size-3" aria-hidden="true" />
         {selectedBadge}
       </span>
@@ -657,30 +687,37 @@ const ThreadDecisionOptionButton = ({
   </button>
 );
 
+interface ThreadDecisionCardProps {
+  entry: AgentThreadDecisionEntry;
+  resolvedOptionId?: string;
+  labels: AgentThreadLabels;
+  onResolveDecision: (decisionId: string, optionId: string) => void;
+}
+
 const ThreadDecisionCard = ({
   entry,
   resolvedOptionId,
   labels,
   onResolveDecision,
-}: {
-  entry: AgentThreadDecisionEntry;
-  resolvedOptionId?: string;
-  labels: AgentThreadLabels;
-  onResolveDecision: (decisionId: string, optionId: string) => void;
-}) => {
+}: ThreadDecisionCardProps) => {
   const chosenId = resolvedOptionId ?? entry.selectedOptionId;
   const resolved = Boolean(chosenId) || entry.status === "resolved";
+  const frameClass = resolved
+    ? "shadow-[0_0_0_0.5px_var(--ui-border)]"
+    : "shadow-[0_0_0_1px_var(--ui-warning),0_1px_3px_rgba(0,0,0,0.03)]";
   return (
     <fieldset
       data-slot="agent-thread-decision-card"
       data-status={resolved ? "resolved" : "pending"}
-      className="m-0 rounded-xl border border-warning bg-card p-3 shadow-xs"
+      className={cn("m-0 rounded-xl border-0 bg-card p-3.5", frameClass)}
     >
       <legend className="sr-only">{entry.title}</legend>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1.5">
           <ShieldAlert className="size-3.5 shrink-0 text-warning" aria-hidden="true" />
-          <span className="truncate text-xs font-semibold text-foreground">{entry.title}</span>
+          <span className="truncate text-[12.5px] font-semibold text-foreground">
+            {entry.title}
+          </span>
         </div>
         <span
           className={agentThreadStatusBadgeVariants({ status: resolved ? "resolved" : "pending" })}
@@ -688,7 +725,9 @@ const ThreadDecisionCard = ({
           {resolved ? labels.decisionResolved : labels.decisionPending}
         </span>
       </div>
-      <p className="mt-1.5 mb-2.5 text-xs text-muted-foreground">{entry.description}</p>
+      <p className="mt-1.5 mb-2.5 text-xs leading-relaxed text-muted-foreground">
+        {entry.description}
+      </p>
       <div className="flex flex-col gap-1.5">
         {entry.options.map((option) => (
           <ThreadDecisionOptionButton
@@ -712,17 +751,17 @@ const ThreadToolCallDetailBox = ({
 }) => (
   <div
     data-slot="agent-thread-tool-call-detail"
-    className="grid grid-cols-1 gap-2 border-t border-border px-3 py-2 text-[11px] @[640px]:grid-cols-2"
+    className="grid grid-cols-1 gap-2 border-t border-border/50 px-3 py-2 text-[11px] @[640px]:grid-cols-2"
   >
     <div>
-      <span className="block font-semibold text-muted-foreground">{labels.toolInputLabel}</span>
-      <pre className="m-0 mt-1 overflow-x-auto rounded-md bg-card p-2 font-mono text-[11px] whitespace-pre-wrap text-foreground">
+      <span className="block font-medium text-muted-foreground">{labels.toolInputLabel}</span>
+      <pre className="m-0 mt-1 overflow-x-auto rounded-lg bg-secondary/45 p-2 font-mono text-[11px] whitespace-pre-wrap text-foreground">
         {call.inputSummary}
       </pre>
     </div>
     <div>
-      <span className="block font-semibold text-muted-foreground">{labels.toolOutputLabel}</span>
-      <pre className="m-0 mt-1 overflow-x-auto rounded-md bg-card p-2 font-mono text-[11px] whitespace-pre-wrap text-foreground">
+      <span className="block font-medium text-muted-foreground">{labels.toolOutputLabel}</span>
+      <pre className="m-0 mt-1 overflow-x-auto rounded-lg bg-secondary/45 p-2 font-mono text-[11px] whitespace-pre-wrap text-foreground">
         {call.outputSummary}
       </pre>
     </div>
@@ -742,14 +781,14 @@ const ThreadToolCallItem = ({
   formatValue?: (value: number) => string;
   onToggle: () => void;
 }) => (
-  <li className="rounded-lg border border-border bg-background">
+  <li className="rounded-lg bg-card shadow-[0_0_0_0.5px_var(--ui-border)]">
     <button
       type="button"
       aria-expanded={expanded}
       data-slot="agent-thread-tool-call"
       data-call-id={call.id}
       onClick={onToggle}
-      className="box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border-0 bg-transparent px-2.5 py-2 text-left text-xs outline-none hover:bg-accent/40 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
+      className="box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border-0 bg-transparent px-2.5 py-2 text-left text-xs transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/45 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none"
     >
       <span className="flex min-w-0 items-center gap-1.5">
         {expanded ? (
@@ -761,7 +800,7 @@ const ThreadToolCallItem = ({
         <span className="truncate font-mono font-medium text-foreground">{call.toolName}</span>
       </span>
       <span className="flex shrink-0 items-center gap-2">
-        <span className="font-mono text-[10px] text-muted-foreground">
+        <span className="font-mono text-[10.5px] text-muted-foreground tabular-nums">
           {labels.durationLabel(formatThreadNumber(call.durationMs, formatValue))}
         </span>
         <span className={agentThreadStatusBadgeVariants({ status: call.status })}>
@@ -795,7 +834,7 @@ const ThreadToolBatchToggle = ({
       aria-expanded={expanded}
       data-slot="agent-thread-tool-batch-toggle"
       onClick={onToggle}
-      className="box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-xl border-0 bg-transparent px-3 py-2 text-left text-xs transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent/40 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none"
+      className="box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-xl border-0 bg-transparent px-3.5 py-2.5 text-left text-xs transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none"
     >
       <span className="flex min-w-0 items-center gap-2">
         {expanded ? (
@@ -807,12 +846,12 @@ const ThreadToolBatchToggle = ({
         <span className="shrink-0 font-semibold text-foreground">
           {labels.toolBatchSummary(formatThreadNumber(entry.calls.length, formatValue))}
         </span>
-        <span className="truncate text-[11px] text-muted-foreground">
+        <span className="truncate text-[11.5px] text-muted-foreground">
           {entry.summary || toolPreview}
         </span>
       </span>
       <span className="flex shrink-0 items-center gap-2">
-        <span className="font-mono text-[11px] text-muted-foreground">
+        <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
           {labels.durationLabel(formatThreadNumber(entry.totalDurationMs, formatValue))}
         </span>
         <span className={agentThreadStatusBadgeVariants({ status: batchStatus })}>
@@ -839,7 +878,7 @@ const ThreadToolBatchBar = ({
     <div
       data-slot="agent-thread-tool-batch"
       data-expanded={expanded ? "true" : "false"}
-      className="rounded-xl border border-border bg-card shadow-xs"
+      className={threadHairlineBlockClass}
     >
       <ThreadToolBatchToggle
         entry={entry}
@@ -850,7 +889,7 @@ const ThreadToolBatchBar = ({
         onToggle={() => setExpanded((prev) => !prev)}
       />
       {expanded && (
-        <ul className="m-0 flex list-none flex-col gap-1.5 border-t border-border p-2.5">
+        <ul className="m-0 flex list-none flex-col gap-1.5 border-t border-border/50 p-2.5">
           {entry.calls.map((call) => (
             <ThreadToolCallItem
               key={call.id}
@@ -873,8 +912,8 @@ const ThreadMessageBubble = ({ entry }: { entry: AgentThreadMessageEntry }) => (
     className={agentThreadBubbleVariants({ role: entry.role })}
   >
     <div className="flex items-center justify-between gap-3 text-[11px] text-muted-foreground">
-      <span className="font-semibold text-foreground">{entry.author}</span>
-      <span className="flex items-center gap-1.5 font-mono">
+      <span className="font-medium text-foreground">{entry.author}</span>
+      <span className="flex items-center gap-1.5 font-mono tabular-nums">
         {entry.model && <span>{entry.model}</span>}
         <span>{entry.timestamp}</span>
       </span>
@@ -936,14 +975,14 @@ const ThreadStreamPane = ({
   <section
     aria-label={regionLabel}
     data-slot="agent-thread-stream"
-    className="flex min-h-0 flex-1 flex-col bg-background"
+    className="flex min-h-0 flex-1 flex-col bg-card"
   >
     <div
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
       className={threadScrollAreaClass}
     >
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 p-4">
+      <div className="mx-auto flex w-full max-w-[680px] flex-col gap-4 px-5 py-5">
         {entries.map((entry) => (
           <ThreadEntryRenderer
             key={entry.id}
@@ -988,10 +1027,10 @@ const ThreadComposerBar = ({
     <section
       aria-label={regionLabel}
       data-slot="agent-thread-composer"
-      className="shrink-0 border-t border-border bg-card px-4 py-3"
+      className="shrink-0 bg-card px-5 pt-1 pb-4"
     >
-      <form onSubmit={handleSubmit} className="mx-auto flex w-full max-w-3xl flex-col gap-1.5">
-        <div className="flex items-center gap-2">
+      <form onSubmit={handleSubmit} className="mx-auto flex w-full max-w-[680px] flex-col gap-1.5">
+        <div className={threadComposerBoxClass}>
           <label htmlFor={inputId} className="sr-only">
             {labels.composerInputLabel}
           </label>
@@ -1009,15 +1048,123 @@ const ThreadComposerBar = ({
             data-slot="agent-thread-send"
             className={threadPrimaryButtonClass}
           >
-            <Send className="size-3.5" aria-hidden="true" />
-            {labels.sendAction}
+            <Send className="size-3" aria-hidden="true" />
+            <span>{labels.sendAction}</span>
           </button>
         </div>
         {connectionStatus !== "connected" && (
-          <p className="m-0 text-[11px] text-muted-foreground">{labels.composerOfflineHint}</p>
+          <p className="m-0 px-1 text-[11px] text-muted-foreground">{labels.composerOfflineHint}</p>
         )}
       </form>
     </section>
+  );
+};
+
+const summarizeThreadMetrics = (
+  entries: readonly AgentThreadEntry[],
+  resolvedDecisions: Readonly<Record<string, string>>,
+) => {
+  let messages = 0;
+  let toolCalls = 0;
+  let totalToolMs = 0;
+  let pendingDecisions = 0;
+  for (const entry of entries) {
+    if (entry.kind === "message") messages += 1;
+    if (entry.kind === "tool-batch") {
+      toolCalls += entry.calls.length;
+      totalToolMs += entry.totalDurationMs;
+    }
+    if (entry.kind === "decision") {
+      const resolved =
+        Object.hasOwn(resolvedDecisions, entry.id) ||
+        Boolean(entry.selectedOptionId) ||
+        entry.status === "resolved";
+      if (!resolved) pendingDecisions += 1;
+    }
+  }
+  return { messages, toolCalls, totalToolMs, pendingDecisions };
+};
+
+interface ThreadContextRailProps {
+  agentName: string;
+  subtitle?: string;
+  threadId?: string;
+  entries: readonly AgentThreadEntry[];
+  resolvedDecisions: Readonly<Record<string, string>>;
+  labels: AgentThreadLabels;
+  formatValue?: (value: number) => string;
+}
+
+const ThreadContextAgentCard = ({
+  agentName,
+  subtitle,
+  threadId,
+}: {
+  agentName: string;
+  subtitle?: string;
+  threadId?: string;
+}) => (
+  <div className={`${threadHairlineBlockClass} p-3`}>
+    <div className="flex items-center gap-2">
+      <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-[5px] bg-info/12 text-[11px] font-semibold text-info">
+        {agentName.trim().charAt(0).toUpperCase() || "A"}
+      </span>
+      <div className="min-w-0">
+        <p className="m-0 truncate text-xs font-semibold text-foreground">{agentName}</p>
+        {threadId && (
+          <p className="m-0 truncate font-mono text-[10.5px] text-muted-foreground">{threadId}</p>
+        )}
+      </div>
+    </div>
+    {subtitle && (
+      <p className="mt-2 mb-0 text-[11.5px] leading-relaxed text-muted-foreground">{subtitle}</p>
+    )}
+  </div>
+);
+
+const ThreadContextRail = (p: ThreadContextRailProps) => {
+  const stats = summarizeThreadMetrics(p.entries, p.resolvedDecisions);
+  const metricItems = [
+    { label: "消息记录", value: formatThreadNumber(stats.messages, p.formatValue) },
+    { label: "工具调用", value: formatThreadNumber(stats.toolCalls, p.formatValue) },
+    {
+      label: "累计耗时",
+      value: p.labels.durationLabel(formatThreadNumber(stats.totalToolMs, p.formatValue)),
+    },
+    { label: "待确认项", value: formatThreadNumber(stats.pendingDecisions, p.formatValue) },
+  ];
+
+  return (
+    <aside
+      data-slot="agent-thread-context-rail"
+      className="hidden min-h-0 w-[256px] shrink-0 flex-col border-l border-border/60 bg-card @[880px]:flex"
+    >
+      <div className="flex min-h-10 shrink-0 items-center gap-1.5 border-b border-border/60 px-4 py-1.5">
+        <Activity className="size-3.5 text-muted-foreground" aria-hidden="true" />
+        <span className="text-xs font-semibold text-foreground">线程上下文</span>
+      </div>
+      <div
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+        tabIndex={0}
+        className={`${threadScrollAreaClass} flex flex-col gap-3 p-3.5`}
+      >
+        <ThreadContextAgentCard
+          agentName={p.agentName}
+          subtitle={p.subtitle}
+          threadId={p.threadId}
+        />
+        <div className="grid grid-cols-2 gap-2">
+          {metricItems.map((item) => (
+            <div key={item.label} className={`${threadHairlineBlockClass} px-2.5 py-2`}>
+              <p className="m-0 text-[10.5px] text-muted-foreground">{item.label}</p>
+              <p className="mt-0.5 mb-0 font-mono text-xs font-semibold text-foreground tabular-nums">
+                {item.value}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </aside>
   );
 };
 const EMPTY_THREAD_DATA: AgentThreadData = {
@@ -1093,28 +1240,15 @@ const createThreadHandlers = <TSource,>(
   },
 });
 
-const ThreadWorkspaceContent = ({
-  uid,
-  state,
-  handlers,
-  formatValue,
-}: {
+interface ThreadWorkspaceProps {
   uid: string;
   state: ReturnType<typeof useAgentThreadState>;
   handlers: ReturnType<typeof createThreadHandlers>;
   formatValue?: (value: number) => string;
-}) => (
-  <>
-    <ThreadHeaderSection
-      threadId={state.model.threadId}
-      title={state.model.title}
-      subtitle={state.model.subtitle}
-      agentName={state.model.agentName}
-      connectionStatus={state.connectionStatus}
-      labels={state.labels}
-      onReconnect={handlers.onReconnect}
-      onSimulateDisconnect={handlers.onSimulateDisconnect}
-    />
+}
+
+const ThreadMainColumn = ({ uid, state, handlers, formatValue }: ThreadWorkspaceProps) => (
+  <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-card">
     <ThreadStreamPane
       regionLabel={`${state.labels.streamRegionLabel} (${uid})`}
       entries={state.entries}
@@ -1132,6 +1266,33 @@ const ThreadWorkspaceContent = ({
       onDraftChange={state.setDraft}
       onSubmitMessage={handlers.onSubmitMessage}
     />
+  </div>
+);
+
+const ThreadWorkspaceContent = (props: ThreadWorkspaceProps) => (
+  <>
+    <ThreadHeaderSection
+      threadId={props.state.model.threadId}
+      title={props.state.model.title}
+      subtitle={props.state.model.subtitle}
+      agentName={props.state.model.agentName}
+      connectionStatus={props.state.connectionStatus}
+      labels={props.state.labels}
+      onReconnect={props.handlers.onReconnect}
+      onSimulateDisconnect={props.handlers.onSimulateDisconnect}
+    />
+    <div className="flex min-h-0 flex-1 overflow-hidden bg-card">
+      <ThreadMainColumn {...props} />
+      <ThreadContextRail
+        agentName={props.state.model.agentName}
+        subtitle={props.state.model.subtitle}
+        threadId={props.state.model.threadId}
+        entries={props.state.entries}
+        resolvedDecisions={props.state.resolvedDecisions}
+        labels={props.state.labels}
+        formatValue={props.formatValue}
+      />
+    </div>
   </>
 );
 
@@ -1177,7 +1338,7 @@ export const AgentThreadScreen = <TSource = AgentThreadData,>(
         emptyState={props.emptyState}
         errorState={props.errorState}
         labels={state.labels}
-        className="min-h-full flex-1"
+        className="flex min-h-0 flex-1 flex-col"
       >
         <ThreadWorkspaceContent
           uid={uid}

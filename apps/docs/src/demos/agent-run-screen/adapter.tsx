@@ -1,6 +1,6 @@
 "use client";
 
-import { AgentRunScreen, type AgentRunData } from "@matt-ui/ui";
+import { AgentRunScreen, type AgentRunData } from "@matt-ui/screens";
 import { RAW_AGENT_JOB_DETAIL, type RawAgentJobDetail } from "./data";
 
 const adaptAgentJob = (raw: RawAgentJobDetail): AgentRunData => ({

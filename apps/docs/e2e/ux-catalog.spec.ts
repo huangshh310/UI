@@ -9,15 +9,19 @@ test.describe("扩展交互组件与 6 框架支持", () => {
   test("区块目录按高内聚分类展示扩展区块，工作台卡片显示简体中文描述与 6 个框架标识且不含编号", async ({
     page,
   }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/blocks");
-    await expect(page.getByRole("heading", { name: "数据与图表" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "编辑与工具" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "商业与营销" })).toBeVisible();
+    const sidebar = page.getByRole("navigation", { name: "区块导航" });
+    await expect(sidebar.getByRole("button", { name: /数据与图表/ })).toBeVisible();
+    await expect(sidebar.getByRole("button", { name: /编辑与工具/ })).toBeVisible();
+    await expect(sidebar.getByRole("button", { name: /商业与营销/ })).toBeVisible();
 
-    await page.getByRole("searchbox", { name: "搜索区块" }).fill("Liquid glass button");
+    await sidebar.getByRole("searchbox", { name: "搜索区块" }).fill("Liquid glass button");
+    await sidebar.getByRole("link", { name: "Liquid glass button", exact: true }).click();
 
     const cards = page.getByTestId("workbench-card");
     await expect(cards).toHaveCount(1);
+    await expect(cards.first()).toContainText("Liquid glass button");
     await expect(cards.first()).not.toContainText("#001");
 
     await cards.first().getByRole("link", { name: "Liquid glass button", exact: true }).click();

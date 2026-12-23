@@ -28,14 +28,15 @@ import {
   AlertTriangle,
   Bot,
   CheckCircle2,
-  ChevronDown,
   ChevronRight,
   Loader2,
   Pause,
   Play,
   Plug,
+  RotateCw,
   Terminal,
   Wrench,
+  X,
   Zap,
 } from "lucide-react";
 import { type ComponentProps, type ReactNode, useCallback, useId, useMemo, useState } from "react";
@@ -45,8 +46,8 @@ export const agentToolCallsRootVariants = cva(
   {
     variants: {
       embedded: {
-        false: "h-[760px] min-h-[620px] rounded-2xl border border-border shadow-xs",
-        true: "h-full min-h-[620px]",
+        false: "h-[760px] min-h-[620px] rounded-2xl shadow-[0_0_0_0.5px_var(--ui-border)]",
+        true: "h-full min-h-0 bg-card",
       },
     },
     defaultVariants: { embedded: false },
@@ -54,18 +55,18 @@ export const agentToolCallsRootVariants = cva(
 );
 
 export const agentToolNodeCardVariants = cva(
-  "box-border flex h-[142px] w-[216px] flex-col justify-between rounded-xl border p-3 text-left shadow-xs transition-colors duration-(--ui-duration-fast) motion-reduce:transition-none",
+  "box-border flex h-[142px] w-[216px] flex-col justify-between rounded-xl border-0 p-3 text-left transition-colors duration-(--ui-duration-fast) motion-reduce:transition-none",
   {
     variants: {
       status: {
-        connected: "border-border bg-card",
-        calling: "border-border bg-secondary/75 ring-1 ring-ring/45 ring-2 ring-ring",
-        paused: "border-border bg-muted",
-        failed: "border-destructive bg-destructive/12",
+        connected: "bg-card shadow-[0_0_0_0.5px_var(--ui-border)]",
+        calling: "bg-card shadow-[0_0_0_1px_var(--ui-signal)]",
+        paused: "bg-secondary/45 shadow-[0_0_0_0.5px_var(--ui-border)]",
+        failed: "bg-destructive/[0.04] shadow-[0_0_0_0.5px_var(--ui-destructive)]",
       },
       filtered: {
         false: "",
-        true: "ring-2 ring-ring",
+        true: "ring-1 ring-signal",
       },
     },
     defaultVariants: { status: "connected", filtered: false },
@@ -73,7 +74,7 @@ export const agentToolNodeCardVariants = cva(
 );
 
 export const agentToolStatusBadgeVariants = cva(
-  "box-border inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium leading-none",
+  "box-border inline-flex shrink-0 items-center gap-1 rounded-[5px] px-1.5 py-0.5 text-[10px] font-medium leading-none",
   {
     variants: {
       status: {
@@ -88,7 +89,7 @@ export const agentToolStatusBadgeVariants = cva(
 );
 
 export const agentToolCallStatusBadgeVariants = cva(
-  "box-border inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium leading-none",
+  "box-border inline-flex shrink-0 items-center gap-1 rounded-[5px] px-1.5 py-0.5 text-[10.5px] font-medium leading-none",
   {
     variants: {
       status: {
@@ -102,10 +103,13 @@ export const agentToolCallStatusBadgeVariants = cva(
 );
 
 export const toolResolveButtonClass =
-  "box-border inline-flex h-6 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-md border-0 bg-destructive px-2 text-[11px] font-medium text-destructive-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-lg border-0 bg-primary px-2 text-[11px] font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none";
 
 export const toolToggleButtonClass =
-  "box-border inline-flex h-6 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-md border border-border bg-card px-2 text-[11px] font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-lg border-0 bg-card px-2 text-[11px] font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none";
+
+export const toolCallCodeBlockClass =
+  "m-0 overflow-x-auto whitespace-pre-wrap break-words rounded-lg bg-secondary/45 p-2.5 font-mono text-[11px] leading-relaxed text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]";
 
 export const toolCallsScrollAreaClass =
   "min-h-0 flex-1 overflow-auto outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
@@ -416,21 +420,21 @@ interface ToolCallsHeaderProps {
 const ToolCallsHeaderBar = (props: ToolCallsHeaderProps) => (
   <header
     data-slot="agent-tool-calls-header"
-    className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-card px-4 py-3"
+    className="flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5"
   >
-    <div className="flex min-w-0 items-center gap-2.5">
-      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-secondary text-info">
-        <Wrench className="size-4" aria-hidden="true" />
-      </span>
-      <div className="min-w-0">
-        <h2 className="m-0 truncate text-sm font-semibold text-foreground">{props.title}</h2>
-        {props.subtitle && (
-          <p className="m-0 truncate text-xs text-muted-foreground">{props.subtitle}</p>
-        )}
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <div className="flex min-w-0 items-center gap-1.5 rounded-md bg-card px-2 py-0.5 shadow-[0_0_0_0.5px_var(--ui-border)]">
+        <Wrench className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <h2 className="m-0 truncate text-[12.5px] font-semibold text-foreground">{props.title}</h2>
       </div>
+      {props.subtitle && (
+        <p className="m-0 hidden truncate text-[11px] text-muted-foreground @[820px]:inline">
+          {props.subtitle}
+        </p>
+      )}
     </div>
-    <div className="flex flex-wrap items-center gap-2">
-      <span className="inline-flex items-center gap-1 rounded-lg bg-secondary px-2 py-1 font-mono text-[11px] font-medium text-foreground">
+    <div className="flex flex-wrap items-center gap-1.5">
+      <span className="inline-flex h-7 items-center gap-1 rounded-[5px] bg-secondary/75 px-2 font-mono text-[11px] font-medium text-foreground tabular-nums">
         <Plug className="size-3 text-success" aria-hidden="true" />
         {props.labels.connectedSummary(
           formatToolNumber(props.readyCount, props.formatValue),
@@ -438,12 +442,12 @@ const ToolCallsHeaderBar = (props: ToolCallsHeaderProps) => (
         )}
       </span>
       {props.failedCount > 0 && (
-        <span className="inline-flex items-center gap-1 rounded-lg bg-destructive/12 px-2 py-1 font-mono text-[11px] font-medium text-destructive">
+        <span className="inline-flex h-7 items-center gap-1 rounded-[5px] bg-destructive/12 px-2 font-mono text-[11px] font-medium text-destructive tabular-nums">
           <AlertTriangle className="size-3" aria-hidden="true" />
           {props.labels.failedSummary(formatToolNumber(props.failedCount, props.formatValue))}
         </span>
       )}
-      <span className="inline-flex items-center gap-1 rounded-lg bg-secondary px-2 py-1 font-mono text-[11px] font-medium text-foreground">
+      <span className="inline-flex h-7 items-center gap-1 rounded-[5px] bg-secondary/75 px-2 font-mono text-[11px] font-medium text-foreground tabular-nums">
         <Activity className="size-3 text-muted-foreground" aria-hidden="true" />
         {props.labels.callsSummary(formatToolNumber(props.totalCalls, props.formatValue))}
       </span>
@@ -465,12 +469,12 @@ interface ToolOrgTreePaneProps {
 const resolveToolEdgeStroke = (
   status: AgentToolNodeStatus,
 ): { stroke: string; strokeWidth: number; dashed: boolean } => {
-  if (status === "calling") return { stroke: "var(--ui-primary)", strokeWidth: 2.5, dashed: false };
+  if (status === "calling") return { stroke: "var(--ui-signal)", strokeWidth: 2, dashed: false };
   if (status === "failed") {
-    return { stroke: "var(--ui-destructive)", strokeWidth: 2.25, dashed: false };
+    return { stroke: "var(--ui-destructive)", strokeWidth: 1.75, dashed: false };
   }
-  if (status === "paused") return { stroke: "var(--ui-input)", strokeWidth: 1.75, dashed: true };
-  return { stroke: "var(--ui-success)", strokeWidth: 2, dashed: false };
+  if (status === "paused") return { stroke: "var(--ui-border)", strokeWidth: 1.5, dashed: true };
+  return { stroke: "var(--ui-success)", strokeWidth: 1.5, dashed: false };
 };
 
 const ToolStatusIcon = ({ status }: { status: AgentToolNodeStatus }) => {
@@ -528,15 +532,15 @@ const CentralAgentCard = ({
   <div
     data-slot="agent-tool-central-agent"
     style={{ left: x, top: y, width: TOOL_AGENT_WIDTH, height: TOOL_AGENT_HEIGHT }}
-    className="box-border absolute flex items-center gap-3 rounded-xl border border-border bg-card shadow-xs ring-1 ring-ring/40 px-3.5 py-2.5 shadow-xs"
+    className="box-border absolute flex items-center gap-2.5 rounded-xl border-0 bg-card px-3.5 py-2.5 shadow-[0_0_0_0.5px_var(--ui-border)]"
   >
-    <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-info/12 text-info">
-      <Bot className="size-5" aria-hidden="true" />
+    <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-info/12 text-info">
+      <Bot className="size-4" aria-hidden="true" />
     </span>
     <div className="min-w-0 flex-1">
       <div className="flex items-center justify-between gap-2">
         <span className="truncate text-xs font-semibold text-foreground">{agent.name}</span>
-        <span className="shrink-0 rounded-md bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+        <span className="shrink-0 rounded-[5px] bg-secondary/75 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
           {agent.model}
         </span>
       </div>
@@ -651,7 +655,7 @@ const ToolNodeCard = (props: ToolNodeCardProps) => {
         onToggleFilterTool={props.onToggleFilterTool}
       />
       <div className="min-w-0">
-        <p className="m-0 truncate text-[11px] text-muted-foreground">
+        <p className="m-0 truncate font-mono text-[10.5px] text-muted-foreground tabular-nums">
           {tool.category} ·{" "}
           {labels.toolCallsCountLabel(formatToolNumber(tool.callsCount, formatValue))}
           {tool.avgLatencyMs !== undefined
@@ -680,7 +684,7 @@ const ToolOrgTreePane = (props: ToolOrgTreePaneProps) => {
     <section
       aria-label={props.regionLabel}
       data-slot="agent-tool-org-tree"
-      className="flex h-[328px] shrink-0 flex-col border-b border-border bg-background"
+      className="flex h-[304px] shrink-0 flex-col border-b border-border/60 bg-card"
     >
       <div
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
@@ -692,7 +696,7 @@ const ToolOrgTreePane = (props: ToolOrgTreePaneProps) => {
           style={{
             width: layout.width,
             height: layout.height,
-            backgroundImage: "radial-gradient(circle, var(--ui-border) 1.5px, transparent 1.5px)",
+            backgroundImage: "radial-gradient(circle, var(--ui-border) 1px, transparent 1px)",
             backgroundSize: "20px 20px",
           }}
         >
@@ -726,89 +730,80 @@ interface ToolCallsLogPaneProps {
   formatValue?: (value: number) => string;
   onClearFilter: () => void;
   onSelectCall: (call: AgentToolCallLog) => void;
+  onCloseDetail: () => void;
+  onRetryTool?: (toolId: string) => void;
 }
 
-const ToolCallLogDetail = ({
+const ToolCallRowCells = ({
   call,
+  selected,
   labels,
+  formatValue,
 }: {
   call: AgentToolCallLog;
+  selected: boolean;
   labels: AgentToolCallsLabels;
+  formatValue?: (value: number) => string;
 }) => (
-  <div
-    data-slot="agent-tool-call-detail"
-    className="flex flex-col gap-2.5 border-t border-border bg-background px-4 py-3"
-  >
-    <div className="grid grid-cols-1 gap-3 @[720px]:grid-cols-2">
-      <div className="min-w-0">
-        <span className="block text-[11px] font-semibold text-muted-foreground">
-          {labels.inputHeading}
-        </span>
-        <pre className="m-0 mt-1 overflow-x-auto rounded-lg border border-border bg-card p-2.5 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-foreground">
-          {formatToolPayload(call.input)}
-        </pre>
-      </div>
-      <div className="min-w-0">
-        <span className="block text-[11px] font-semibold text-muted-foreground">
-          {labels.outputHeading}
-        </span>
-        <pre className="m-0 mt-1 overflow-x-auto rounded-lg border border-border bg-card p-2.5 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-foreground">
-          {formatToolPayload(call.output)}
-        </pre>
-      </div>
-    </div>
-    {call.errorDetail && (
-      <div className="rounded-lg border border-destructive bg-destructive/12 px-3 py-2 text-xs text-destructive">
-        <span className="font-semibold">{labels.errorDetailHeading}：</span>
-        <span>{call.errorDetail}</span>
-      </div>
-    )}
-  </div>
+  <>
+    <span className="inline-flex items-center text-muted-foreground">
+      <ChevronRight className={cn("size-3.5", selected && "text-signal")} aria-hidden="true" />
+    </span>
+    <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+      {call.timestamp}
+    </span>
+    <span className="min-w-0">
+      <span className="inline-flex max-w-full items-center truncate rounded-[5px] bg-secondary/75 px-1.5 py-0.5 font-mono text-[11px] font-medium text-foreground">
+        {call.toolName}
+      </span>
+    </span>
+    <span className="truncate font-mono text-[11px] text-muted-foreground">{call.method}</span>
+    <span className="inline-flex w-fit items-center rounded-[5px] bg-secondary/60 px-1.5 py-0.5 font-mono text-[10.5px] text-foreground tabular-nums">
+      {labels.durationLabel(formatToolNumber(call.durationMs, formatValue))}
+    </span>
+    <span className="justify-self-end">
+      <span className={agentToolCallStatusBadgeVariants({ status: call.status })}>
+        {getToolCallStatusLabel(call.status, labels)}
+      </span>
+    </span>
+  </>
 );
 
 const ToolCallLogRow = ({
   call,
-  expanded,
+  selected,
   labels,
   formatValue,
   onSelectCall,
 }: {
   call: AgentToolCallLog;
-  expanded: boolean;
+  selected: boolean;
   labels: AgentToolCallsLabels;
   formatValue?: (value: number) => string;
   onSelectCall: (call: AgentToolCallLog) => void;
 }) => (
-  <li className="border-b border-border last:border-b-0">
+  <li className="border-b border-border/50 last:border-b-0">
     <button
       type="button"
-      aria-expanded={expanded}
+      aria-expanded={selected}
       data-slot="agent-tool-call-row"
       data-call-id={call.id}
       data-status={call.status}
+      data-selected={selected ? "true" : "false"}
       onClick={() => onSelectCall(call)}
-      className="box-border grid w-full cursor-pointer appearance-none grid-cols-[20px_76px_minmax(120px,1fr)_minmax(140px,1.4fr)_84px_76px] items-center gap-2 border-0 bg-card px-4 py-2.5 text-left text-xs transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent/40 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
+      className={cn(
+        "relative box-border grid w-full cursor-pointer appearance-none grid-cols-[18px_72px_minmax(116px,1fr)_minmax(128px,1.3fr)_82px_72px] items-center gap-2 border-0 px-4 py-2 text-left text-xs transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+        selected ? "bg-signal/[0.04]" : "bg-card hover:bg-secondary/35",
+      )}
     >
-      <span className="inline-flex items-center text-muted-foreground">
-        {expanded ? (
-          <ChevronDown className="size-3.5" aria-hidden="true" />
-        ) : (
-          <ChevronRight className="size-3.5" aria-hidden="true" />
-        )}
-      </span>
-      <span className="font-mono text-[11px] text-muted-foreground">{call.timestamp}</span>
-      <span className="truncate font-medium text-foreground">{call.toolName}</span>
-      <span className="truncate font-mono text-[11px] text-muted-foreground">{call.method}</span>
-      <span className="font-mono text-[11px] text-foreground tabular-nums">
-        {labels.durationLabel(formatToolNumber(call.durationMs, formatValue))}
-      </span>
-      <span className="justify-self-end">
-        <span className={agentToolCallStatusBadgeVariants({ status: call.status })}>
-          {getToolCallStatusLabel(call.status, labels)}
-        </span>
-      </span>
+      {selected && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 left-0 w-0.5 bg-signal"
+        />
+      )}
+      <ToolCallRowCells call={call} selected={selected} labels={labels} formatValue={formatValue} />
     </button>
-    {expanded && <ToolCallLogDetail call={call} labels={labels} />}
   </li>
 );
 
@@ -826,10 +821,10 @@ const ToolCallsLogHeader = ({
   onClearFilter: () => void;
 }) => (
   <>
-    <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2">
+    <div className="flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5">
       <div className="flex items-center gap-2">
         <h2 className="m-0 inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
-          <Terminal className="size-3.5 text-info" aria-hidden="true" />
+          <Terminal className="size-3.5 text-muted-foreground" aria-hidden="true" />
           {labels.logsHeading}
         </h2>
         {filteredToolName && (
@@ -838,11 +833,11 @@ const ToolCallsLogHeader = ({
           </button>
         )}
       </div>
-      <span className="font-mono text-[11px] text-muted-foreground">
+      <span className="rounded-[5px] bg-secondary/70 px-1.5 py-0.5 font-mono text-[10.5px] text-muted-foreground tabular-nums">
         {labels.callsSummary(formatToolNumber(callsCount, formatValue))}
       </span>
     </div>
-    <div className="grid shrink-0 grid-cols-[20px_76px_minmax(120px,1fr)_minmax(140px,1.4fr)_84px_76px] items-center gap-2 border-b border-border bg-background px-4 py-1.5 text-[11px] font-medium text-muted-foreground">
+    <div className="grid shrink-0 grid-cols-[18px_72px_minmax(116px,1fr)_minmax(128px,1.3fr)_82px_72px] items-center gap-2 border-b border-border/60 bg-card px-4 py-1.5 text-[11px] font-medium text-muted-foreground">
       <span aria-hidden="true" />
       <span>{labels.columnTime}</span>
       <span>{labels.columnTool}</span>
@@ -853,51 +848,165 @@ const ToolCallsLogHeader = ({
   </>
 );
 
-const ToolCallsLogPane = ({
-  regionLabel,
-  calls,
-  selectedCallId,
-  filteredToolName,
-  labels,
-  formatValue,
-  onClearFilter,
-  onSelectCall,
-}: ToolCallsLogPaneProps) => (
-  <section
-    aria-label={regionLabel}
-    data-slot="agent-tool-calls-logs"
-    className="flex min-h-0 flex-1 flex-col bg-card"
-  >
+const ToolCallsLogTable = (props: ToolCallsLogPaneProps) => (
+  <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-card">
     <ToolCallsLogHeader
-      callsCount={calls.length}
-      filteredToolName={filteredToolName}
-      labels={labels}
-      formatValue={formatValue}
-      onClearFilter={onClearFilter}
+      callsCount={props.calls.length}
+      filteredToolName={props.filteredToolName}
+      labels={props.labels}
+      formatValue={props.formatValue}
+      onClearFilter={props.onClearFilter}
     />
     <div
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
       className={toolCallsScrollAreaClass}
     >
-      {calls.length === 0 ? (
-        <p className="m-0 p-4 text-xs text-muted-foreground">{labels.logsEmptyHint}</p>
+      {props.calls.length === 0 ? (
+        <p className="m-0 px-4 py-8 text-center text-xs text-muted-foreground">
+          {props.labels.logsEmptyHint}
+        </p>
       ) : (
         <ol className="m-0 list-none p-0">
-          {calls.map((call) => (
+          {props.calls.map((call) => (
             <ToolCallLogRow
               key={call.id}
               call={call}
-              expanded={call.id === selectedCallId}
-              labels={labels}
-              formatValue={formatValue}
-              onSelectCall={onSelectCall}
+              selected={call.id === props.selectedCallId}
+              labels={props.labels}
+              formatValue={props.formatValue}
+              onSelectCall={props.onSelectCall}
             />
           ))}
         </ol>
       )}
     </div>
-  </section>
+  </div>
+);
+
+const ToolCallsLogPane = (props: ToolCallsLogPaneProps) => {
+  const selectedCall = props.calls.find((call) => call.id === props.selectedCallId) ?? null;
+
+  return (
+    <section
+      aria-label={props.regionLabel}
+      data-slot="agent-tool-calls-logs"
+      className="flex min-h-0 flex-1 flex-col overflow-hidden bg-card @[820px]:flex-row"
+    >
+      <ToolCallsLogTable {...props} />
+      {selectedCall && (
+        <ToolCallDetailDock
+          call={selectedCall}
+          labels={props.labels}
+          formatValue={props.formatValue}
+          onClose={props.onCloseDetail}
+          onRetryTool={props.onRetryTool}
+        />
+      )}
+    </section>
+  );
+};
+interface ToolCallDetailDockProps {
+  call: AgentToolCallLog;
+  labels: AgentToolCallsLabels;
+  formatValue?: (value: number) => string;
+  onClose: () => void;
+  onRetryTool?: (toolId: string) => void;
+}
+
+const ToolCallDetailHeader = ({
+  call,
+  labels,
+  onClose,
+  onRetryTool,
+}: Pick<ToolCallDetailDockProps, "call" | "labels" | "onClose" | "onRetryTool">) => (
+  <div className="flex min-h-10 shrink-0 items-center justify-between gap-2 border-b border-border/60 bg-card px-3.5 py-1.5">
+    <div className="flex min-w-0 items-center gap-1.5">
+      <span className="truncate font-mono text-xs font-semibold text-foreground">
+        {call.method}
+      </span>
+      <span className={agentToolCallStatusBadgeVariants({ status: call.status })}>
+        {getToolCallStatusLabel(call.status, labels)}
+      </span>
+    </div>
+    <div className="flex shrink-0 items-center gap-1.5">
+      {call.status === "failed" && onRetryTool && (
+        <button
+          type="button"
+          data-slot="agent-tool-call-retry"
+          onClick={() => onRetryTool(call.toolId)}
+          className={toolResolveButtonClass}
+        >
+          <RotateCw className="size-3" aria-hidden="true" />
+          <span>{labels.retry}</span>
+        </button>
+      )}
+      <button
+        type="button"
+        aria-label="关闭调用详情"
+        onClick={onClose}
+        className={toolToggleButtonClass}
+      >
+        <X className="size-3.5" aria-hidden="true" />
+      </button>
+    </div>
+  </div>
+);
+
+const ToolCallDetailBody = ({
+  call,
+  labels,
+  formatValue,
+}: Pick<ToolCallDetailDockProps, "call" | "labels" | "formatValue">) => (
+  <div
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+    tabIndex={0}
+    className={`${toolCallsScrollAreaClass} flex flex-col divide-y divide-border/50`}
+  >
+    <div className="flex flex-wrap items-center gap-1.5 px-3.5 py-2.5 text-[11px]">
+      <span className="rounded-[5px] bg-secondary/75 px-1.5 py-0.5 font-mono font-medium text-foreground">
+        {call.toolName}
+      </span>
+      <span className="rounded-[5px] bg-secondary/60 px-1.5 py-0.5 font-mono text-[10.5px] text-foreground tabular-nums">
+        {labels.durationLabel(formatToolNumber(call.durationMs, formatValue))}
+      </span>
+      <span className="ml-auto font-mono text-[10.5px] text-muted-foreground tabular-nums">
+        {call.timestamp}
+      </span>
+    </div>
+    <div className="flex flex-col gap-1.5 px-3.5 py-3">
+      <span className="text-[11px] font-medium text-muted-foreground">{labels.inputHeading}</span>
+      <pre className={toolCallCodeBlockClass}>{formatToolPayload(call.input)}</pre>
+    </div>
+    <div className="flex flex-col gap-1.5 px-3.5 py-3">
+      <span className="text-[11px] font-medium text-muted-foreground">{labels.outputHeading}</span>
+      <pre className={toolCallCodeBlockClass}>{formatToolPayload(call.output)}</pre>
+    </div>
+    {call.errorDetail && (
+      <div className="px-3.5 py-3">
+        <div className="rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive ring-1 ring-inset ring-destructive/25">
+          <span className="font-semibold">{labels.errorDetailHeading}：</span>
+          <span>{call.errorDetail}</span>
+        </div>
+      </div>
+    )}
+  </div>
+);
+
+const ToolCallDetailDock = (props: ToolCallDetailDockProps) => (
+  <aside
+    data-slot="agent-tool-call-detail"
+    data-call-id={props.call.id}
+    className="flex min-h-0 flex-col border-t border-border/60 bg-card @[820px]:w-[348px] @[820px]:shrink-0 @[820px]:border-t-0 @[820px]:border-l @[1024px]:w-[388px]"
+  >
+    <ToolCallDetailHeader
+      call={props.call}
+      labels={props.labels}
+      onClose={props.onClose}
+      onRetryTool={props.onRetryTool}
+    />
+    <ToolCallDetailBody call={props.call} labels={props.labels} formatValue={props.formatValue} />
+  </aside>
 );
 const EMPTY_TOOL_CALLS_DATA: AgentToolCallsData = {
   title: "",
@@ -1003,6 +1112,7 @@ const createToolCallsHandlers = <TSource,>(
     state.setSelectedCallId(state.selectedCallId === call.id ? "" : call.id);
     props.onSelectCall?.(call);
   },
+  onCloseDetail: () => state.setSelectedCallId(""),
 });
 
 const ToolCallsWorkspaceContent = ({
@@ -1047,6 +1157,8 @@ const ToolCallsWorkspaceContent = ({
       formatValue={formatValue}
       onClearFilter={handlers.onClearFilter}
       onSelectCall={handlers.onSelectCall}
+      onCloseDetail={handlers.onCloseDetail}
+      onRetryTool={handlers.onResolveFailure}
     />
   </>
 );
@@ -1076,7 +1188,7 @@ export const AgentToolCallsScreen = <TSource = AgentToolCallsData,>(
         emptyState={props.emptyState}
         errorState={props.errorState}
         labels={state.labels}
-        className="min-h-full flex-1"
+        className="flex min-h-0 flex-1 flex-col"
       >
         <ToolCallsWorkspaceContent
           uid={uid}

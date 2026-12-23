@@ -21,12 +21,12 @@ import { Blocks, Check, Gauge, ShieldAlert, ShieldCheck, Zap } from "lucide-reac
 import { type ComponentProps, useCallback, useId, useMemo, useState } from "react";
 
 export const agentPermissionsRootVariants = cva(
-  "@container relative box-border flex w-full min-w-0 flex-col bg-background text-sm text-foreground antialiased",
+  "@container relative box-border flex w-full min-w-0 flex-col bg-card text-sm text-foreground antialiased",
   {
     variants: {
       inShell: {
-        true: "min-h-full bg-card",
-        false: "min-h-[680px] overflow-hidden rounded-2xl border border-border",
+        true: "h-full min-h-0 bg-card",
+        false: "min-h-[680px] overflow-hidden rounded-2xl shadow-[0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { inShell: false },
@@ -34,12 +34,12 @@ export const agentPermissionsRootVariants = cva(
 );
 
 export const agentPermissionsAutonomyCardVariants = cva(
-  "box-border flex cursor-pointer flex-col gap-2 rounded-2xl border p-4 transition-colors duration-(--ui-duration-fast) has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring motion-reduce:transition-none",
+  "box-border flex cursor-pointer flex-col gap-1.5 rounded-xl border-0 p-3 transition-all duration-(--ui-duration-fast) has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring motion-reduce:transition-none",
   {
     variants: {
       selected: {
-        true: "border-border bg-secondary/75 ring-1 ring-ring/45 ring-1 ring-ring",
-        false: "border-border bg-background hover:bg-accent",
+        true: "bg-card shadow-[0_0_0_1.5px_var(--ui-signal)]",
+        false: "bg-card shadow-[0_0_0_0.5px_var(--ui-border)] hover:bg-secondary/35",
       },
     },
     defaultVariants: { selected: false },
@@ -47,12 +47,12 @@ export const agentPermissionsAutonomyCardVariants = cva(
 );
 
 export const agentPermissionsAppCardVariants = cva(
-  "box-border flex w-full cursor-pointer appearance-none flex-col gap-2.5 rounded-xl border p-3 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+  "box-border flex w-full cursor-pointer appearance-none flex-col gap-2 rounded-lg border-0 p-2.5 text-left transition-all duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       focused: {
-        true: "border-ring/50 bg-secondary",
-        false: "border-border bg-background hover:bg-accent",
+        true: "bg-secondary/45 shadow-[0_0_0_1.5px_var(--ui-signal)]",
+        false: "bg-card shadow-[0_0_0_0.5px_var(--ui-border)] hover:bg-secondary/35",
       },
     },
     defaultVariants: { focused: false },
@@ -60,13 +60,13 @@ export const agentPermissionsAppCardVariants = cva(
 );
 
 export const agentPermissionsAppStatusVariants = cva(
-  "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10px] font-medium leading-none",
+  "inline-flex shrink-0 items-center rounded-[5px] px-1.5 py-0.5 text-[10px] font-medium leading-none",
   {
     variants: {
       status: {
         connected: "bg-success/12 text-success",
-        restricted: "bg-warning/14 text-warning",
-        paused: "bg-muted text-muted-foreground",
+        restricted: "bg-warning/15 text-warning",
+        paused: "bg-secondary text-muted-foreground",
       },
     },
     defaultVariants: { status: "connected" },
@@ -74,12 +74,12 @@ export const agentPermissionsAppStatusVariants = cva(
 );
 
 export const agentPermissionsRiskBadgeVariants = cva(
-  "inline-flex shrink-0 items-center rounded-md px-1.5 py-0.5 text-[10px] font-medium leading-none",
+  "inline-flex shrink-0 items-center rounded-[5px] px-1.5 py-0.5 text-[10px] font-medium leading-none",
   {
     variants: {
       risk: {
-        low: "bg-muted text-muted-foreground",
-        medium: "bg-warning/14 text-warning",
+        low: "bg-secondary text-muted-foreground",
+        medium: "bg-warning/15 text-warning",
         high: "bg-destructive/12 text-destructive",
       },
     },
@@ -88,12 +88,12 @@ export const agentPermissionsRiskBadgeVariants = cva(
 );
 
 export const agentPermissionsSwitchTrackVariants = cva(
-  "relative box-border inline-flex h-5 w-9 shrink-0 cursor-pointer appearance-none items-center rounded-full border p-0.5 transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none",
+  "relative box-border inline-flex h-4 w-7 shrink-0 cursor-pointer appearance-none items-center rounded-full border-0 p-0.5 transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none",
   {
     variants: {
       checked: {
-        true: "border-transparent bg-primary",
-        false: "border-border bg-muted",
+        true: "bg-primary",
+        false: "bg-secondary shadow-[0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { checked: false },
@@ -101,11 +101,11 @@ export const agentPermissionsSwitchTrackVariants = cva(
 );
 
 export const agentPermissionsSwitchThumbVariants = cva(
-  "pointer-events-none block size-3.5 rounded-full bg-background transition-transform duration-(--ui-duration-fast) motion-reduce:transition-none",
+  "pointer-events-none block size-3 rounded-full bg-background shadow-xs transition-transform duration-(--ui-duration-fast) motion-reduce:transition-none",
   {
     variants: {
       checked: {
-        true: "translate-x-4",
+        true: "translate-x-3",
         false: "translate-x-0",
       },
     },
@@ -114,7 +114,7 @@ export const agentPermissionsSwitchThumbVariants = cva(
 );
 
 export const agentPermissionsPolicyBtnVariants = cva(
-  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-md border px-2.5 text-[11px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none",
+  "box-border inline-flex h-6 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-[5px] border-0 px-2 text-[11px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       policy: {
@@ -124,42 +124,40 @@ export const agentPermissionsPolicyBtnVariants = cva(
       },
       active: {
         true: "",
-        false:
-          "border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground",
+        false: "bg-transparent text-muted-foreground hover:bg-secondary/50 hover:text-foreground",
       },
     },
     compoundVariants: [
       {
         policy: "auto",
         active: true,
-        className: "border-success bg-success/12 text-success",
+        className: "bg-success/12 text-success",
       },
       {
         policy: "ask",
         active: true,
-        className: "border-warning bg-warning/14 text-warning",
+        className: "bg-warning/15 text-warning",
       },
       {
         policy: "deny",
         active: true,
-        className: "border-destructive bg-destructive/12 text-destructive",
+        className: "bg-destructive/12 text-destructive",
       },
     ],
     defaultVariants: { policy: "ask", active: false },
   },
 );
 
-export const agentPermissionsHeaderClass =
-  "box-border flex flex-col gap-4 border-b border-border bg-card px-4 py-4 @[640px]:px-6 @[640px]:py-5";
+export const agentPermissionsHeaderClass = "box-border flex shrink-0 flex-col bg-card";
 
 export const agentPermissionsScrollClass =
-  "flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:p-6";
+  "flex min-h-0 flex-1 flex-col overflow-y-auto bg-card outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const agentPermissionsCardClass =
-  "box-border flex min-w-0 flex-col gap-3.5 rounded-2xl border border-border bg-card p-4 @[640px]:p-5";
+  "box-border flex min-w-0 flex-col gap-3 bg-card px-4 py-3.5";
 
 export const agentPermissionsGhostBtnClass =
-  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-md border border-border bg-background px-2.5 text-[11px] font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-md border-0 bg-card px-2.5 text-[11px] font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 export type AgentAutonomyLevel = "careful" | "balanced" | "hands_off";
 export type AgentActionPolicy = "auto" | "ask" | "deny";
 export type AgentAppConnectionStatus = "connected" | "restricted" | "paused";
@@ -507,21 +505,21 @@ const AgentAutonomyCardHeading = ({
   selected: boolean;
 }) => (
   <div className="flex items-center justify-between gap-2">
-    <div className="flex items-center gap-2">
-      <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-secondary">
+    <div className="flex items-center gap-1.5">
+      <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-[5px] bg-secondary">
         <AutonomyOptionIcon level={option.level} />
       </span>
-      <span className="text-sm font-semibold text-foreground">{option.title}</span>
-      <span className="rounded-md bg-secondary px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground">
+      <span className="text-xs font-semibold text-foreground">{option.title}</span>
+      <span className="rounded-[5px] bg-secondary px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground">
         {option.badge}
       </span>
     </div>
     <span
       aria-hidden="true"
-      className={`inline-flex size-4 shrink-0 items-center justify-center rounded-full border ${
+      className={`inline-flex size-4 shrink-0 items-center justify-center rounded-full ${
         selected
-          ? "border-transparent bg-primary text-primary-foreground shadow-xs"
-          : "border-border bg-background"
+          ? "bg-primary text-primary-foreground"
+          : "bg-card shadow-[0_0_0_0.5px_var(--ui-border-strong)]"
       }`}
     >
       {selected && <Check className="size-2.5" />}
@@ -555,9 +553,9 @@ const AgentAutonomyRadioCard = ({
       className="sr-only"
     />
     <AgentAutonomyCardHeading option={option} selected={selected} />
-    <p className="m-0 text-xs leading-relaxed text-muted-foreground">{option.description}</p>
+    <p className="m-0 text-[11px] leading-relaxed text-muted-foreground">{option.description}</p>
     {option.behaviorSummary && (
-      <span className="rounded-lg bg-card px-2.5 py-1 text-[11px] font-medium text-foreground">
+      <span className="rounded-[5px] bg-secondary/60 px-2 py-0.5 text-[11px] font-medium text-foreground">
         {option.behaviorSummary}
       </span>
     )}
@@ -579,26 +577,26 @@ const AgentPermissionsAutonomyHeader = (props: AgentPermissionsAutonomyHeaderPro
 
   return (
     <header data-slot="agent-permissions-header" className={agentPermissionsHeaderClass}>
-      <div className="flex flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="m-0 text-lg font-semibold text-foreground">
+      <div className="flex min-h-10 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5">
+        <div className="flex min-w-0 items-center gap-2">
+          <h2 className="m-0 truncate text-[13px] font-semibold tracking-tight text-foreground">
             {props.title ?? props.labels.defaultTitle}
           </h2>
           {props.workspaceName && (
-            <span className="rounded-full bg-secondary px-2.5 py-0.5 font-mono text-[11px] font-medium text-foreground">
+            <span className="rounded-[5px] bg-secondary px-1.5 py-0.5 font-mono text-[11px] font-medium text-muted-foreground">
               {props.workspaceName}
             </span>
           )}
         </div>
-        <p className="m-0 text-xs text-muted-foreground">
+        <p className="m-0 hidden truncate text-[11px] text-muted-foreground @[720px]:block">
           {props.subtitle ?? props.labels.defaultSubtitle}
         </p>
       </div>
-      <fieldset className="m-0 border-0 p-0">
+      <fieldset className="m-0 border-0 border-b border-border/60 bg-card px-4 py-3">
         <legend className="mb-2 text-xs font-semibold text-foreground">
           {props.labels.autonomyLegend}
         </legend>
-        <div className="grid grid-cols-1 gap-3 @[720px]:grid-cols-3">
+        <div className="grid grid-cols-1 gap-2.5 @[720px]:grid-cols-3">
           {props.options.map((option) => (
             <AgentAutonomyRadioCard
               key={option.level}
@@ -621,8 +619,8 @@ const AgentConnectedAppHead = ({
   labels: AgentPermissionsScreenLabels;
 }) => (
   <div className="flex w-full items-start justify-between gap-2">
-    <div className="flex min-w-0 items-center gap-2.5">
-      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary font-mono text-xs font-semibold text-foreground">
+    <div className="flex min-w-0 items-center gap-2">
+      <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-[5px] bg-secondary font-mono text-xs font-semibold text-foreground">
         {app.monogram ?? app.name.slice(0, 1).toUpperCase()}
       </span>
       <div className="min-w-0">
@@ -670,7 +668,7 @@ const AgentConnectedAppCard = ({
       className={agentPermissionsAppCardVariants({ focused })}
     >
       <AgentConnectedAppHead app={app} labels={labels} />
-      <div className="flex w-full flex-wrap items-center justify-between gap-1.5 border-t border-border pt-2 font-mono text-[11px] text-muted-foreground tabular-nums">
+      <div className="flex w-full flex-wrap items-center justify-between gap-1.5 border-t border-border/50 pt-1.5 font-mono text-[11px] text-muted-foreground tabular-nums">
         <span>{summaryText}</span>
         {app.accountLabel && <span className="truncate">{app.accountLabel}</span>}
       </div>
@@ -692,13 +690,13 @@ const AgentRedLineRow = ({
   <li
     data-slot="agent-permissions-redline-item"
     data-rule-id={rule.id}
-    className="flex items-start justify-between gap-3 rounded-xl border border-border bg-background p-3"
+    className="flex items-start justify-between gap-3 border-b border-border/50 bg-card py-2.5 last:border-b-0"
   >
-    <div className="flex min-w-0 flex-1 flex-col gap-1">
+    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="text-xs font-semibold text-foreground">{rule.title}</span>
         {rule.category && (
-          <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-foreground">
+          <span className="rounded-[5px] bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
             {rule.category}
           </span>
         )}
@@ -722,15 +720,15 @@ const AgentRedLineRow = ({
 const AgentConnectedAppsCard = (props: AgentPermissionsMiddleGridProps) => (
   <section
     data-slot="agent-permissions-apps"
-    className={`${agentPermissionsCardClass} @[880px]:col-span-7`}
+    className={`${agentPermissionsCardClass} @[880px]:col-span-7 @[880px]:border-r @[880px]:border-border/60`}
   >
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="flex items-center gap-2">
-        <Blocks className="size-4 text-info" aria-hidden="true" />
-        <h2 className="m-0 text-sm font-semibold text-foreground">
+        <Blocks className="size-3.5 text-muted-foreground" aria-hidden="true" />
+        <h2 className="m-0 text-xs font-semibold text-foreground">
           {props.labels.connectedAppsHeading}
         </h2>
-        <span className="rounded-full bg-secondary px-2 py-0.5 font-mono text-[11px] font-medium text-foreground tabular-nums">
+        <span className="rounded-[5px] bg-secondary px-1.5 py-0.5 font-mono text-[11px] font-medium text-muted-foreground tabular-nums">
           {props.labels.connectedAppsCount(
             formatAgentPermissionsCount(props.apps.length, props.formatValue),
           )}
@@ -747,11 +745,11 @@ const AgentConnectedAppsCard = (props: AgentPermissionsMiddleGridProps) => (
       )}
     </div>
     {props.apps.length === 0 ? (
-      <p className="m-0 rounded-xl border border-border bg-background p-4 text-xs text-muted-foreground">
+      <p className="m-0 rounded-lg bg-secondary/35 p-4 text-xs text-muted-foreground shadow-[0_0_0_0.5px_var(--ui-border)]">
         {props.labels.emptyAppsHint}
       </p>
     ) : (
-      <div className="grid grid-cols-1 gap-2.5 @[520px]:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2 @[520px]:grid-cols-2">
         {props.apps.map((app) => (
           <AgentConnectedAppCard
             key={app.id}
@@ -777,16 +775,16 @@ const AgentRedLinesCard = (props: AgentPermissionsMiddleGridProps) => {
   return (
     <section
       data-slot="agent-permissions-redlines"
-      className={`${agentPermissionsCardClass} @[880px]:col-span-5`}
+      className={`${agentPermissionsCardClass} border-t border-border/60 @[880px]:col-span-5 @[880px]:border-t-0`}
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex flex-col gap-0.5">
-          <div className="flex items-center gap-2">
-            <ShieldAlert className="size-4 text-destructive" aria-hidden="true" />
-            <h2 className="m-0 text-sm font-semibold text-foreground">
+          <div className="flex items-center gap-1.5">
+            <ShieldAlert className="size-3.5 text-destructive" aria-hidden="true" />
+            <h2 className="m-0 text-xs font-semibold text-foreground">
               {props.labels.redLinesHeading}
             </h2>
-            <span className="rounded-full bg-destructive/12 px-2 py-0.5 text-[10px] font-semibold text-destructive">
+            <span className="rounded-[5px] bg-destructive/12 px-1.5 py-0.5 text-[10px] font-medium text-destructive">
               {props.labels.redLinesBadge}
             </span>
           </div>
@@ -799,7 +797,7 @@ const AgentRedLinesCard = (props: AgentPermissionsMiddleGridProps) => {
           )}
         </span>
       </div>
-      <ul className="m-0 flex list-none flex-col gap-2 p-0">
+      <ul className="m-0 flex list-none flex-col border-t border-border/50 p-0">
         {props.redLines.map((rule) => (
           <AgentRedLineRow
             key={rule.id}
@@ -830,7 +828,7 @@ interface AgentPermissionsMiddleGridProps {
 }
 
 const AgentPermissionsMiddleGrid = (props: AgentPermissionsMiddleGridProps) => (
-  <div className="grid grid-cols-1 gap-5 @[880px]:grid-cols-12">
+  <div className="grid grid-cols-1 border-b border-border/60 bg-card @[880px]:grid-cols-12">
     <AgentConnectedAppsCard {...props} />
     <AgentRedLinesCard {...props} />
   </div>
@@ -852,7 +850,7 @@ const AgentActionPolicyControls = ({
     nextPolicy: AgentActionPolicy,
   ) => void;
 }) => (
-  <fieldset className="m-0 inline-flex flex-wrap justify-end gap-1.5 border-0 p-0">
+  <fieldset className="m-0 inline-flex flex-wrap items-center justify-end gap-0.5 rounded-md border-0 bg-card p-0.5 shadow-[0_0_0_0.5px_var(--ui-border)]">
     <legend className="sr-only">{labels.actionPolicyLegend(app.name, action.name)}</legend>
     {AGENT_PERMISSIONS_POLICIES.map((candidate) => {
       const active = policy === candidate;
@@ -894,20 +892,20 @@ const AgentActionPolicyRow = ({
     data-slot="agent-permissions-action-row"
     data-app-id={app.id}
     data-action-id={action.id}
-    className="border-b border-border last:border-b-0"
+    className="border-b border-border/50 bg-card transition-colors duration-(--ui-duration-fast) last:border-b-0 hover:bg-secondary/25"
   >
-    <td className="px-3.5 py-2.5">
+    <td className="px-3.5 py-2">
       <span className="block text-xs font-semibold text-foreground">{action.name}</span>
       <span className="mt-0.5 block text-[11px] text-muted-foreground">{action.description}</span>
     </td>
-    <td className="px-3 py-2.5 whitespace-nowrap">
+    <td className="px-3 py-2 whitespace-nowrap">
       {action.riskLevel && (
         <span className={agentPermissionsRiskBadgeVariants({ risk: action.riskLevel })}>
           {getAgentRiskLabel(action.riskLevel, labels)}
         </span>
       )}
     </td>
-    <td className="px-3.5 py-2.5 text-right">
+    <td className="px-3.5 py-2 text-right">
       <AgentActionPolicyControls
         app={app}
         action={action}
@@ -926,7 +924,7 @@ const AgentAppMatrixHeader = ({
   app: AgentConnectedApp;
   labels: AgentPermissionsScreenLabels;
 }) => (
-  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-card px-3.5 py-2.5">
+  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/50 bg-secondary/35 px-3.5 py-2">
     <div className="flex items-center gap-2">
       <h3 className="m-0 text-xs font-semibold text-foreground">{app.name}</h3>
       <span className="text-[11px] text-muted-foreground">{app.category}</span>
@@ -944,7 +942,7 @@ const AgentAppMatrixHeader = ({
 
 const AgentAppMatrixHeadRow = ({ labels }: { labels: AgentPermissionsScreenLabels }) => (
   <thead>
-    <tr className="border-b border-border bg-card text-[11px] font-medium text-muted-foreground">
+    <tr className="border-b border-border/60 bg-card text-[11px] font-medium text-muted-foreground">
       <th scope="col" className="px-3.5 py-2">
         {labels.colAction}
       </th>
@@ -974,7 +972,7 @@ const AgentAppMatrixCard = (props: AgentAppMatrixCardProps) => (
   <article
     data-slot="agent-permissions-app-matrix"
     data-app-id={props.app.id}
-    className="box-border flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-background"
+    className="box-border flex min-w-0 flex-col border-t border-border/60 bg-card first:border-t-0"
   >
     <AgentAppMatrixHeader app={props.app} labels={props.labels} />
     <div
@@ -1026,16 +1024,16 @@ const AgentPermissionsMatrixSection = (props: AgentPermissionsMatrixSectionProps
     <div className="flex flex-wrap items-start justify-between gap-2">
       <div className="flex flex-col gap-0.5">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="m-0 text-sm font-semibold text-foreground">
+          <h2 className="m-0 text-xs font-semibold text-foreground">
             {props.labels.matrixHeading}
           </h2>
           {props.focusedAppName && (
-            <span className="rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-medium text-foreground">
+            <span className="rounded-[5px] bg-info/12 px-1.5 py-0.5 text-[11px] font-medium text-info">
               {props.labels.matrixFilteredBadge(props.focusedAppName)}
             </span>
           )}
         </div>
-        <p className="m-0 text-xs text-muted-foreground">{props.labels.matrixSubtitle}</p>
+        <p className="m-0 text-[11px] text-muted-foreground">{props.labels.matrixSubtitle}</p>
       </div>
       {props.focusedAppName && (
         <button
@@ -1047,7 +1045,7 @@ const AgentPermissionsMatrixSection = (props: AgentPermissionsMatrixSectionProps
         </button>
       )}
     </div>
-    <div className="flex flex-col gap-3.5">
+    <div className="flex flex-col border-t border-border/60 bg-card">
       {props.apps.map((app) => (
         <AgentAppMatrixCard
           key={app.id}
@@ -1263,7 +1261,7 @@ export const AgentPermissionsScreen = <TSource = AgentPermissionsScreenData,>(
         emptyState={props.emptyState}
         errorState={props.errorState}
         labels={state.labels}
-        className="flex min-h-full flex-1 flex-col"
+        className="flex min-h-0 flex-1 flex-col"
       >
         <AgentPermissionsBody
           state={state}

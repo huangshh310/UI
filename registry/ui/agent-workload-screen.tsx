@@ -21,12 +21,12 @@ import { Clock, Flame, Gauge, Minus, Pause, Play, Plus } from "lucide-react";
 import { type ComponentProps, type ReactNode, useCallback, useMemo, useState } from "react";
 
 export const agentWorkloadRootVariants = cva(
-  "@container relative box-border flex w-full min-w-0 flex-col bg-background text-sm text-foreground antialiased",
+  "@container relative box-border flex w-full min-w-0 flex-col overflow-hidden bg-card text-sm text-foreground antialiased",
   {
     variants: {
       inShell: {
-        true: "min-h-full bg-card",
-        false: "min-h-[680px] overflow-hidden rounded-2xl border border-border",
+        true: "h-full min-h-0 bg-card",
+        false: "min-h-[680px] rounded-2xl bg-card shadow-[0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { inShell: false },
@@ -34,23 +34,22 @@ export const agentWorkloadRootVariants = cva(
 );
 
 export const agentWorkloadCellVariants = cva(
-  "box-border flex h-9 w-full min-w-[44px] cursor-pointer appearance-none flex-col items-center justify-center rounded-lg border font-mono text-[11px] font-medium tabular-nums transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border flex h-8 w-full min-w-[44px] cursor-pointer appearance-none flex-col items-center justify-center rounded-md border-0 font-mono text-[11px] font-medium tabular-nums transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       level: {
-        idle: "border-border bg-muted text-muted-foreground hover:shadow-xs",
-        low: "border-border bg-success/12 text-success hover:shadow-xs",
-        medium: "border-border bg-secondary shadow-xs text-foreground hover:border-ring/50",
-        high: "border-warning/40 bg-warning/14 text-warning hover:border-warning",
-        critical:
-          "border-destructive/40 bg-destructive/12 text-destructive hover:border-destructive",
+        idle: "bg-secondary/50 text-muted-foreground hover:bg-secondary",
+        low: "bg-success/10 text-success hover:bg-success/16",
+        medium: "bg-info/12 text-info hover:bg-info/18",
+        high: "bg-warning/14 text-warning hover:bg-warning/20",
+        critical: "bg-destructive/12 text-destructive hover:bg-destructive/18",
       },
       current: {
-        true: "ring-1 ring-ring",
+        true: "shadow-[inset_0_0_0_1px_var(--ui-ring)]",
         false: "",
       },
       selected: {
-        true: "border-ring/50 ring-2 ring-ring",
+        true: "ring-2 ring-ring ring-offset-1 ring-offset-card",
         false: "",
       },
     },
@@ -59,13 +58,13 @@ export const agentWorkloadCellVariants = cva(
 );
 
 export const agentWorkloadStatusBadgeVariants = cva(
-  "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium",
+  "inline-flex shrink-0 items-center gap-1 rounded-[5px] px-1.5 py-0.5 text-[10.5px] font-medium leading-none",
   {
     variants: {
       status: {
         active: "bg-success/12 text-success",
         throttled: "bg-warning/14 text-warning",
-        paused: "bg-muted text-muted-foreground",
+        paused: "bg-secondary text-muted-foreground",
       },
     },
     defaultVariants: { status: "active" },
@@ -73,14 +72,14 @@ export const agentWorkloadStatusBadgeVariants = cva(
 );
 
 export const agentWorkloadQuotaFillVariants = cva(
-  "h-full rounded-full transition-[width] duration-(--ui-duration-fast)",
+  "h-full rounded-full transition-[width] duration-(--ui-duration-fast) motion-reduce:transition-none",
   {
     variants: {
       level: {
         normal: "bg-primary",
         high: "bg-warning",
         critical: "bg-destructive",
-        paused: "bg-muted-foreground",
+        paused: "bg-muted-foreground/60",
       },
     },
     defaultVariants: { level: "normal" },
@@ -88,15 +87,15 @@ export const agentWorkloadQuotaFillVariants = cva(
 );
 
 export const agentWorkloadLegendSwatchVariants = cva(
-  "inline-block size-3 shrink-0 rounded border",
+  "inline-block size-2.5 shrink-0 rounded-[3px]",
   {
     variants: {
       level: {
-        idle: "border-border bg-muted",
-        low: "border-border bg-success/12",
-        medium: "border-border bg-secondary shadow-xs",
-        high: "border-warning/40 bg-warning/14",
-        critical: "border-destructive/40 bg-destructive/12",
+        idle: "bg-secondary",
+        low: "bg-success/20",
+        medium: "bg-info/25",
+        high: "bg-warning/30",
+        critical: "bg-destructive/25",
       },
     },
     defaultVariants: { level: "idle" },
@@ -104,19 +103,19 @@ export const agentWorkloadLegendSwatchVariants = cva(
 );
 
 export const agentWorkloadHeaderClass =
-  "box-border flex flex-col gap-4 border-b border-border bg-card px-4 py-4 @[640px]:px-6 @[640px]:py-5";
+  "box-border flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5";
 
 export const agentWorkloadScrollClass =
-  "flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:p-6";
+  "flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto bg-card p-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:px-5 @[640px]:py-4";
 
 export const agentWorkloadCardClass =
-  "box-border flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-4 @[640px]:p-5";
+  "box-border flex min-w-0 flex-col gap-3.5 rounded-xl bg-card p-4 shadow-[0_0_0_0.5px_var(--ui-border)]";
 
 export const agentWorkloadIconBtnClass =
-  "box-border inline-flex size-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border border-border bg-background text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex size-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-card text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 
 export const agentWorkloadActionBtnClass =
-  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-lg border border-border bg-background px-2.5 text-[11px] font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-md border-0 bg-card px-2.5 text-[11px] font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 export type AgentWorkloadHeatLevel = "idle" | "low" | "medium" | "high" | "critical";
 export type AgentWorkloadAgentStatus = "active" | "throttled" | "paused";
 export type AgentWorkloadLimitAction = "increase" | "decrease" | "pause" | "resume";
@@ -455,14 +454,14 @@ const AgentWorkloadSummaryCard = ({
 }) => (
   <article
     data-slot="agent-workload-kpi"
-    className="box-border flex min-w-0 flex-col gap-2 rounded-xl border border-border bg-background p-3.5"
+    className="box-border flex min-w-0 flex-col gap-1.5 rounded-xl bg-card p-3.5 shadow-[0_0_0_0.5px_var(--ui-border)]"
   >
-    <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+    <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
       {icon}
       <span className="truncate">{label}</span>
     </div>
     <div className="flex items-baseline justify-between gap-2">
-      <span className="font-mono text-xl font-semibold text-foreground tabular-nums">
+      <span className="font-mono text-lg font-semibold tracking-tight text-foreground tabular-nums">
         {valueText}
       </span>
       {subText && (
@@ -474,10 +473,7 @@ const AgentWorkloadSummaryCard = ({
   </article>
 );
 
-interface AgentWorkloadHeaderProps {
-  title?: string;
-  subtitle?: string;
-  currentHour: string;
+interface AgentWorkloadSummaryGridProps {
   summary: AgentWorkloadSummary;
   labels: AgentWorkloadScreenLabels;
   formatValue?: (val: number) => string;
@@ -487,11 +483,7 @@ const AgentWorkloadSummaryGrid = ({
   summary,
   labels,
   formatValue,
-}: {
-  summary: AgentWorkloadSummary;
-  labels: AgentWorkloadScreenLabels;
-  formatValue?: (val: number) => string;
-}) => {
+}: AgentWorkloadSummaryGridProps) => {
   const peakText =
     summary.busiestUtilizationPercent !== undefined
       ? labels.peakRatioSuffix(String(Math.round(summary.busiestUtilizationPercent)))
@@ -505,7 +497,10 @@ const AgentWorkloadSummaryGrid = ({
       : undefined;
 
   return (
-    <section className="grid grid-cols-1 gap-3 @[620px]:grid-cols-3">
+    <section
+      aria-label={labels.kpiSectionLabel}
+      className="grid grid-cols-1 gap-3 @[620px]:grid-cols-3"
+    >
       <AgentWorkloadSummaryCard
         label={labels.busiestHourLabel}
         valueText={summary.busiestHour || "-"}
@@ -527,34 +522,34 @@ const AgentWorkloadSummaryGrid = ({
   );
 };
 
+interface AgentWorkloadHeaderProps {
+  title?: string;
+  subtitle?: string;
+  currentHour: string;
+  labels: AgentWorkloadScreenLabels;
+}
+
 const AgentWorkloadHeader = (props: AgentWorkloadHeaderProps) => (
   <header data-slot="agent-workload-header" className={agentWorkloadHeaderClass}>
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div className="flex min-w-0 flex-col gap-1">
-        <h2 className="m-0 text-lg font-semibold text-foreground">
-          {props.title ?? props.labels.defaultTitle}
-        </h2>
-        <p className="m-0 text-xs text-muted-foreground">
-          {props.subtitle ?? props.labels.defaultSubtitle}
-        </p>
-      </div>
-      {props.currentHour && (
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-primary px-2.5 py-1 font-mono text-[11px] font-medium text-primary-foreground tabular-nums">
-          <span
-            aria-hidden="true"
-            className="size-1.5 rounded-full bg-primary-foreground motion-reduce:animate-none"
-          />
-          <span>
-            {props.currentHour} · {props.labels.currentHourTag}
-          </span>
-        </span>
-      )}
+    <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+      <h2 className="m-0 truncate text-sm font-semibold text-foreground">
+        {props.title ?? props.labels.defaultTitle}
+      </h2>
+      <p className="m-0 truncate text-xs text-muted-foreground">
+        {props.subtitle ?? props.labels.defaultSubtitle}
+      </p>
     </div>
-    <AgentWorkloadSummaryGrid
-      summary={props.summary}
-      labels={props.labels}
-      formatValue={props.formatValue}
-    />
+    {props.currentHour && (
+      <span className="inline-flex h-6 shrink-0 items-center gap-1.5 rounded-[5px] bg-primary px-2 font-mono text-[11px] font-medium text-primary-foreground tabular-nums">
+        <span
+          aria-hidden="true"
+          className="size-1.5 rounded-full bg-primary-foreground motion-reduce:animate-none"
+        />
+        <span>
+          {props.currentHour} · {props.labels.currentHourTag}
+        </span>
+      </span>
+    )}
   </header>
 );
 const WORKLOAD_HEAT_LEVELS: readonly AgentWorkloadHeatLevel[] = [
@@ -589,10 +584,10 @@ const AgentWorkloadMatrixHead = ({
   labels: AgentWorkloadScreenLabels;
 }) => (
   <thead>
-    <tr className="border-b border-border bg-card">
+    <tr className="border-b border-border/50 bg-card">
       <th
         scope="col"
-        className="w-40 px-3 py-2.5 text-left text-[11px] font-medium text-muted-foreground"
+        className="w-40 px-3 py-2 text-left text-[11px] font-medium text-muted-foreground"
       >
         {labels.agentColumnHeader}
       </th>
@@ -608,7 +603,7 @@ const AgentWorkloadMatrixHead = ({
             <span
               className={
                 isCurrent
-                  ? "inline-flex items-center justify-center rounded-md bg-primary px-1.5 py-0.5 text-primary-foreground"
+                  ? "inline-flex items-center justify-center rounded-[5px] bg-primary px-1.5 py-0.5 text-primary-foreground"
                   : "text-muted-foreground"
               }
             >
@@ -621,6 +616,14 @@ const AgentWorkloadMatrixHead = ({
   </thead>
 );
 
+interface AgentWorkloadMatrixSharedProps {
+  agent: AgentWorkloadAgent;
+  currentHour: string;
+  selectedSlotKey: string;
+  labels: AgentWorkloadScreenLabels;
+  onSelectSlot: (selection: AgentWorkloadSlotSelection) => void;
+}
+
 const AgentWorkloadHeatCell = ({
   agent,
   hour,
@@ -628,14 +631,7 @@ const AgentWorkloadHeatCell = ({
   selectedSlotKey,
   labels,
   onSelectSlot,
-}: {
-  agent: AgentWorkloadAgent;
-  hour: string;
-  currentHour: string;
-  selectedSlotKey: string;
-  labels: AgentWorkloadScreenLabels;
-  onSelectSlot: (selection: AgentWorkloadSlotSelection) => void;
-}) => {
+}: AgentWorkloadMatrixSharedProps & { hour: string }) => {
   const slot = findWorkloadSlot(agent, hour);
   const isCurrent = hour === currentHour;
   const isSelected = makeWorkloadSlotKey(agent.id, hour) === selectedSlotKey;
@@ -680,15 +676,8 @@ const AgentWorkloadMatrixRow = ({
   selectedSlotKey,
   labels,
   onSelectSlot,
-}: {
-  agent: AgentWorkloadAgent;
-  hours: readonly string[];
-  currentHour: string;
-  selectedSlotKey: string;
-  labels: AgentWorkloadScreenLabels;
-  onSelectSlot: (selection: AgentWorkloadSlotSelection) => void;
-}) => (
-  <tr className="border-b border-border last:border-b-0">
+}: AgentWorkloadMatrixSharedProps & { hours: readonly string[] }) => (
+  <tr className="border-b border-border/50 last:border-b-0">
     <th
       scope="row"
       aria-label={agent.name}
@@ -714,7 +703,7 @@ const AgentWorkloadMatrixRow = ({
 );
 
 const AgentWorkloadSlotMetric = ({ label, value }: { label: string; value: string }) => (
-  <div className="rounded-lg bg-card px-2.5 py-2">
+  <div className="rounded-lg bg-secondary/45 px-2.5 py-2">
     <div className="text-[11px] text-muted-foreground">{label}</div>
     <div className="font-mono text-sm font-semibold text-foreground tabular-nums">{value}</div>
   </div>
@@ -728,13 +717,13 @@ const AgentWorkloadSlotDetailHeader = ({
   labels: AgentWorkloadScreenLabels;
 }) => (
   <div className="flex flex-wrap items-center justify-between gap-2">
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-1.5">
       <span className="text-xs font-semibold text-foreground">{labels.slotDetailHeading}</span>
-      <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-medium text-foreground">
+      <span className="rounded-[5px] bg-secondary px-2 py-0.5 font-mono text-[11px] font-medium text-foreground tabular-nums">
         {selection.agentName} · {selection.hour}
       </span>
       {selection.isCurrentHour && (
-        <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-medium text-primary-foreground">
+        <span className="rounded-[5px] bg-primary px-2 py-0.5 text-[10.5px] font-medium text-primary-foreground">
           {labels.currentHourTag}
         </span>
       )}
@@ -752,7 +741,7 @@ const AgentWorkloadSlotDetailBar = (p: {
 }) => {
   if (!p.selection) {
     return (
-      <p className="m-0 rounded-xl border border-border bg-background px-3.5 py-2.5 text-xs text-muted-foreground">
+      <p className="m-0 rounded-lg bg-card px-3 py-2 text-xs text-muted-foreground shadow-[0_0_0_0.5px_var(--ui-border)]">
         {p.labels.slotDetailEmptyHint}
       </p>
     );
@@ -761,10 +750,10 @@ const AgentWorkloadSlotDetailBar = (p: {
   return (
     <div
       data-slot="agent-workload-slot-detail"
-      className="flex flex-col gap-2.5 rounded-xl border border-border bg-background p-3.5"
+      className="flex flex-col gap-2.5 rounded-lg bg-card p-3 shadow-[0_0_0_0.5px_var(--ui-border)]"
     >
       <AgentWorkloadSlotDetailHeader selection={p.selection} labels={p.labels} />
-      <div className="grid grid-cols-2 gap-2.5 @[520px]:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 @[520px]:grid-cols-4">
         <AgentWorkloadSlotMetric
           label={p.labels.slotUtilizationLabel}
           value={`${Math.round(slot.utilizationPercent)}%`}
@@ -809,7 +798,7 @@ const AgentWorkloadHeatmap = (props: AgentWorkloadHeatmapProps) => (
     <div
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
-      className="overflow-x-auto rounded-xl border border-border bg-background outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="overflow-x-auto outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <table className="w-full min-w-[620px] border-collapse">
         <AgentWorkloadMatrixHead
@@ -839,6 +828,9 @@ const AgentWorkloadHeatmap = (props: AgentWorkloadHeatmapProps) => (
     />
   </section>
 );
+const RESUME_PRIMARY_BTN_CLASS =
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-md border-0 bg-primary px-2.5 text-[11px] font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
+
 const AgentWorkloadQuotaBar = ({
   agent,
   percent,
@@ -862,7 +854,7 @@ const AgentWorkloadQuotaBar = ({
         </span>
         <span className="font-semibold text-foreground">{percent}%</span>
       </div>
-      <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-secondary/80">
         <div
           className={agentWorkloadQuotaFillVariants({ level: fillLevel })}
           style={{ width: `${percent}%` }}
@@ -909,7 +901,7 @@ const AgentWorkloadQuotaControls = (p: {
       <button
         type="button"
         onClick={() => p.onAdjust(p.agent, paused ? "resume" : "pause")}
-        className={agentWorkloadActionBtnClass}
+        className={paused ? RESUME_PRIMARY_BTN_CLASS : agentWorkloadActionBtnClass}
       >
         {paused ? (
           <Play className="size-3" aria-hidden="true" />
@@ -939,14 +931,19 @@ const AgentWorkloadQuotaCard = ({
       data-slot="agent-workload-limit-card"
       data-agent-id={agent.id}
       data-status={agent.status}
-      className="box-border flex flex-col gap-3 rounded-xl border border-border bg-background p-3.5"
+      className="box-border flex flex-col gap-2.5 border-b border-border/50 py-3 first:pt-0 last:border-b-0 last:pb-0"
     >
       <div className="flex items-start justify-between gap-2">
-        <div className="flex min-w-0 flex-col">
+        <div className="flex min-w-0 flex-col gap-0.5">
           <span className="truncate text-xs font-semibold text-foreground">{agent.name}</span>
-          <span className="truncate text-[11px] text-muted-foreground">
-            {agent.model ? `${agent.role} · ${agent.model}` : agent.role}
-          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="truncate text-[11px] text-muted-foreground">{agent.role}</span>
+            {agent.model && (
+              <span className="rounded-[5px] bg-secondary/75 px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground">
+                {agent.model}
+              </span>
+            )}
+          </div>
         </div>
         <span className={agentWorkloadStatusBadgeVariants({ status: agent.status })}>
           {getWorkloadStatusLabel(agent.status, labels)}
@@ -977,11 +974,11 @@ interface AgentWorkloadLimitsPanelProps {
 
 const AgentWorkloadLimitsPanel = (props: AgentWorkloadLimitsPanelProps) => (
   <section data-slot="agent-workload-limits" className={agentWorkloadCardClass}>
-    <div className="flex flex-col gap-0.5">
+    <div className="flex flex-col gap-0.5 border-b border-border/50 pb-3">
       <h2 className="m-0 text-sm font-semibold text-foreground">{props.labels.limitsHeading}</h2>
       <p className="m-0 text-[11px] text-muted-foreground">{props.labels.limitsSubtitle}</p>
     </div>
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col">
       {props.agents.map((agent) => (
         <AgentWorkloadQuotaCard
           key={agent.id}
@@ -1121,16 +1118,19 @@ const AgentWorkloadBody = <TSource,>({
       title={state.model.title}
       subtitle={state.model.subtitle}
       currentHour={state.model.currentHour}
-      summary={state.liveSummary}
       labels={state.labels}
-      formatValue={formatValue}
     />
     <div
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
       className={agentWorkloadScrollClass}
     >
-      <div className="grid grid-cols-1 gap-5 @[1020px]:grid-cols-[minmax(0,1fr)_328px]">
+      <AgentWorkloadSummaryGrid
+        summary={state.liveSummary}
+        labels={state.labels}
+        formatValue={formatValue}
+      />
+      <div className="grid grid-cols-1 gap-4 @[1020px]:grid-cols-[minmax(0,1fr)_328px]">
         <AgentWorkloadHeatmap
           agents={state.effectiveAgents}
           hours={state.model.hours}
@@ -1174,7 +1174,7 @@ export const AgentWorkloadScreen = <TSource = AgentWorkloadScreenData,>(
         emptyState={props.emptyState}
         errorState={props.errorState}
         labels={state.labels}
-        className="flex min-h-full flex-1 flex-col"
+        className="flex min-h-0 flex-1 flex-col"
       >
         <AgentWorkloadBody state={state} formatValue={props.formatValue} />
       </DataState>

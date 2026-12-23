@@ -64,19 +64,21 @@ test.describe("窄屏", () => {
     ).toBe(true);
   });
 
-  test("区块目录与模板页在窄屏下不出现横向溢出且分类筛选条可横向滚动", async ({ page }) => {
+  test("区块目录与模板页在窄屏下不出现横向溢出且提供顶部导航抽屉", async ({ page }) => {
     await page.goto("/blocks");
-    const strip = page.getByRole("group", { name: "区块分类筛选" });
-    await expect(strip).toBeVisible();
-    const nextButton = page.getByRole("button", { name: "向右滚动区块分类" });
-    await expect(nextButton).toBeVisible();
-    await nextButton.click();
+    const openBlockNav = page.getByRole("button", { name: "打开区块导航" });
+    await expect(openBlockNav).toBeVisible();
+    await openBlockNav.click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.getByRole("button", { name: "关闭导航" }).click();
+    await expect(page.getByRole("dialog")).toBeHidden();
 
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
     ).toBe(true);
 
     await page.goto("/templates");
+    await expect(page.getByRole("button", { name: "打开模板导航" })).toBeVisible();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
     ).toBe(true);
@@ -99,7 +101,7 @@ test.describe("中等宽度屏幕", () => {
     ).toBe(true);
 
     await page.goto("/blocks");
-    await expect(page.getByRole("button", { name: "向右滚动区块分类" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "打开区块导航" })).toBeVisible();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
     ).toBe(true);

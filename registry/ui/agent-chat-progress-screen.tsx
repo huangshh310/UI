@@ -22,21 +22,25 @@ import {
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
 import {
-  Activity,
   ArrowUp,
   Blocks,
   CheckCircle2,
+  ChevronDown,
   Circle,
   CircleAlert,
   ExternalLink,
   FileCode2,
+  FileSpreadsheet,
   FileText,
   Globe,
-  ListChecks,
   Loader2,
+  Mic,
   PanelRight,
+  Plus,
   ShieldAlert,
+  ShieldCheck,
   Square,
+  Terminal,
   Wrench,
   X,
 } from "lucide-react";
@@ -51,12 +55,12 @@ import {
 } from "react";
 
 export const agentChatProgressRootVariants = cva(
-  "@container relative box-border flex w-full min-w-0 overflow-hidden text-sm text-foreground antialiased",
+  "@container relative box-border flex w-full min-w-0 overflow-hidden bg-card text-sm text-foreground antialiased",
   {
     variants: {
       inShell: {
-        false: "h-[680px] min-h-[540px] rounded-2xl border border-border bg-card shadow-xs",
-        true: "h-[660px] min-h-[520px] bg-card",
+        false: "h-[740px] min-h-[560px] rounded-2xl border border-border shadow-xs",
+        true: "h-full min-h-0",
       },
     },
     defaultVariants: { inShell: false },
@@ -64,12 +68,12 @@ export const agentChatProgressRootVariants = cva(
 );
 
 export const agentChatProgressStepStatusVariants = cva(
-  "box-border inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium leading-none",
+  "box-border inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium leading-none",
   {
     variants: {
       status: {
-        pending: "bg-muted text-muted-foreground",
-        running: "bg-info/12 text-info",
+        pending: "bg-secondary text-muted-foreground",
+        running: "bg-signal/10 text-signal",
         completed: "bg-success/12 text-success",
         failed: "bg-destructive/12 text-destructive",
       },
@@ -79,12 +83,12 @@ export const agentChatProgressStepStatusVariants = cva(
 );
 
 export const agentChatProgressRunBadgeVariants = cva(
-  "box-border inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium leading-none",
+  "box-border inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium leading-none",
   {
     variants: {
       status: {
-        idle: "bg-secondary text-foreground",
-        running: "bg-info/12 text-info",
+        idle: "bg-secondary text-muted-foreground",
+        running: "bg-signal/10 text-signal",
         paused: "bg-warning/14 text-warning",
         completed: "bg-success/12 text-success",
         failed: "bg-destructive/12 text-destructive",
@@ -95,32 +99,35 @@ export const agentChatProgressRunBadgeVariants = cva(
 );
 
 export const agentChatProgressContextChipVariants = cva(
-  "box-border inline-flex max-w-full cursor-pointer appearance-none items-center gap-1.5 rounded-lg border px-2 py-1 text-left text-[11px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
+  "box-border inline-flex max-w-full cursor-pointer appearance-none items-center gap-1 rounded-md border-0 px-1.5 py-0.5 text-left text-[11px] transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
   {
     variants: {
       selected: {
-        false: "border-border bg-card text-foreground hover:bg-accent",
-        true: "border-info/30 bg-info/12 text-info",
+        false: "bg-secondary/60 text-foreground/85 hover:bg-secondary hover:text-foreground",
+        true: "bg-signal/12 font-medium text-signal shadow-[0_0_0_0.5px_var(--ui-signal)]",
       },
     },
     defaultVariants: { selected: false },
   },
 );
 
+export const progressComposerCardClass =
+  "rounded-2xl bg-card px-3.5 pt-2.5 pb-2 shadow-[0_0_0_0.5px_var(--ui-border),0_1px_3px_rgba(0,0,0,0.03)] transition-shadow duration-(--ui-duration-fast) focus-within:shadow-[0_0_0_1px_var(--ui-ring),0_2px_8px_rgba(0,0,0,0.04)]";
+
 export const progressScrollAreaClass =
   "min-h-0 flex-1 overflow-y-auto outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const progressIconButtonClass =
-  "box-border inline-flex size-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex size-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-foreground/[0.05] hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const progressTextareaClass =
-  "box-border max-h-28 min-h-[44px] w-full resize-none border-0 bg-transparent px-1 py-1 text-[13px] leading-relaxed text-foreground outline-none placeholder:text-muted-foreground";
+  "box-border max-h-28 min-h-[42px] w-full resize-none border-0 bg-transparent text-[13px] leading-relaxed text-foreground outline-none placeholder:text-muted-foreground";
 
 export const progressPrimaryButtonClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-lg border-0 bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
+  "box-border inline-flex size-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-primary text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground";
 
 export const progressSecondaryButtonClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-lg border-0 bg-secondary/75 px-2 text-[11.5px] font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 /** 整体任务执行状态 */
 export type AgentChatProgressRunStatus = "idle" | "running" | "paused" | "completed" | "failed";
 
@@ -390,19 +397,6 @@ const resolveRunStatusLabel = (
   return table[status];
 };
 
-const resolveStepStatusLabel = (
-  status: AgentChatProgressStepStatus,
-  labels: AgentChatProgressLabels,
-): string => {
-  const table: Record<AgentChatProgressStepStatus, string> = {
-    pending: labels.stepPending,
-    running: labels.stepRunning,
-    completed: labels.stepCompleted,
-    failed: labels.stepFailed,
-  };
-  return table[status];
-};
-
 const resolveContextCategoryLabel = (
   category: AgentChatProgressContextCategory,
   labels: AgentChatProgressLabels,
@@ -470,57 +464,16 @@ const stripProgressScreenProps = (
   } = props;
   return domProps;
 };
-interface ProgressChatHeaderProps {
-  title: string;
-  subtitle?: string;
-  runStatus: AgentChatProgressRunStatus;
-  elapsedLabel?: string;
-  progressOpen: boolean;
-  labels: AgentChatProgressLabels;
-  onToggleProgress: () => void;
-}
-
-const ProgressChatHeader = (p: ProgressChatHeaderProps) => (
-  <header
-    data-slot="agent-chat-progress-header"
-    className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border px-4"
-  >
-    <div className="flex min-w-0 items-center gap-2">
-      <h2 className="m-0 truncate text-[13px] font-semibold text-foreground">{p.title}</h2>
-      {p.subtitle && (
-        <span className="hidden truncate text-xs text-muted-foreground @[560px]:inline">
-          {p.subtitle}
-        </span>
-      )}
-    </div>
-    <div className="flex shrink-0 items-center gap-2">
-      <span className={agentChatProgressRunBadgeVariants({ status: p.runStatus })}>
-        {resolveRunStatusLabel(p.runStatus, p.labels)}
-      </span>
-      {p.elapsedLabel && (
-        <span className="font-mono text-[11px] text-muted-foreground">{p.elapsedLabel}</span>
-      )}
-      <button
-        type="button"
-        aria-label={p.progressOpen ? p.labels.closeProgressLabel : p.labels.openProgressLabel}
-        aria-pressed={p.progressOpen}
-        onClick={p.onToggleProgress}
-        className={progressIconButtonClass}
-      >
-        <PanelRight className="size-4" aria-hidden="true" />
-      </button>
-    </div>
-  </header>
-);
-
-const ProgressStepRefChip = ({
+const ProgressToolStepBar = ({
   stepId,
   stepLabel,
+  timestamp,
   active,
   onSelect,
 }: {
   stepId: string;
   stepLabel?: string;
+  timestamp?: string;
   active: boolean;
   onSelect: (stepId: string) => void;
 }) => (
@@ -529,56 +482,105 @@ const ProgressStepRefChip = ({
     aria-pressed={active}
     onClick={() => onSelect(stepId)}
     className={cn(
-      "mt-2 box-border inline-flex cursor-pointer appearance-none items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
+      "box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border-0 px-3 py-1.5 text-left text-[12px] transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
       active
-        ? "border-info/30 bg-info/12 text-info"
-        : "border-border bg-card text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+        ? "bg-secondary/65 text-foreground shadow-[0_0_0_0.5px_var(--ui-signal)]"
+        : "bg-card text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] hover:bg-secondary/45",
     )}
   >
-    <ListChecks className="size-3" aria-hidden="true" />
-    <span>{stepLabel ?? stepId}</span>
+    <span className="flex min-w-0 items-center gap-2">
+      <Terminal className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <span className="truncate font-medium">{stepLabel ?? stepId}</span>
+    </span>
+    <span className="flex shrink-0 items-center gap-1.5 text-[11px] text-muted-foreground">
+      <CheckCircle2 className="size-3.5 text-signal" aria-hidden="true" />
+      {timestamp && <span className="font-mono tabular-nums">{timestamp}</span>}
+      <ChevronDown className="size-3 text-muted-foreground/70" aria-hidden="true" />
+    </span>
   </button>
 );
 
 const ProgressMessageRow = (p: {
   message: AgentChatProgressMessage;
   selectedStepId: string;
-  labels: AgentChatProgressLabels;
   onSelectStep: (stepId: string) => void;
 }) => {
-  const isUser = p.message.role === "user";
+  if (p.message.role === "user") {
+    return (
+      <article data-role="user" className="flex flex-col items-end">
+        <div className="box-border max-w-[78%] rounded-2xl bg-secondary px-3.5 py-2 text-[13px] leading-relaxed text-foreground">
+          <p className="m-0 whitespace-pre-line">{p.message.content}</p>
+        </div>
+      </article>
+    );
+  }
   return (
-    <article
-      data-role={p.message.role}
-      className={cn("flex flex-col gap-1", isUser ? "items-end" : "items-start")}
-    >
-      <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-        <span className="font-medium text-foreground">
-          {isUser ? p.labels.userRoleLabel : p.labels.assistantRoleLabel}
-        </span>
-        {p.message.timestamp && <span className="font-mono">{p.message.timestamp}</span>}
-      </div>
-      <div
-        className={cn(
-          "box-border max-w-[92%] rounded-xl px-3.5 py-2.5 text-[13px] leading-relaxed",
-          isUser
-            ? "bg-secondary text-foreground"
-            : "border border-border bg-background/60 text-foreground",
-        )}
-      >
-        <p className="m-0 whitespace-pre-line">{p.message.content}</p>
-        {!isUser && p.message.stepId && (
-          <ProgressStepRefChip
-            stepId={p.message.stepId}
-            stepLabel={p.message.stepLabel}
-            active={p.message.stepId === p.selectedStepId}
-            onSelect={p.onSelectStep}
-          />
-        )}
-      </div>
+    <article data-role="assistant" className="flex flex-col items-start gap-2.5">
+      {p.message.stepId && (
+        <ProgressToolStepBar
+          stepId={p.message.stepId}
+          stepLabel={p.message.stepLabel}
+          timestamp={p.message.timestamp}
+          active={p.message.stepId === p.selectedStepId}
+          onSelect={p.onSelectStep}
+        />
+      )}
+      <p className="m-0 w-full text-[13px] leading-[1.65] whitespace-pre-line text-foreground">
+        {p.message.content}
+      </p>
     </article>
   );
 };
+
+interface ProgressComposerToolbarProps {
+  canSubmit: boolean;
+  isRunning: boolean;
+  labels: AgentChatProgressLabels;
+  onStopRun?: () => void;
+}
+
+const ProgressComposerToolbar = (p: ProgressComposerToolbarProps) => (
+  <div className="mt-2 flex items-center justify-between gap-2">
+    <div className="flex items-center gap-1">
+      <span
+        className="inline-flex size-7 items-center justify-center text-muted-foreground"
+        aria-hidden="true"
+      >
+        <Plus className="size-3.5" />
+      </span>
+      <span className="inline-flex h-7 items-center gap-1 px-1.5 text-[11.5px] text-muted-foreground">
+        <ShieldCheck className="size-3.5" aria-hidden="true" />
+        <span>请求审批</span>
+      </span>
+      {p.isRunning && p.onStopRun && (
+        <button type="button" onClick={p.onStopRun} className={progressSecondaryButtonClass}>
+          <Square className="size-3" aria-hidden="true" />
+          <span>{p.labels.stopAction}</span>
+        </button>
+      )}
+    </div>
+    <div className="flex items-center gap-1.5">
+      <span className="inline-flex items-center gap-1 px-1.5 text-[11.5px] text-muted-foreground">
+        <span>Auto</span>
+        <ChevronDown className="size-3" aria-hidden="true" />
+      </span>
+      <span
+        className="inline-flex size-7 items-center justify-center text-muted-foreground"
+        aria-hidden="true"
+      >
+        <Mic className="size-3.5" />
+      </span>
+      <button
+        type="submit"
+        disabled={!p.canSubmit}
+        aria-label={p.labels.sendAction}
+        className={progressPrimaryButtonClass}
+      >
+        <ArrowUp className="size-3.5" aria-hidden="true" />
+      </button>
+    </div>
+  </div>
+);
 
 interface ProgressComposerProps {
   value: string;
@@ -596,7 +598,6 @@ const ProgressComposer = (p: ProgressComposerProps) => {
       p.onSubmit();
     }
   };
-
   return (
     <form
       onSubmit={(event) => {
@@ -604,9 +605,9 @@ const ProgressComposer = (p: ProgressComposerProps) => {
         p.onSubmit();
       }}
       data-slot="agent-chat-progress-composer"
-      className="shrink-0 border-t border-border bg-card px-4 py-3"
+      className="shrink-0 bg-card px-6 pt-1 pb-4"
     >
-      <div className="mx-auto max-w-2xl rounded-xl border border-border bg-background/60 p-2 focus-within:border-ring/50">
+      <div className={cn("mx-auto max-w-[580px]", progressComposerCardClass)}>
         <textarea
           rows={2}
           value={p.value}
@@ -616,22 +617,12 @@ const ProgressComposer = (p: ProgressComposerProps) => {
           aria-label={p.labels.composerAriaLabel}
           className={progressTextareaClass}
         />
-        <div className="mt-1.5 flex items-center justify-end gap-2">
-          {p.isRunning && p.onStopRun && (
-            <button type="button" onClick={p.onStopRun} className={progressSecondaryButtonClass}>
-              <Square className="size-3" aria-hidden="true" />
-              <span>{p.labels.stopAction}</span>
-            </button>
-          )}
-          <button
-            type="submit"
-            disabled={p.value.trim().length === 0}
-            className={progressPrimaryButtonClass}
-          >
-            <span>{p.labels.sendAction}</span>
-            <ArrowUp className="size-3.5" aria-hidden="true" />
-          </button>
-        </div>
+        <ProgressComposerToolbar
+          canSubmit={p.value.trim().length > 0}
+          isRunning={p.isRunning}
+          labels={p.labels}
+          onStopRun={p.onStopRun}
+        />
       </div>
     </form>
   );
@@ -652,7 +643,7 @@ const ProgressSuggestedPrompts = ({
           key={prompt}
           type="button"
           onClick={() => onPick(prompt)}
-          className="box-border cursor-pointer appearance-none rounded-lg border border-border bg-card px-2.5 py-1 text-left text-xs text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
+          className="box-border cursor-pointer appearance-none rounded-lg border-0 bg-card px-2.5 py-1 text-left text-[11.5px] text-muted-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/70 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
         >
           {prompt}
         </button>
@@ -698,15 +689,14 @@ const ProgressChatPane = (p: ProgressChatPaneProps) => (
     <div
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
-      className={cn(progressScrollAreaClass, "px-4 py-4")}
+      className={cn(progressScrollAreaClass, "px-6 py-3")}
     >
-      <div className="mx-auto flex max-w-2xl flex-col gap-4">
+      <div className="mx-auto flex max-w-[580px] flex-col gap-5">
         {p.messages.map((message) => (
           <ProgressMessageRow
             key={message.id}
             message={message}
             selectedStepId={p.selectedStepId}
-            labels={p.labels}
             onSelectStep={p.onSelectStep}
           />
         ))}
@@ -725,15 +715,15 @@ const ProgressChatPane = (p: ProgressChatPaneProps) => (
 );
 const StepStatusIcon = ({ status }: { status: AgentChatProgressStepStatus }) => {
   if (status === "completed") {
-    return <CheckCircle2 className="size-3.5 shrink-0 text-success" aria-hidden="true" />;
+    return <CheckCircle2 className="size-3.5 shrink-0 text-foreground" aria-hidden="true" />;
   }
   if (status === "running") {
-    return <Loader2 className="size-3.5 shrink-0 animate-spin text-info" aria-hidden="true" />;
+    return <Loader2 className="size-3.5 shrink-0 animate-spin text-signal" aria-hidden="true" />;
   }
   if (status === "failed") {
     return <CircleAlert className="size-3.5 shrink-0 text-destructive" aria-hidden="true" />;
   }
-  return <Circle className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />;
+  return <Circle className="size-3.5 shrink-0 text-muted-foreground/60" aria-hidden="true" />;
 };
 
 interface ProgressSummaryBarProps {
@@ -746,21 +736,18 @@ interface ProgressSummaryBarProps {
 const ProgressSummaryBar = (p: ProgressSummaryBarProps) => {
   const { total, completed, percent } = computeProgressMetrics(p.steps);
   const barTone =
-    p.runStatus === "failed" ? "bg-destructive" : percent === 100 ? "bg-success" : "bg-primary";
+    p.runStatus === "failed" ? "bg-destructive" : percent === 100 ? "bg-success" : "bg-signal";
 
   return (
-    <div
-      data-slot="agent-chat-progress-summary"
-      className="space-y-2 rounded-xl border border-border bg-card p-3"
-    >
-      <div className="flex items-center justify-between gap-2 text-xs">
-        <span className="font-medium text-foreground">
+    <div data-slot="agent-chat-progress-summary" className="space-y-1.5">
+      <div className="flex items-center justify-between gap-2 text-[11.5px]">
+        <span className="text-muted-foreground">
           {p.labels.stepsSummary(
             formatProgressNumber(completed, p.formatValue),
             formatProgressNumber(total, p.formatValue),
           )}
         </span>
-        <span className="font-mono text-xs font-semibold text-foreground">
+        <span className="font-mono text-[11px] font-medium text-foreground tabular-nums">
           {formatProgressNumber(percent, p.formatValue)}%
         </span>
       </div>
@@ -770,7 +757,7 @@ const ProgressSummaryBar = (p: ProgressSummaryBarProps) => {
         aria-label={p.labels.progressHeading}
         className="sr-only"
       />
-      <div aria-hidden="true" className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+      <div aria-hidden="true" className="h-[3px] w-full overflow-hidden rounded-full bg-secondary">
         <div
           className={cn(
             "h-full rounded-full transition-[width] duration-(--ui-duration-normal)",
@@ -785,15 +772,14 @@ const ProgressSummaryBar = (p: ProgressSummaryBarProps) => {
 
 interface ProgressStepItemProps {
   step: AgentChatProgressStep;
-  index: number;
   selected: boolean;
-  labels: AgentChatProgressLabels;
   formatValue?: (value: number) => string;
   onSelect: (stepId: string) => void;
 }
 
 const ProgressStepItem = (p: ProgressStepItemProps) => {
   const duration = formatProgressDuration(p.step, p.formatValue);
+  const isMuted = p.step.status === "pending";
   return (
     <li>
       <button
@@ -801,34 +787,34 @@ const ProgressStepItem = (p: ProgressStepItemProps) => {
         aria-pressed={p.selected}
         onClick={() => p.onSelect(p.step.id)}
         className={cn(
-          "box-border flex w-full cursor-pointer appearance-none items-start gap-2.5 rounded-xl border p-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
-          p.selected
-            ? "border-border bg-secondary/75 ring-1 ring-ring/45"
-            : "border-border bg-card hover:bg-accent/50",
+          "box-border flex w-full cursor-pointer appearance-none items-start gap-2 rounded-lg border-0 px-2 py-1.5 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
+          p.selected ? "bg-secondary/75" : "bg-transparent hover:bg-secondary/45",
         )}
       >
         <span className="mt-0.5">
           <StepStatusIcon status={p.step.status} />
         </span>
-        <span className="min-w-0 flex-1 space-y-1">
+        <span className="min-w-0 flex-1 space-y-0.5">
           <span className="flex items-center justify-between gap-2">
-            <span className="truncate text-xs font-medium text-foreground">
-              {p.index + 1}. {p.step.title}
+            <span
+              className={cn(
+                "truncate text-[12px] leading-snug",
+                isMuted ? "text-muted-foreground" : "font-medium text-foreground",
+              )}
+            >
+              {p.step.title}
             </span>
             {duration && (
-              <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
+              <span className="shrink-0 font-mono text-[10.5px] text-muted-foreground tabular-nums">
                 {duration}
               </span>
             )}
           </span>
-          {p.step.detail && (
+          {p.step.detail && (p.selected || p.step.status === "running") && (
             <span className="block text-[11px] leading-snug text-muted-foreground">
               {p.step.detail}
             </span>
           )}
-          <span className={agentChatProgressStepStatusVariants({ status: p.step.status })}>
-            {resolveStepStatusLabel(p.step.status, p.labels)}
-          </span>
         </span>
       </button>
     </li>
@@ -846,18 +832,13 @@ interface ProgressStepChecklistProps {
 const ProgressStepChecklist = (p: ProgressStepChecklistProps) => {
   if (p.steps.length === 0) return null;
   return (
-    <section data-slot="agent-chat-progress-steps" className="space-y-2">
-      <h3 className="m-0 text-[11px] font-semibold text-muted-foreground">
-        {p.labels.stepsHeading}
-      </h3>
-      <ol className="m-0 list-none space-y-1.5 p-0">
-        {p.steps.map((step, index) => (
+    <section data-slot="agent-chat-progress-steps" className="space-y-1">
+      <ol className="m-0 list-none space-y-0.5 p-0">
+        {p.steps.map((step) => (
           <ProgressStepItem
             key={step.id}
             step={step}
-            index={index}
             selected={step.id === p.selectedStepId}
-            labels={p.labels}
             formatValue={p.formatValue}
             onSelect={p.onSelectStep}
           />
@@ -867,10 +848,24 @@ const ProgressStepChecklist = (p: ProgressStepChecklistProps) => {
   );
 };
 const ContextCategoryIcon = ({ category }: { category: AgentChatProgressContextCategory }) => {
-  if (category === "file") return <FileText className="size-3 shrink-0" aria-hidden="true" />;
-  if (category === "app") return <Blocks className="size-3 shrink-0" aria-hidden="true" />;
-  if (category === "web") return <Globe className="size-3 shrink-0" aria-hidden="true" />;
-  return <Wrench className="size-3 shrink-0" aria-hidden="true" />;
+  if (category === "file")
+    return <FileText className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />;
+  if (category === "app")
+    return <Blocks className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />;
+  if (category === "web")
+    return <Globe className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />;
+  return <Wrench className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />;
+};
+
+const ArtifactKindIcon = ({ kind }: { kind: string }) => {
+  const lower = kind.toLowerCase();
+  if (lower.includes("csv") || lower.includes("sheet")) {
+    return <FileSpreadsheet className="size-3.5 shrink-0 text-success" aria-hidden="true" />;
+  }
+  if (lower.includes("md") || lower.includes("markdown") || lower.includes("doc")) {
+    return <FileText className="size-3.5 shrink-0 text-signal" aria-hidden="true" />;
+  }
+  return <FileCode2 className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />;
 };
 
 const ProgressArtifactPreview = ({
@@ -887,21 +882,19 @@ const ProgressArtifactPreview = ({
   return (
     <div
       data-slot="agent-chat-progress-artifact-preview"
-      className="space-y-2 rounded-xl border border-border bg-card p-3"
+      className="space-y-2 rounded-xl bg-card p-3 shadow-[0_0_0_0.5px_var(--ui-border),0_1px_2px_rgba(0,0,0,0.03)]"
     >
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-semibold text-foreground">
-          {labels.artifactPreviewHeading}
-        </span>
-        <span className="rounded-full bg-secondary px-2 py-0.5 font-mono text-[10px] text-foreground">
-          {artifact.kind}
-        </span>
-      </div>
-      <p className="m-0 text-xs font-medium text-foreground">{artifact.title}</p>
-      {artifact.previewText && (
-        <pre className="m-0 overflow-x-auto rounded-lg bg-muted p-2 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-foreground">
+      <p className="m-0 truncate text-[12.5px] font-semibold text-foreground">{artifact.title}</p>
+      {artifact.previewText ? (
+        <p className="m-0 line-clamp-3 text-[11px] leading-relaxed whitespace-pre-line text-muted-foreground">
           {artifact.previewText}
-        </pre>
+        </p>
+      ) : (
+        artifact.summary && (
+          <p className="m-0 line-clamp-2 text-[11px] leading-relaxed text-muted-foreground">
+            {artifact.summary}
+          </p>
+        )
       )}
       {artifact.href &&
         (safeHref ? (
@@ -910,7 +903,7 @@ const ProgressArtifactPreview = ({
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => onOpenLink?.(artifact.id, safeHref)}
-            className="inline-flex items-center gap-1 text-xs font-medium text-info underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="inline-flex items-center gap-1 text-[11px] font-medium text-signal underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <span>{labels.openArtifactLink}</span>
             <ExternalLink className="size-3" aria-hidden="true" />
@@ -937,53 +930,26 @@ interface ProgressArtifactListProps {
 const ProgressArtifactRow = (p: {
   artifact: AgentChatProgressArtifact;
   selected: boolean;
-  labels: AgentChatProgressLabels;
   onSelect: (artifactId: string) => void;
-}) => {
-  const isReady = p.artifact.ready !== false;
-  return (
-    <li>
-      <button
-        type="button"
-        aria-pressed={p.selected}
-        onClick={() => p.onSelect(p.artifact.id)}
-        className={cn(
-          "box-border flex w-full cursor-pointer appearance-none items-start gap-2.5 rounded-xl border p-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
-          p.selected
-            ? "border-border bg-secondary/75 ring-1 ring-ring/45"
-            : "border-border bg-card hover:bg-accent/50",
-        )}
-      >
-        <span className="mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-          <FileCode2 className="size-3.5" aria-hidden="true" />
-        </span>
-        <span className="min-w-0 flex-1 space-y-0.5">
-          <span className="flex items-center justify-between gap-2">
-            <span className="truncate text-xs font-medium text-foreground">{p.artifact.title}</span>
-            <span
-              className={cn(
-                "shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-medium",
-                isReady ? "bg-success/12 text-success" : "bg-warning/14 text-warning",
-              )}
-            >
-              {isReady ? p.labels.readyLabel : p.labels.generatingLabel}
-            </span>
-          </span>
-          {p.artifact.summary && (
-            <span className="block truncate text-[11px] text-muted-foreground">
-              {p.artifact.summary}
-            </span>
-          )}
-          {p.artifact.meta && (
-            <span className="block font-mono text-[10px] text-muted-foreground">
-              {p.artifact.meta}
-            </span>
-          )}
-        </span>
-      </button>
-    </li>
-  );
-};
+}) => (
+  <li>
+    <button
+      type="button"
+      aria-pressed={p.selected}
+      onClick={() => p.onSelect(p.artifact.id)}
+      className={cn(
+        "box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border-0 px-2 py-1.5 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
+        p.selected ? "bg-secondary/80" : "bg-transparent hover:bg-secondary/45",
+      )}
+    >
+      <span className="flex min-w-0 items-center gap-2">
+        <ArtifactKindIcon kind={p.artifact.kind} />
+        <span className="truncate text-[12px] font-medium text-foreground">{p.artifact.title}</span>
+      </span>
+      <span className="shrink-0 text-[11px] text-muted-foreground">{p.artifact.kind}</span>
+    </button>
+  </li>
+);
 
 const ProgressArtifactList = (p: ProgressArtifactListProps) => {
   if (p.artifacts.length === 0) return null;
@@ -991,21 +957,13 @@ const ProgressArtifactList = (p: ProgressArtifactListProps) => {
     p.artifacts.find((item) => item.id === p.selectedArtifactId) ?? p.artifacts[0];
 
   return (
-    <section data-slot="agent-chat-progress-artifacts" className="space-y-2">
-      <h3 className="m-0 text-[11px] font-semibold text-muted-foreground">
-        {p.labels.artifactsHeading} ({formatProgressNumber(p.artifacts.length, p.formatValue)})
-      </h3>
-      <ul className="m-0 list-none space-y-1.5 p-0">
-        {p.artifacts.map((artifact) => (
-          <ProgressArtifactRow
-            key={artifact.id}
-            artifact={artifact}
-            selected={activeArtifact?.id === artifact.id}
-            labels={p.labels}
-            onSelect={p.onSelectArtifact}
-          />
-        ))}
-      </ul>
+    <section data-slot="agent-chat-progress-artifacts" className="space-y-2.5">
+      <div className="flex items-center gap-1">
+        <h3 className="m-0 text-[12px] font-semibold text-foreground">
+          {p.labels.artifactsHeading}
+        </h3>
+        <ChevronDown className="size-3 text-muted-foreground" aria-hidden="true" />
+      </div>
       {activeArtifact && (
         <ProgressArtifactPreview
           artifact={activeArtifact}
@@ -1013,6 +971,16 @@ const ProgressArtifactList = (p: ProgressArtifactListProps) => {
           onOpenLink={p.onOpenArtifactLink}
         />
       )}
+      <ul className="m-0 list-none space-y-0.5 p-0">
+        {p.artifacts.map((artifact) => (
+          <ProgressArtifactRow
+            key={artifact.id}
+            artifact={artifact}
+            selected={activeArtifact?.id === artifact.id}
+            onSelect={p.onSelectArtifact}
+          />
+        ))}
+      </ul>
     </section>
   );
 };
@@ -1034,17 +1002,19 @@ const ProgressContextGroups = ({
   if (groups.length === 0) return null;
 
   return (
-    <section data-slot="agent-chat-progress-context" className="space-y-2.5">
-      <h3 className="m-0 text-[11px] font-semibold text-muted-foreground">
-        {labels.contextHeading}
-      </h3>
-      <div className="space-y-2.5">
+    <section data-slot="agent-chat-progress-context" className="space-y-2">
+      <div className="flex items-center gap-1">
+        <h3 className="m-0 text-[12px] font-semibold text-foreground">{labels.contextHeading}</h3>
+        <ChevronDown className="size-3 text-muted-foreground" aria-hidden="true" />
+      </div>
+      <div className="space-y-2">
         {groups.map(({ category, items }) => (
-          <div key={category} className="space-y-1">
-            <p className="m-0 text-[11px] font-medium text-muted-foreground">
-              {resolveContextCategoryLabel(category, labels)}
-            </p>
-            <div className="flex flex-wrap gap-1.5">
+          <div key={category} className="flex items-start justify-between gap-2">
+            <span className="mt-0.5 flex shrink-0 items-center gap-1.5 text-[11.5px] text-muted-foreground">
+              <ContextCategoryIcon category={category} />
+              <span>{resolveContextCategoryLabel(category, labels)}</span>
+            </span>
+            <div className="flex flex-wrap justify-end gap-1">
               {items.map((item) => {
                 const selected = item.id === selectedContextId;
                 return (
@@ -1055,13 +1025,7 @@ const ProgressContextGroups = ({
                     onClick={() => onSelectContextSource(item.id)}
                     className={agentChatProgressContextChipVariants({ selected })}
                   >
-                    {item.icon ?? <ContextCategoryIcon category={item.category} />}
-                    <span className="max-w-36 truncate">{item.label}</span>
-                    {item.meta && (
-                      <span className="font-mono text-[10px] text-muted-foreground">
-                        {item.meta}
-                      </span>
-                    )}
+                    <span className="max-w-32 truncate">{item.label}</span>
                   </button>
                 );
               })}
@@ -1072,6 +1036,46 @@ const ProgressContextGroups = ({
     </section>
   );
 };
+interface ProgressChatHeaderProps {
+  title: string;
+  subtitle?: string;
+  runStatus: AgentChatProgressRunStatus;
+  elapsedLabel?: string;
+  progressOpen: boolean;
+  labels: AgentChatProgressLabels;
+  onToggleProgress: () => void;
+}
+
+const ProgressChatHeader = (p: ProgressChatHeaderProps) => (
+  <header
+    data-slot="agent-chat-progress-header"
+    className="flex h-11 shrink-0 items-center justify-between gap-2 px-5"
+  >
+    <div className="flex min-w-0 items-center gap-2">
+      <h2 className="m-0 truncate text-[13px] font-medium text-foreground">{p.title}</h2>
+      {p.elapsedLabel && (
+        <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+          {p.elapsedLabel}
+        </span>
+      )}
+    </div>
+    <div className="flex shrink-0 items-center gap-2">
+      <span className={agentChatProgressRunBadgeVariants({ status: p.runStatus })}>
+        {resolveRunStatusLabel(p.runStatus, p.labels)}
+      </span>
+      <button
+        type="button"
+        aria-label={p.progressOpen ? p.labels.closeProgressLabel : p.labels.openProgressLabel}
+        aria-pressed={p.progressOpen}
+        onClick={p.onToggleProgress}
+        className={progressIconButtonClass}
+      >
+        <PanelRight className="size-4" aria-hidden="true" />
+      </button>
+    </div>
+  </header>
+);
+
 interface ProgressRightPanelProps {
   model: AgentChatProgressData;
   runStatus: AgentChatProgressRunStatus;
@@ -1095,10 +1099,10 @@ const ProgressRightPanelHeader = ({
   labels: AgentChatProgressLabels;
   onClose: () => void;
 }) => (
-  <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border px-3.5">
-    <span className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-      <Activity className="size-3.5 text-info" aria-hidden="true" />
+  <div className="flex h-11 shrink-0 items-center justify-between gap-2 px-4">
+    <span className="flex items-center gap-1 text-[12px] font-semibold text-foreground">
       <span>{labels.progressHeading}</span>
+      <ChevronDown className="size-3 text-muted-foreground" aria-hidden="true" />
     </span>
     <button
       type="button"
@@ -1115,27 +1119,29 @@ const ProgressRightPanel = (p: ProgressRightPanelProps) => (
   <aside
     aria-label={p.panelAriaLabel}
     data-slot="agent-chat-progress-panel"
-    className="box-border hidden w-88 shrink-0 flex-col overflow-hidden border-l border-border bg-background/50 @[820px]:flex"
+    className="box-border hidden w-[308px] shrink-0 flex-col overflow-hidden border-l border-border/70 bg-card @[820px]:flex"
   >
     <ProgressRightPanelHeader labels={p.labels} onClose={p.onClose} />
     <div
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
-      className={cn(progressScrollAreaClass, "space-y-4 p-3")}
+      className={cn(progressScrollAreaClass, "space-y-5 px-4 pt-1 pb-4")}
     >
-      <ProgressSummaryBar
-        steps={p.model.steps ?? []}
-        runStatus={p.runStatus}
-        labels={p.labels}
-        formatValue={p.formatValue}
-      />
-      <ProgressStepChecklist
-        steps={p.model.steps ?? []}
-        selectedStepId={p.selectedStepId}
-        labels={p.labels}
-        formatValue={p.formatValue}
-        onSelectStep={p.onSelectStep}
-      />
+      <div className="space-y-2.5">
+        <ProgressSummaryBar
+          steps={p.model.steps ?? []}
+          runStatus={p.runStatus}
+          labels={p.labels}
+          formatValue={p.formatValue}
+        />
+        <ProgressStepChecklist
+          steps={p.model.steps ?? []}
+          selectedStepId={p.selectedStepId}
+          labels={p.labels}
+          formatValue={p.formatValue}
+          onSelectStep={p.onSelectStep}
+        />
+      </div>
       <ProgressArtifactList
         artifacts={p.model.artifacts ?? []}
         selectedArtifactId={p.selectedArtifactId}

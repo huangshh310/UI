@@ -1,4 +1,4 @@
-import type { IntegrationsScreenData } from "@matt-ui/ui";
+import type { IntegrationsScreenData } from "@matt-ui/screens";
 import { APP_SHELL_SAMPLE_DATA } from "../app-shell-inset/data";
 
 export const INTEGRATIONS_SHELL_DATA = APP_SHELL_SAMPLE_DATA;

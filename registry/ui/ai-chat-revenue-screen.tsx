@@ -24,23 +24,27 @@ import {
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
 import {
+  ArrowUp,
   ArrowUpRight,
   BarChart3,
+  ChevronDown,
   Download,
+  LayoutGrid,
   LineChart,
-  SendHorizontal,
-  Sparkles,
+  Mic,
+  Plus,
+  ShieldCheck,
   TrendingUp,
 } from "lucide-react";
 import { type ComponentProps, type FormEvent, useCallback, useId, useMemo, useState } from "react";
 
 export const revenueScreenRootVariants = cva(
-  "@container box-border flex w-full min-w-0 flex-col overflow-hidden text-sm text-foreground antialiased",
+  "@container box-border flex w-full min-w-0 flex-col overflow-hidden bg-card text-sm text-foreground antialiased",
   {
     variants: {
       inShell: {
-        true: "h-full min-h-[600px] bg-card",
-        false: "h-[680px] min-h-[560px] rounded-2xl border border-border bg-card shadow-xs",
+        true: "h-full min-h-0",
+        false: "h-[740px] min-h-[580px] rounded-2xl border border-border shadow-xs",
       },
     },
     defaultVariants: { inShell: false },
@@ -48,7 +52,7 @@ export const revenueScreenRootVariants = cva(
 );
 
 export const revenueDeltaBadgeVariants = cva(
-  "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium tabular-nums",
+  "inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10.5px] font-medium tabular-nums",
   {
     variants: {
       trend: {
@@ -61,26 +65,32 @@ export const revenueDeltaBadgeVariants = cva(
   },
 );
 
+export const revenueHairlineCardClass =
+  "rounded-xl bg-card shadow-[0_0_0_0.5px_var(--ui-border),0_1px_2px_rgba(0,0,0,0.025)]";
+
+export const revenueComposerCardClass =
+  "rounded-2xl bg-card px-3.5 pt-2.5 pb-2 shadow-[0_0_0_0.5px_var(--ui-border),0_1px_3px_rgba(0,0,0,0.03)] transition-shadow duration-(--ui-duration-fast) focus-within:shadow-[0_0_0_1px_var(--ui-ring),0_2px_8px_rgba(0,0,0,0.04)]";
+
 export const revenueScrollAreaClass =
-  "min-h-0 flex-1 overflow-y-auto px-4 py-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[720px]:px-6";
+  "min-h-0 flex-1 overflow-y-auto px-6 py-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const revenueTabButtonClass =
-  "box-border inline-flex cursor-pointer appearance-none items-center gap-1.5 rounded-lg border-0 bg-transparent px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring aria-selected:bg-card aria-selected:text-foreground aria-selected:shadow-2xs";
+  "box-border inline-flex cursor-pointer appearance-none items-center gap-1.5 rounded-md border-0 bg-transparent px-2.5 py-1 text-[11.5px] font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring aria-selected:bg-card aria-selected:text-foreground aria-selected:shadow-[0_0_0_0.5px_var(--ui-border),0_1px_2px_rgba(0,0,0,0.04)]";
 
 export const revenueRangeButtonClass =
-  "box-border inline-flex cursor-pointer appearance-none items-center rounded-md border-0 bg-transparent px-2 py-1 text-xs font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:bg-primary aria-pressed:text-primary-foreground";
+  "box-border inline-flex cursor-pointer appearance-none items-center rounded-md border-0 bg-transparent px-2 py-1 text-[11px] font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-[0_0_0_0.5px_var(--ui-border),0_1px_2px_rgba(0,0,0,0.04)]";
 
 export const revenueActionButtonClass =
-  "box-border inline-flex h-8 cursor-pointer appearance-none items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex h-7 cursor-pointer appearance-none items-center gap-1.5 rounded-lg border-0 bg-card px-2.5 text-[11.5px] font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/70 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const revenueChipButtonClass =
-  "box-border inline-flex cursor-pointer appearance-none items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1 text-xs text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex cursor-pointer appearance-none items-center gap-1 rounded-lg border-0 bg-card px-2.5 py-1 text-[11.5px] text-muted-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/70 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const revenueInputClass =
-  "box-border h-10 min-w-0 flex-1 rounded-xl border border-border shadow-xs bg-background px-3.5 text-sm text-foreground placeholder:text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border w-full min-w-0 border-0 bg-transparent py-1 text-[13px] text-foreground placeholder:text-muted-foreground outline-none";
 
 export const revenuePrimaryButtonClass =
-  "box-border inline-flex h-10 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-xl border-0 bg-primary px-4 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex size-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-primary text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 /** 可切换的营收分析视图 */
 export type RevenueAnalysisView = "yoy" | "region" | "forecast";
 
@@ -440,55 +450,134 @@ const stripRevenueControlProps = (
   } = props;
   return domProps;
 };
+interface RevenueHeaderBarProps {
+  title: string;
+  subtitle?: string;
+  datasetLabel?: string;
+  ranges: readonly RevenueTimeRangeOption[];
+  activeRange: string;
+  labels: AiChatRevenueScreenLabels;
+  onRangeChange: (rangeId: string) => void;
+  onExport?: () => void;
+}
+
+const RevenueRangeFilter = ({
+  ranges,
+  activeRange,
+  groupLabel,
+  onRangeChange,
+}: {
+  ranges: readonly RevenueTimeRangeOption[];
+  activeRange: string;
+  groupLabel: string;
+  onRangeChange: (rangeId: string) => void;
+}) => (
+  <fieldset className="m-0 inline-flex items-center gap-0.5 rounded-lg border-0 bg-secondary/80 p-0.5">
+    <legend className="sr-only">{groupLabel}</legend>
+    {ranges.map((item) => (
+      <button
+        key={item.id}
+        type="button"
+        aria-pressed={item.id === activeRange}
+        onClick={() => onRangeChange(item.id)}
+        className={revenueRangeButtonClass}
+      >
+        {item.label}
+      </button>
+    ))}
+  </fieldset>
+);
+
+const RevenueHeaderBar = (p: RevenueHeaderBarProps) => (
+  <header
+    data-slot="revenue-screen-header"
+    className="flex h-12 shrink-0 items-center justify-between gap-3 px-5"
+  >
+    <div className="flex min-w-0 items-center gap-2">
+      <h2 className="m-0 truncate text-[13px] font-medium text-foreground">{p.title}</h2>
+      {p.datasetLabel && (
+        <span className="rounded-md bg-secondary/80 px-1.5 py-0.5 text-[10.5px] font-medium text-muted-foreground">
+          {p.datasetLabel}
+        </span>
+      )}
+    </div>
+    <div className="flex shrink-0 items-center gap-2">
+      {p.ranges.length > 0 && (
+        <RevenueRangeFilter
+          ranges={p.ranges}
+          activeRange={p.activeRange}
+          groupLabel={p.labels.rangeGroup}
+          onRangeChange={p.onRangeChange}
+        />
+      )}
+      {p.onExport && (
+        <button type="button" onClick={p.onExport} className={revenueActionButtonClass}>
+          <Download aria-hidden="true" className="size-3.5 text-muted-foreground" />
+          <span>{p.labels.exportAction}</span>
+        </button>
+      )}
+    </div>
+  </header>
+);
+
+const REGION_BAR_PALETTE = [
+  "bg-palette-blue",
+  "bg-palette-purple",
+  "bg-palette-teal",
+  "bg-palette-amber",
+  "bg-palette-green",
+] as const;
+
 interface RevenueRegionRowProps {
   region: RevenueRegionItem;
+  index: number;
   selected: boolean;
   accountsSuffix: string;
   formatValue: (v: number) => string;
   onSelect: () => void;
 }
 
-const RevenueRegionRow = ({
-  region,
-  selected,
-  accountsSuffix,
-  formatValue,
-  onSelect,
-}: RevenueRegionRowProps) => {
-  const pct = Math.min(100, Math.max(0, region.share));
+const RevenueRegionRow = (p: RevenueRegionRowProps) => {
+  const pct = Math.min(100, Math.max(0, p.region.share));
+  const barTone = REGION_BAR_PALETTE[p.index % REGION_BAR_PALETTE.length];
   return (
     <button
       type="button"
-      aria-label={`${region.name} ${formatValue(region.revenue)} ${pct.toFixed(1)}%`}
-      aria-pressed={selected}
-      onClick={onSelect}
+      aria-label={`${p.region.name} ${p.formatValue(p.region.revenue)} ${pct.toFixed(1)}%`}
+      aria-pressed={p.selected}
+      onClick={p.onSelect}
       className={cn(
-        "box-border flex w-full cursor-pointer appearance-none flex-col gap-2 rounded-xl border p-3 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
-        selected ? "border-ring/50 bg-secondary" : "border-border bg-background hover:bg-accent",
+        "box-border flex w-full cursor-pointer appearance-none flex-col gap-1.5 rounded-xl border-0 p-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+        p.selected
+          ? "bg-secondary/75 shadow-[0_0_0_0.5px_var(--ui-signal)]"
+          : "bg-card shadow-[0_0_0_0.5px_var(--ui-border)] hover:bg-secondary/40",
       )}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold text-foreground">{region.name}</span>
-          {region.accounts !== undefined && (
+          <span className="text-[12px] font-medium text-foreground">{p.region.name}</span>
+          {p.region.accounts !== undefined && (
             <span className="text-[11px] text-muted-foreground tabular-nums">
-              {region.accounts} {accountsSuffix}
+              {p.region.accounts} {p.accountsSuffix}
             </span>
           )}
         </div>
         <div className="flex items-center gap-2 tabular-nums">
-          <span className="text-xs font-semibold text-foreground">
-            {formatValue(region.revenue)}
+          <span className="text-[12px] font-semibold text-foreground">
+            {p.formatValue(p.region.revenue)}
           </span>
-          <span className="text-xs text-muted-foreground">{pct.toFixed(1)}%</span>
-          <span className={revenueDeltaBadgeVariants({ trend: region.trend })}>
-            {region.growth}
+          <span className="text-[11px] text-muted-foreground">{pct.toFixed(1)}%</span>
+          <span className={revenueDeltaBadgeVariants({ trend: p.region.trend })}>
+            {p.region.growth}
           </span>
         </div>
       </div>
-      <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-secondary">
         <div
-          className="h-full rounded-full bg-primary transition-[width] duration-(--ui-duration-fast)"
+          className={cn(
+            "h-full rounded-full transition-[width] duration-(--ui-duration-fast)",
+            barTone,
+          )}
           style={{ width: `${pct}%` }}
         />
       </div>
@@ -512,10 +601,11 @@ const RevenueRegionBreakdown = ({
   onSelectRegion,
 }: RevenueRegionBreakdownProps) => (
   <section data-slot="revenue-region-breakdown" className="flex flex-col gap-2">
-    {regions.map((region) => (
+    {regions.map((region, index) => (
       <RevenueRegionRow
         key={region.id}
         region={region}
+        index={index}
         selected={region.id === selectedRegionId}
         accountsSuffix={labels.regionAccountsSuffix}
         formatValue={formatValue}
@@ -531,23 +621,23 @@ interface ForecastLegendProps {
 }
 
 const ForecastLegendBar = ({ last, labels, formatValue }: ForecastLegendProps) => (
-  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+  <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-muted-foreground">
     <div className="flex flex-wrap items-center gap-3.5">
       <span className="inline-flex items-center gap-1.5">
-        <span aria-hidden="true" className="h-0.5 w-3.5 rounded-full bg-primary" />
+        <span aria-hidden="true" className="h-0.5 w-3.5 rounded-full bg-signal" />
         {labels.actualSeries}
       </span>
       <span className="inline-flex items-center gap-1.5">
-        <span aria-hidden="true" className="h-0.5 w-3.5 border-t border-dashed border-ring/50" />
+        <span aria-hidden="true" className="h-0.5 w-3.5 border-t border-dashed border-signal" />
         {labels.projectedSeries}
       </span>
       <span className="inline-flex items-center gap-1.5">
-        <span aria-hidden="true" className="h-2.5 w-3 rounded-xs bg-info/12" />
+        <span aria-hidden="true" className="h-2.5 w-3 rounded-xs bg-signal/15" />
         {labels.confidenceBand}
       </span>
     </div>
     {last && (
-      <span className="rounded-lg bg-secondary px-2.5 py-1 text-xs font-medium text-foreground tabular-nums">
+      <span className="rounded-lg bg-secondary/70 px-2.5 py-1 text-[11.5px] font-medium text-foreground tabular-nums">
         {last.period}: {formatValue(last.low)} – {formatValue(last.high)}
       </span>
     )}
@@ -570,6 +660,7 @@ const ForecastTicks = ({
           y1={tick.y}
           y2={tick.y}
           stroke="var(--ui-border)"
+          strokeOpacity={0.65}
           strokeWidth={1}
         />
         <text
@@ -593,9 +684,9 @@ const ForecastPointNodes = ({ points }: { points: readonly ForecastPointCoord[] 
         <circle
           cx={coord.x}
           cy={coord.actualY ?? coord.projectedY}
-          r={3.5}
-          fill={coord.actualY !== undefined ? "var(--ui-primary)" : "var(--ui-card)"}
-          stroke="var(--ui-primary)"
+          r={3.2}
+          fill={coord.actualY !== undefined ? "var(--ui-signal)" : "var(--ui-card)"}
+          stroke="var(--ui-signal)"
           strokeWidth={2}
         />
         <text
@@ -623,11 +714,11 @@ const ForecastChartSvg = ({ geo, ariaLabel, formatValue }: ForecastChartSvgProps
     <svg
       aria-hidden="true"
       viewBox={`0 0 ${REVENUE_CHART_W} ${REVENUE_CHART_H}`}
-      className="h-48 w-full overflow-visible"
+      className="h-44 w-full overflow-visible"
     >
       <ForecastTicks ticks={geo.ticks} formatValue={formatValue} />
       {geo.bandPolygon && (
-        <polygon points={geo.bandPolygon} fill="var(--ui-primary)" fillOpacity={0.14} />
+        <polygon points={geo.bandPolygon} fill="var(--ui-signal)" fillOpacity={0.14} />
       )}
       {geo.targetY !== undefined && (
         <line
@@ -643,7 +734,7 @@ const ForecastChartSvg = ({ geo, ariaLabel, formatValue }: ForecastChartSvgProps
       <path
         d={geo.projectedPath}
         fill="none"
-        stroke="var(--ui-primary)"
+        stroke="var(--ui-signal)"
         strokeWidth={2}
         strokeDasharray="5 4"
       />
@@ -651,8 +742,8 @@ const ForecastChartSvg = ({ geo, ariaLabel, formatValue }: ForecastChartSvgProps
         <path
           d={geo.actualPath}
           fill="none"
-          stroke="var(--ui-primary)"
-          strokeWidth={2.4}
+          stroke="var(--ui-signal)"
+          strokeWidth={2.25}
           strokeLinecap="round"
         />
       )}
@@ -703,7 +794,7 @@ const AnalyticsViewTabs = ({ activeView, labels, onViewChange }: ViewTabsProps) 
   <div
     role="tablist"
     aria-label={labels.viewTabsLabel}
-    className="inline-flex w-fit flex-wrap items-center gap-1 rounded-xl bg-secondary p-1"
+    className="inline-flex w-fit flex-wrap items-center gap-0.5 rounded-lg bg-secondary/80 p-0.5"
   >
     <button
       type="button"
@@ -755,7 +846,7 @@ interface RevenueAnalyticsCardProps {
 const RevenueAnalyticsCard = (p: RevenueAnalyticsCardProps) => (
   <div
     data-slot="revenue-analytics-card"
-    className="flex flex-col gap-3.5 rounded-xl border border-border bg-card p-4"
+    className={`${revenueHairlineCardClass} flex flex-col gap-3.5 p-4`}
   >
     <AnalyticsViewTabs activeView={p.activeView} labels={p.labels} onViewChange={p.onViewChange} />
     {p.activeView === "yoy" && (
@@ -794,19 +885,22 @@ const YoyChartHeader = ({
   labels: AiChatRevenueScreenLabels;
   formatValue: (v: number) => string;
 }) => (
-  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+  <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px]">
     <div className="flex items-center gap-4 text-muted-foreground">
       <span className="inline-flex items-center gap-1.5">
-        <span aria-hidden="true" className="h-0.5 w-3.5 rounded-full bg-primary" />
+        <span aria-hidden="true" className="h-0.5 w-3.5 rounded-full bg-signal" />
         {labels.currentSeries}
       </span>
       <span className="inline-flex items-center gap-1.5">
-        <span aria-hidden="true" className="h-0.5 w-3.5 border-t border-dashed border-border" />
+        <span
+          aria-hidden="true"
+          className="h-0.5 w-3.5 border-t border-dashed border-muted-foreground/60"
+        />
         {labels.previousSeries}
       </span>
     </div>
     {activePoint && (
-      <div className="flex flex-wrap items-center gap-2 rounded-lg bg-secondary px-2.5 py-1 text-xs tabular-nums">
+      <div className="flex flex-wrap items-center gap-2 rounded-lg bg-secondary/65 px-2.5 py-1 text-[11.5px] tabular-nums">
         <span className="text-muted-foreground">
           {labels.selectedPointPrefix} {activePoint.period}
         </span>
@@ -836,6 +930,7 @@ const YoyGridTicks = ({
           y1={tick.y}
           y2={tick.y}
           stroke="var(--ui-border)"
+          strokeOpacity={0.65}
           strokeWidth={1}
         />
         <text
@@ -880,9 +975,9 @@ const YoyPointNodes = ({
           <circle
             cx={coord.x}
             cy={coord.currentY}
-            r={isFocused ? 5 : 3.5}
-            fill={isFocused ? "var(--ui-primary)" : "var(--ui-card)"}
-            stroke="var(--ui-primary)"
+            r={isFocused ? 4.5 : 3}
+            fill={isFocused ? "var(--ui-signal)" : "var(--ui-card)"}
+            stroke="var(--ui-signal)"
             strokeWidth={2}
           />
           <text
@@ -905,21 +1000,22 @@ const YoyChartSvg = ({ geo, activeId, ariaLabel, formatValue }: YoyChartSvgProps
     <svg
       aria-hidden="true"
       viewBox={`0 0 ${REVENUE_CHART_W} ${REVENUE_CHART_H}`}
-      className="h-48 w-full overflow-visible"
+      className="h-44 w-full overflow-visible"
     >
       <YoyGridTicks ticks={geo.ticks} formatValue={formatValue} />
-      {geo.areaPath && <path d={geo.areaPath} fill="var(--ui-primary)" fillOpacity={0.08} />}
+      {geo.areaPath && <path d={geo.areaPath} fill="var(--ui-signal)" fillOpacity={0.1} />}
       <path
         d={geo.previousPath}
         fill="none"
         stroke="var(--ui-muted-foreground)"
-        strokeWidth={1.75}
+        strokeOpacity={0.65}
+        strokeWidth={1.5}
         strokeDasharray="4 4"
       />
       <path
         d={geo.currentPath}
         fill="none"
-        stroke="var(--ui-primary)"
+        stroke="var(--ui-signal)"
         strokeWidth={2.25}
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -948,10 +1044,10 @@ const YoyPeriodPills = ({
           aria-pressed={active}
           onClick={() => onSelect(point)}
           className={cn(
-            "box-border cursor-pointer appearance-none rounded-md border px-2 py-0.5 text-[11px] font-medium tabular-nums transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
+            "box-border cursor-pointer appearance-none rounded-md border-0 px-2 py-0.5 text-[11px] font-medium tabular-nums transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
             active
-              ? "border-transparent bg-primary text-primary-foreground shadow-xs"
-              : "border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground",
+              ? "bg-signal/12 text-signal shadow-[0_0_0_0.5px_var(--ui-signal)]"
+              : "bg-secondary/60 text-muted-foreground hover:bg-secondary hover:text-foreground",
           )}
         >
           {point.period}
@@ -995,79 +1091,6 @@ const RevenueYoyChart = ({
     </div>
   );
 };
-interface RevenueHeaderBarProps {
-  title: string;
-  subtitle?: string;
-  datasetLabel?: string;
-  ranges: readonly RevenueTimeRangeOption[];
-  activeRange: string;
-  labels: AiChatRevenueScreenLabels;
-  onRangeChange: (rangeId: string) => void;
-  onExport?: () => void;
-}
-
-const RevenueRangeFilter = ({
-  ranges,
-  activeRange,
-  groupLabel,
-  onRangeChange,
-}: {
-  ranges: readonly RevenueTimeRangeOption[];
-  activeRange: string;
-  groupLabel: string;
-  onRangeChange: (rangeId: string) => void;
-}) => (
-  <fieldset className="m-0 inline-flex items-center gap-0.5 rounded-lg border-0 bg-secondary p-0.5">
-    <legend className="sr-only">{groupLabel}</legend>
-    {ranges.map((item) => (
-      <button
-        key={item.id}
-        type="button"
-        aria-pressed={item.id === activeRange}
-        onClick={() => onRangeChange(item.id)}
-        className={revenueRangeButtonClass}
-      >
-        {item.label}
-      </button>
-    ))}
-  </fieldset>
-);
-
-const RevenueHeaderBar = (p: RevenueHeaderBarProps) => (
-  <header
-    data-slot="revenue-screen-header"
-    className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-4 py-3 @[720px]:px-6"
-  >
-    <div className="min-w-0">
-      <div className="flex items-center gap-2">
-        <h2 className="truncate text-sm font-semibold text-foreground">{p.title}</h2>
-        {p.datasetLabel && (
-          <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-            {p.datasetLabel}
-          </span>
-        )}
-      </div>
-      {p.subtitle && <p className="mt-0.5 truncate text-xs text-muted-foreground">{p.subtitle}</p>}
-    </div>
-    <div className="flex flex-wrap items-center gap-2">
-      {p.ranges.length > 0 && (
-        <RevenueRangeFilter
-          ranges={p.ranges}
-          activeRange={p.activeRange}
-          groupLabel={p.labels.rangeGroup}
-          onRangeChange={p.onRangeChange}
-        />
-      )}
-      {p.onExport && (
-        <button type="button" onClick={p.onExport} className={revenueActionButtonClass}>
-          <Download aria-hidden="true" className="size-3.5 text-muted-foreground" />
-          <span>{p.labels.exportAction}</span>
-        </button>
-      )}
-    </div>
-  </header>
-);
-
 const RevenueKpiGrid = ({
   kpis,
   formatValue,
@@ -1075,23 +1098,19 @@ const RevenueKpiGrid = ({
   kpis: readonly RevenueKpiMetric[];
   formatValue: (v: number) => string;
 }) => (
-  <div
-    data-slot="revenue-kpi-grid"
-    className="grid grid-cols-1 gap-2.5 @[520px]:grid-cols-2 @[820px]:grid-cols-4"
-  >
+  <div data-slot="revenue-kpi-grid" className="grid grid-cols-2 gap-2.5 @[680px]:grid-cols-4">
     {kpis.map((item) => (
-      <div
-        key={item.id}
-        className="flex flex-col gap-1.5 rounded-xl border border-border bg-background p-3"
-      >
-        <span className="text-xs text-muted-foreground">{item.label}</span>
-        <div className="flex items-baseline justify-between gap-2">
-          <span className="text-base font-semibold tracking-tight text-foreground tabular-nums">
+      <div key={item.id} className={`${revenueHairlineCardClass} flex flex-col gap-1 p-3`}>
+        <span className="text-[11px] text-muted-foreground">{item.label}</span>
+        <div className="flex items-baseline justify-between gap-1.5">
+          <span className="text-[16px] font-semibold tracking-tight text-foreground tabular-nums">
             {item.formattedValue ?? formatValue(item.value)}
           </span>
           <span className={revenueDeltaBadgeVariants({ trend: item.trend })}>{item.delta}</span>
         </div>
-        {item.note && <span className="text-[11px] text-muted-foreground">{item.note}</span>}
+        {item.note && (
+          <span className="truncate text-[10.5px] text-muted-foreground">{item.note}</span>
+        )}
       </div>
     ))}
   </div>
@@ -1114,14 +1133,14 @@ interface AssistantTurnProps {
 
 const RevenueAssistantTurn = (p: AssistantTurnProps) => (
   <article data-slot="revenue-assistant-turn" className="flex flex-col gap-3">
-    <div className="flex items-center gap-2 text-xs">
-      <span className="inline-flex size-5 items-center justify-center rounded-md bg-primary text-primary-foreground">
-        <Sparkles aria-hidden="true" className="size-3" />
-      </span>
-      <span className="font-semibold text-foreground">{p.labels.analystRole}</span>
-      {p.message.timestamp && <span className="text-muted-foreground">{p.message.timestamp}</span>}
+    <div className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
+      <LayoutGrid aria-hidden="true" className="size-3.5 text-signal" />
+      <span className="font-medium text-foreground">{p.labels.analystRole}</span>
+      {p.message.timestamp && (
+        <span className="text-[11px] tabular-nums">{p.message.timestamp}</span>
+      )}
     </div>
-    <p className="text-sm leading-relaxed text-foreground">{p.message.content}</p>
+    <p className="m-0 text-[13px] leading-[1.65] text-foreground">{p.message.content}</p>
     {p.message.kpis && p.message.kpis.length > 0 && (
       <RevenueKpiGrid kpis={p.message.kpis} formatValue={p.formatValue} />
     )}
@@ -1141,14 +1160,11 @@ const RevenueAssistantTurn = (p: AssistantTurnProps) => (
       />
     )}
     {p.message.insights && p.message.insights.length > 0 && (
-      <div className="rounded-xl border border-border bg-background p-3">
-        <div className="text-xs font-semibold text-foreground">{p.labels.insightsHeading}</div>
-        <ul className="mt-1.5 flex list-disc flex-col gap-1 pl-4 text-xs leading-relaxed text-muted-foreground">
-          {p.message.insights.map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-        </ul>
-      </div>
+      <ul className="m-0 flex list-disc flex-col gap-1 pl-4 text-[12px] leading-relaxed text-muted-foreground">
+        {p.message.insights.map((line) => (
+          <li key={line}>{line}</li>
+        ))}
+      </ul>
     )}
     {p.message.sourceNote && (
       <div className="text-[11px] text-muted-foreground">{p.message.sourceNote}</div>
@@ -1172,16 +1188,12 @@ interface RevenueMessageStreamProps {
 }
 
 const RevenueMessageStream = (p: RevenueMessageStreamProps) => (
-  <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
+  <div className="mx-auto flex w-full max-w-[700px] flex-col gap-5">
     {p.messages.map((message) =>
       message.role === "user" ? (
         <div key={message.id} data-slot="revenue-user-turn" className="flex justify-end">
-          <div className="max-w-[82%] rounded-2xl bg-secondary px-4 py-2.5 text-sm text-foreground">
-            <div className="mb-1 flex items-center justify-end gap-2 text-[11px] text-muted-foreground">
-              <span>{p.labels.userRole}</span>
-              {message.timestamp && <span>{message.timestamp}</span>}
-            </div>
-            <p className="leading-relaxed">{message.content}</p>
+          <div className="max-w-[76%] rounded-2xl bg-secondary px-3.5 py-2 text-[13px] leading-relaxed text-foreground">
+            <p className="m-0">{message.content}</p>
           </div>
         </div>
       ) : (
@@ -1229,6 +1241,49 @@ const FollowUpChips = ({
   </div>
 );
 
+const RevenueComposerToolbar = ({
+  canSubmit,
+  sendLabel,
+}: {
+  canSubmit: boolean;
+  sendLabel: string;
+}) => (
+  <div className="mt-1.5 flex items-center justify-between gap-2">
+    <div className="flex items-center gap-1">
+      <span
+        className="inline-flex size-7 items-center justify-center text-muted-foreground"
+        aria-hidden="true"
+      >
+        <Plus className="size-3.5" />
+      </span>
+      <span className="inline-flex h-7 items-center gap-1 px-1.5 text-[11.5px] text-muted-foreground">
+        <ShieldCheck className="size-3.5" aria-hidden="true" />
+        <span>请求审批</span>
+      </span>
+    </div>
+    <div className="flex items-center gap-1.5">
+      <span className="inline-flex items-center gap-1 px-1.5 text-[11.5px] text-muted-foreground">
+        <span>Auto</span>
+        <ChevronDown className="size-3" aria-hidden="true" />
+      </span>
+      <span
+        className="inline-flex size-7 items-center justify-center text-muted-foreground"
+        aria-hidden="true"
+      >
+        <Mic className="size-3.5" />
+      </span>
+      <button
+        type="submit"
+        disabled={!canSubmit}
+        aria-label={sendLabel}
+        className={revenuePrimaryButtonClass}
+      >
+        <ArrowUp aria-hidden="true" className="size-3.5" />
+      </button>
+    </div>
+  </div>
+);
+
 const RevenuePromptComposer = ({
   followUps,
   labels,
@@ -1239,7 +1294,6 @@ const RevenuePromptComposer = ({
   onSubmitPrompt: (prompt: string) => void;
 }) => {
   const [draft, setDraft] = useState("");
-
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const cleaned = draft.trim();
@@ -1249,15 +1303,12 @@ const RevenuePromptComposer = ({
   };
 
   return (
-    <div
-      data-slot="revenue-prompt-composer"
-      className="border-t border-border bg-card px-4 py-3 @[720px]:px-6"
-    >
-      <div className="mx-auto flex w-full max-w-4xl flex-col gap-2.5">
+    <div data-slot="revenue-prompt-composer" className="shrink-0 bg-card px-6 pt-1 pb-4">
+      <div className="mx-auto flex w-full max-w-[700px] flex-col gap-2">
         {followUps.length > 0 && (
           <FollowUpChips items={followUps} label={labels.followUpHeading} onPick={onSubmitPrompt} />
         )}
-        <form onSubmit={handleSubmit} className="flex items-center gap-2">
+        <form onSubmit={handleSubmit} className={revenueComposerCardClass}>
           <input
             type="text"
             aria-label={labels.composerLabel}
@@ -1266,10 +1317,7 @@ const RevenuePromptComposer = ({
             placeholder={labels.composerPlaceholder}
             className={revenueInputClass}
           />
-          <button type="submit" disabled={!draft.trim()} className={revenuePrimaryButtonClass}>
-            <SendHorizontal aria-hidden="true" className="size-3.5" />
-            <span>{labels.sendAction}</span>
-          </button>
+          <RevenueComposerToolbar canSubmit={Boolean(draft.trim())} sendLabel={labels.sendAction} />
         </form>
       </div>
     </div>
@@ -1456,7 +1504,13 @@ export const AiChatRevenueScreen = <TSource = AiChatRevenueScreenData,>(
       className={cn("w-full min-w-0", props.className)}
     >
       {props.shell ? (
-        <AppShell frame={props.shell} data={props.shellData} showWorkspace={false} header={false}>
+        <AppShell
+          frame={props.shell}
+          data={props.shellData}
+          defaultSidebarCollapsed
+          showWorkspace={false}
+          header={false}
+        >
           {body}
         </AppShell>
       ) : (

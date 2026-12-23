@@ -1,7 +1,7 @@
 /**
  * AgentsRoadmapScreen 展示站示例共用数据。
  */
-import type { AgentsRoadmapScreenData } from "@matt-ui/ui";
+import type { AgentsRoadmapScreenData } from "@matt-ui/screens";
 
 export { APP_SHELL_SAMPLE_DATA } from "../app-shell-inset/data";
 

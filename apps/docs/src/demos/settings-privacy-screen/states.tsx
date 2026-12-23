@@ -1,7 +1,8 @@
 "use client";
 
 import { SegmentedControl } from "@matt-ui/motion";
-import { SettingsPrivacyScreen, type DataStatus } from "@matt-ui/ui";
+import { SettingsPrivacyScreen } from "@matt-ui/screens";
+import { type DataStatus } from "@matt-ui/ui";
 import { useState } from "react";
 import { SETTINGS_PRIVACY_SAMPLE_DATA } from "./data";
 

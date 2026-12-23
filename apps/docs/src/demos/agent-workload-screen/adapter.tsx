@@ -1,6 +1,6 @@
 "use client";
 
-import { AgentWorkloadScreen, type AgentWorkloadScreenData } from "@matt-ui/ui";
+import { AgentWorkloadScreen, type AgentWorkloadScreenData } from "@matt-ui/screens";
 import { RAW_CLUSTER_WORKLOAD_PAYLOAD, type RawClusterWorkloadPayload } from "./data";
 
 const adaptClusterWorkload = (raw: RawClusterWorkloadPayload): AgentWorkloadScreenData => ({

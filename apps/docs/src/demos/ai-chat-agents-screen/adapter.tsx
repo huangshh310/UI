@@ -4,7 +4,7 @@ import {
   AiChatAgentsScreen,
   type AgentBlockerPrompt,
   type AiChatAgentsScreenData,
-} from "@matt-ui/ui";
+} from "@matt-ui/screens";
 import { RAW_AGENT_RUN_BATCH, type RawAgentRunBatch } from "./data";
 
 const adaptAgentBatch = (raw: RawAgentRunBatch): AiChatAgentsScreenData => {

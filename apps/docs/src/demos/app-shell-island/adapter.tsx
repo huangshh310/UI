@@ -1,6 +1,6 @@
 "use client";
 
-import { AppShellIsland, type AppShellIslandData } from "@matt-ui/ui";
+import { AppShellIsland, type AppShellIslandData } from "@matt-ui/screens";
 import { RAW_WORKSPACE_BOOTSTRAP, type RawWorkspaceBootstrap } from "./data";
 
 const adaptBootstrap = (raw: RawWorkspaceBootstrap): AppShellIslandData => ({

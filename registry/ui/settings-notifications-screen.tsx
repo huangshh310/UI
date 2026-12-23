@@ -21,12 +21,13 @@ import { BellRing, Check, Clock, ExternalLink, MoonStar, Save } from "lucide-rea
 import { type ComponentProps, useCallback, useId, useMemo, useState } from "react";
 
 export const settingsNotificationsRootVariants = cva(
-  "@container relative box-border flex w-full min-w-0 flex-col bg-background text-sm text-foreground antialiased",
+  "@container relative box-border flex w-full min-w-0 flex-col bg-card text-sm text-foreground antialiased",
   {
     variants: {
       inShell: {
-        true: "min-h-full bg-card",
-        false: "min-h-[640px] overflow-hidden rounded-2xl border border-border",
+        true: "h-full min-h-0 bg-card",
+        false:
+          "min-h-[640px] overflow-hidden rounded-2xl bg-card shadow-[0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { inShell: false },
@@ -34,13 +35,12 @@ export const settingsNotificationsRootVariants = cva(
 );
 
 export const settingsNotificationsNavItemVariants = cva(
-  "box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border-0 px-2.5 py-1.5 text-left text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       active: {
-        true: "border-border bg-secondary shadow-xs text-foreground",
-        false:
-          "border-transparent bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
+        true: "bg-card text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]",
+        false: "bg-transparent text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
       },
     },
     defaultVariants: { active: false },
@@ -48,12 +48,12 @@ export const settingsNotificationsNavItemVariants = cva(
 );
 
 export const settingsNotificationsSwitchTrackVariants = cva(
-  "relative box-border inline-flex h-5 w-9 shrink-0 cursor-pointer appearance-none items-center rounded-full border p-0.5 transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "relative box-border inline-flex h-[18px] w-8 shrink-0 cursor-pointer appearance-none items-center rounded-full border-0 p-0.5 transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       checked: {
-        true: "border-transparent bg-primary",
-        false: "border-border bg-muted",
+        true: "bg-primary",
+        false: "bg-secondary shadow-[inset_0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { checked: false },
@@ -61,11 +61,11 @@ export const settingsNotificationsSwitchTrackVariants = cva(
 );
 
 export const settingsNotificationsSwitchThumbVariants = cva(
-  "pointer-events-none block size-3.5 rounded-full bg-background transition-transform duration-(--ui-duration-fast)",
+  "pointer-events-none block size-3.5 rounded-full bg-card shadow-xs transition-transform duration-(--ui-duration-fast) motion-reduce:transition-none",
   {
     variants: {
       checked: {
-        true: "translate-x-4",
+        true: "translate-x-3.5",
         false: "translate-x-0",
       },
     },
@@ -74,13 +74,12 @@ export const settingsNotificationsSwitchThumbVariants = cva(
 );
 
 export const settingsNotificationsChannelBtnVariants = cva(
-  "box-border inline-flex h-8 min-w-20 cursor-pointer appearance-none items-center justify-center gap-1 rounded-lg border px-2.5 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border inline-flex h-6 cursor-pointer appearance-none items-center justify-center gap-1 rounded-[6px] border-0 px-2 text-[11px] font-medium whitespace-nowrap transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       selected: {
-        true: "border-border bg-secondary shadow-xs text-foreground",
-        false:
-          "border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground",
+        true: "bg-card text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]",
+        false: "bg-transparent text-muted-foreground hover:text-foreground",
       },
     },
     defaultVariants: { selected: false },
@@ -88,12 +87,12 @@ export const settingsNotificationsChannelBtnVariants = cva(
 );
 
 export const settingsNotificationsStatusBadgeVariants = cva(
-  "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-medium",
+  "inline-flex shrink-0 items-center rounded-[5px] px-1.5 py-0.5 text-[11px] font-medium leading-none",
   {
     variants: {
       tone: {
         active: "bg-success/12 text-success",
-        muted: "bg-muted text-muted-foreground",
+        muted: "bg-secondary text-muted-foreground",
         warning: "bg-warning/14 text-warning",
       },
     },
@@ -102,16 +101,16 @@ export const settingsNotificationsStatusBadgeVariants = cva(
 );
 
 export const settingsNotificationsScrollClass =
-  "flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:p-6";
+  "flex min-h-0 flex-1 flex-col overflow-y-auto bg-card outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const settingsNotificationsCardClass =
-  "box-border flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-4 @[640px]:p-5";
+  "box-border flex min-w-0 flex-col overflow-hidden rounded-xl bg-card shadow-[0_0_0_0.5px_var(--ui-border)]";
 
 export const settingsNotificationsPrimaryBtnClass =
-  "box-border inline-flex h-9 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3.5 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
+  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none";
 
 export const settingsNotificationsSelectClass =
-  "box-border h-9 cursor-pointer rounded-lg border border-border shadow-xs bg-background px-2.5 text-xs font-medium text-foreground outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
+  "box-border h-8 cursor-pointer rounded-md border-0 bg-card px-2.5 text-xs font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
 export type SettingsNotificationChannel = "email" | "mobile" | "both" | "inbox";
 
 export interface SettingsNotificationsNavSection {
@@ -434,7 +433,9 @@ const SettingsNotificationsNavGroupBlock = ({
 }) => (
   <div className="flex flex-col gap-1">
     {group.group && (
-      <p className="m-0 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">{group.group}</p>
+      <p className="m-0 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+        {group.group}
+      </p>
     )}
     <div className="flex flex-wrap gap-1 @[760px]:flex-col">
       {group.items.map((item) => {
@@ -449,7 +450,7 @@ const SettingsNotificationsNavGroupBlock = ({
           >
             <span className="truncate">{item.label}</span>
             {item.badge && (
-              <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+              <span className="shrink-0 rounded-[5px] bg-secondary px-1.5 py-0.5 font-mono text-[10px] leading-none text-muted-foreground">
                 {item.badge}
               </span>
             )}
@@ -474,9 +475,9 @@ const SettingsNotificationsSidebar = ({
   return (
     <div
       data-slot="settings-notifications-sidebar"
-      className="box-border flex shrink-0 flex-col gap-3 border-b border-border bg-muted/40 p-3 @[760px]:border-r @[760px]:border-b-0 @[760px]:p-4"
+      className="box-border flex shrink-0 flex-col gap-3 border-b border-border/50 bg-secondary/25 p-3 @[760px]:border-r @[760px]:border-b-0 @[760px]:p-4"
     >
-      <p className="m-0 px-2 text-xs font-semibold text-foreground">
+      <p className="m-0 px-2.5 text-xs font-semibold text-foreground">
         {heading ?? labels.settingsNavHeading}
       </p>
       <nav aria-label={`${labels.settingsNavLabel} (${navId})`} className="flex flex-col gap-3">
@@ -506,9 +507,11 @@ const SettingsNotificationsHeader = ({
 }: SettingsNotificationsHeaderProps) => (
   <header
     data-slot="settings-notifications-header"
-    className="flex flex-col gap-1 border-b border-border pb-4"
+    className="flex flex-col gap-1 border-b border-border/50 pb-5"
   >
-    <h2 className="m-0 text-lg font-semibold text-foreground">{title ?? labels.defaultTitle}</h2>
+    <h2 className="m-0 text-base font-semibold tracking-tight text-foreground">
+      {title ?? labels.defaultTitle}
+    </h2>
     {subtitle && <p className="m-0 text-xs text-muted-foreground">{subtitle}</p>}
   </header>
 );
@@ -533,32 +536,51 @@ const NotificationsToggleSwitch = ({
   </button>
 );
 
-const DigestCardHeader = ({
+const DigestSectionHeader = ({
   enabled,
+  labels,
+}: {
+  enabled: boolean;
+  labels: SettingsNotificationsScreenLabels;
+}) => (
+  <div className="flex flex-col gap-0.5">
+    <div className="flex flex-wrap items-center gap-2">
+      <h2 className="m-0 text-sm font-semibold text-foreground">{labels.digestSectionTitle}</h2>
+      <span
+        className={settingsNotificationsStatusBadgeVariants({
+          tone: enabled ? "active" : "muted",
+        })}
+      >
+        {enabled ? labels.digestEnabledBadge : labels.digestDisabledBadge}
+      </span>
+    </div>
+    <p className="m-0 text-xs text-muted-foreground">{labels.digestSectionDescription}</p>
+  </div>
+);
+
+const DigestToggleRow = ({
+  enabled,
+  timezone,
   labels,
   onToggle,
 }: {
   enabled: boolean;
+  timezone?: string;
   labels: SettingsNotificationsScreenLabels;
   onToggle: () => void;
 }) => (
-  <div className="flex flex-wrap items-start justify-between gap-3">
-    <div className="flex min-w-0 items-start gap-2.5">
-      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-info">
+  <div className="flex items-center justify-between gap-4 px-4 py-3.5">
+    <div className="flex min-w-0 items-center gap-3">
+      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary/70 text-foreground">
         <BellRing className="size-4" aria-hidden="true" />
       </span>
       <div className="flex min-w-0 flex-col gap-0.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="m-0 text-sm font-semibold text-foreground">{labels.digestSectionTitle}</h2>
-          <span
-            className={settingsNotificationsStatusBadgeVariants({
-              tone: enabled ? "active" : "muted",
-            })}
-          >
-            {enabled ? labels.digestEnabledBadge : labels.digestDisabledBadge}
+        <span className="text-[13px] font-medium text-foreground">{labels.digestToggleLabel}</span>
+        {timezone && (
+          <span className="font-mono text-[11px] text-muted-foreground">
+            {labels.digestTimezonePrefix(timezone)}
           </span>
-        </div>
-        <p className="m-0 text-xs text-muted-foreground">{labels.digestSectionDescription}</p>
+        )}
       </div>
     </div>
     <NotificationsToggleSwitch
@@ -569,46 +591,74 @@ const DigestCardHeader = ({
   </div>
 );
 
-const DigestTimeField = ({
+const DigestSaveControls = ({
+  saved,
+  labels,
+  onSaveDigest,
+}: {
+  saved: boolean;
+  labels: SettingsNotificationsScreenLabels;
+  onSaveDigest: () => void;
+}) => (
+  <>
+    {saved && (
+      <span className="inline-flex items-center gap-1 rounded-[5px] bg-success/12 px-1.5 py-0.5 text-[11px] font-medium leading-none text-success">
+        <Check className="size-3" aria-hidden="true" />
+        {labels.digestSavedHint}
+      </span>
+    )}
+    <button
+      type="button"
+      data-slot="settings-notifications-save-digest"
+      onClick={onSaveDigest}
+      className={settingsNotificationsPrimaryBtnClass}
+    >
+      <Save className="size-3.5" aria-hidden="true" />
+      {labels.digestSaveAction}
+    </button>
+  </>
+);
+
+const DigestTimeRow = ({
   digest,
   options,
+  saved,
   labels,
   onChangeTime,
+  onSaveDigest,
 }: {
   digest: SettingsNotificationsDigestConfig;
   options: readonly string[];
+  saved: boolean;
   labels: SettingsNotificationsScreenLabels;
   onChangeTime: (sendTime: string) => void;
+  onSaveDigest: () => void;
 }) => {
   const sendTimeId = useId();
   return (
-    <div className="flex flex-wrap items-end gap-3">
-      <div className="flex flex-col gap-1">
-        <label htmlFor={sendTimeId} className="text-xs font-medium text-foreground">
+    <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-3.5">
+      <div className="flex items-center gap-2">
+        <Clock className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <label htmlFor={sendTimeId} className="text-[13px] font-medium text-foreground">
           {labels.digestTimeLabel}
         </label>
-        <div className="flex items-center gap-2">
-          <Clock className="size-3.5 text-muted-foreground" aria-hidden="true" />
-          <select
-            id={sendTimeId}
-            value={digest.sendTime}
-            disabled={!digest.enabled}
-            onChange={(event) => onChangeTime(event.target.value)}
-            className={settingsNotificationsSelectClass}
-          >
-            {options.map((time) => (
-              <option key={time} value={time}>
-                {time}
-              </option>
-            ))}
-          </select>
-        </div>
       </div>
-      {digest.timezone && (
-        <span className="pb-2 font-mono text-[11px] text-muted-foreground">
-          {labels.digestTimezonePrefix(digest.timezone)}
-        </span>
-      )}
+      <div className="flex flex-wrap items-center gap-2.5">
+        <select
+          id={sendTimeId}
+          value={digest.sendTime}
+          disabled={!digest.enabled}
+          onChange={(event) => onChangeTime(event.target.value)}
+          className={settingsNotificationsSelectClass}
+        >
+          {options.map((time) => (
+            <option key={time} value={time}>
+              {time}
+            </option>
+          ))}
+        </select>
+        <DigestSaveControls saved={saved} labels={labels} onSaveDigest={onSaveDigest} />
+      </div>
     </div>
   );
 };
@@ -633,36 +683,23 @@ const SettingsNotificationsDigestCard = ({
   const options = ensureTimeOptionIncluded(timeOptions, digest.sendTime);
 
   return (
-    <section data-slot="settings-notifications-digest" className={settingsNotificationsCardClass}>
-      <DigestCardHeader
-        enabled={digest.enabled}
-        labels={labels}
-        onToggle={() => onUpdateDigest({ ...digest, enabled: !digest.enabled })}
-      />
-      <div className="flex flex-wrap items-end justify-between gap-3 rounded-xl border border-border bg-background p-3">
-        <DigestTimeField
+    <section data-slot="settings-notifications-digest" className="flex min-w-0 flex-col gap-2.5">
+      <DigestSectionHeader enabled={digest.enabled} labels={labels} />
+      <div className={cn(settingsNotificationsCardClass, "divide-y divide-border/50")}>
+        <DigestToggleRow
+          enabled={digest.enabled}
+          timezone={digest.timezone}
+          labels={labels}
+          onToggle={() => onUpdateDigest({ ...digest, enabled: !digest.enabled })}
+        />
+        <DigestTimeRow
           digest={digest}
           options={options}
+          saved={saved}
           labels={labels}
           onChangeTime={(sendTime) => onUpdateDigest({ ...digest, sendTime })}
+          onSaveDigest={onSaveDigest}
         />
-        <div className="flex items-center gap-2.5">
-          {saved && (
-            <span className="inline-flex items-center gap-1 text-xs text-success">
-              <Check className="size-3.5" aria-hidden="true" />
-              {labels.digestSavedHint}
-            </span>
-          )}
-          <button
-            type="button"
-            data-slot="settings-notifications-save-digest"
-            onClick={onSaveDigest}
-            className={settingsNotificationsPrimaryBtnClass}
-          >
-            <Save className="size-3.5" aria-hidden="true" />
-            {labels.digestSaveAction}
-          </button>
-        </div>
       </div>
     </section>
   );
@@ -678,7 +715,7 @@ interface SettingsNotificationsMatrixCardProps {
   onChangeChannel: (categoryId: string, channel: SettingsNotificationChannel) => void;
 }
 
-const MatrixCategoryInfoCell = ({
+const MatrixCategoryInfo = ({
   item,
   labels,
 }: {
@@ -688,34 +725,30 @@ const MatrixCategoryInfoCell = ({
   const safeHref = isSafeSettingsNotificationsHref(item.helpHref) ? item.helpHref : undefined;
 
   return (
-    <td className="py-3 pr-3 align-top">
-      <div className="flex min-w-44 flex-col gap-0.5">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-xs font-semibold text-foreground">{item.title}</span>
-          {item.critical && (
-            <span className="rounded-full bg-warning/14 px-2 py-0.5 text-[10px] font-medium text-warning">
-              {labels.criticalBadge}
-            </span>
-          )}
-        </div>
-        {item.description && (
-          <p className="m-0 text-[11px] leading-relaxed text-muted-foreground">
-            {item.description}
-          </p>
-        )}
-        {safeHref && (
-          <a
-            href={safeHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-0.5 inline-flex w-fit items-center gap-1 text-[11px] text-info underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            <span>{labels.learnMoreLabel}</span>
-            <ExternalLink className="size-3" aria-hidden="true" />
-          </a>
+    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="text-[13px] font-medium text-foreground">{item.title}</span>
+        {item.critical && (
+          <span className="inline-flex shrink-0 items-center rounded-[5px] bg-warning/14 px-1.5 py-0.5 text-[10.5px] font-medium leading-none text-warning">
+            {labels.criticalBadge}
+          </span>
         )}
       </div>
-    </td>
+      {item.description && (
+        <p className="m-0 text-xs leading-relaxed text-muted-foreground">{item.description}</p>
+      )}
+      {safeHref && (
+        <a
+          href={safeHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-0.5 inline-flex w-fit items-center gap-1 text-[11px] text-info underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          <span>{labels.learnMoreLabel}</span>
+          <ExternalLink className="size-3" aria-hidden="true" />
+        </a>
+      )}
+    </div>
   );
 };
 
@@ -728,50 +761,31 @@ const NotificationMatrixRow = ({
   labels: SettingsNotificationsScreenLabels;
   onChangeChannel: (categoryId: string, channel: SettingsNotificationChannel) => void;
 }) => (
-  <tr
+  <li
     data-slot="settings-notifications-matrix-row"
     data-category-id={item.id}
-    className="border-t border-border"
+    className="flex flex-wrap items-center justify-between gap-4 px-4 py-3.5"
   >
-    <MatrixCategoryInfoCell item={item} labels={labels} />
-    {SETTINGS_NOTIFICATION_CHANNELS.map((channel) => {
-      const selected = item.resolvedChannel === channel;
-      const channelText = getNotificationChannelLabel(channel, labels);
-      return (
-        <td key={channel} className="px-1.5 py-3 text-center align-middle">
+    <MatrixCategoryInfo item={item} labels={labels} />
+    <div className="inline-flex h-7 shrink-0 items-center gap-0.5 rounded-lg bg-secondary/60 p-0.5">
+      {SETTINGS_NOTIFICATION_CHANNELS.map((channel) => {
+        const selected = item.resolvedChannel === channel;
+        const channelText = getNotificationChannelLabel(channel, labels);
+        return (
           <button
+            key={channel}
             type="button"
             aria-pressed={selected}
             aria-label={labels.channelCellAriaLabel(item.title, channelText)}
             onClick={() => onChangeChannel(item.id, channel)}
             className={settingsNotificationsChannelBtnVariants({ selected })}
           >
-            {selected && <Check className="size-3 shrink-0 text-info" aria-hidden="true" />}
-            <span>{channelText}</span>
+            {channelText}
           </button>
-        </td>
-      );
-    })}
-  </tr>
-);
-
-const MatrixTableHeader = ({ labels }: { labels: SettingsNotificationsScreenLabels }) => (
-  <thead>
-    <tr>
-      <th scope="col" className="py-2.5 pr-3 text-[11px] font-semibold text-muted-foreground">
-        {labels.matrixCategoryColumn}
-      </th>
-      {SETTINGS_NOTIFICATION_CHANNELS.map((channel) => (
-        <th
-          key={channel}
-          scope="col"
-          className="px-1.5 py-2.5 text-center text-[11px] font-semibold text-muted-foreground"
-        >
-          {getNotificationChannelLabel(channel, labels)}
-        </th>
-      ))}
-    </tr>
-  </thead>
+        );
+      })}
+    </div>
+  </li>
 );
 
 const SettingsNotificationsMatrixCard = ({
@@ -783,39 +797,32 @@ const SettingsNotificationsMatrixCard = ({
   if (items.length === 0) return null;
 
   return (
-    <section data-slot="settings-notifications-matrix" className={settingsNotificationsCardClass}>
+    <section data-slot="settings-notifications-matrix" className="flex min-w-0 flex-col gap-2.5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex flex-col gap-0.5">
           <h2 className="m-0 text-sm font-semibold text-foreground">{labels.matrixSectionTitle}</h2>
           <p className="m-0 text-xs text-muted-foreground">{labels.matrixSectionDescription}</p>
         </div>
-        <span className="inline-flex shrink-0 items-center rounded-full bg-secondary px-2.5 py-0.5 font-mono text-[11px] font-medium text-secondary-foreground">
+        <span className="inline-flex shrink-0 items-center rounded-[5px] bg-secondary px-2 py-0.5 font-mono text-[11px] font-medium leading-none text-muted-foreground">
           {labels.matrixCountSummary(formatSettingsNotificationsNumber(items.length, formatValue))}
         </span>
       </div>
-      <div
-        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-        tabIndex={0}
-        className="w-full overflow-x-auto rounded-xl border border-border bg-background px-3 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
-      >
-        <table className="w-full min-w-[600px] border-collapse text-left">
-          <MatrixTableHeader labels={labels} />
-          <tbody>
-            {items.map((item) => (
-              <NotificationMatrixRow
-                key={item.id}
-                item={item}
-                labels={labels}
-                onChangeChannel={onChangeChannel}
-              />
-            ))}
-          </tbody>
-        </table>
+      <div className={settingsNotificationsCardClass}>
+        <ul className="m-0 flex list-none flex-col divide-y divide-border/50 p-0">
+          {items.map((item) => (
+            <NotificationMatrixRow
+              key={item.id}
+              item={item}
+              labels={labels}
+              onChangeChannel={onChangeChannel}
+            />
+          ))}
+        </ul>
       </div>
     </section>
   );
 };
-const QuietTimeSelectField = ({
+const QuietTimeSelectRow = ({
   label,
   value,
   disabled,
@@ -830,8 +837,8 @@ const QuietTimeSelectField = ({
 }) => {
   const selectId = useId();
   return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={selectId} className="text-xs font-medium text-foreground">
+    <div className="flex items-center justify-between gap-4 px-4 py-3.5">
+      <label htmlFor={selectId} className="text-[13px] font-medium text-foreground">
         {label}
       </label>
       <select
@@ -851,40 +858,50 @@ const QuietTimeSelectField = ({
   );
 };
 
-const QuietHoursCardHeader = ({
+const QuietHoursSectionHeader = ({
   quietHours,
   labels,
-  onToggle,
 }: {
   quietHours: SettingsNotificationsQuietHoursConfig;
   labels: SettingsNotificationsScreenLabels;
+}) => (
+  <div className="flex flex-col gap-0.5">
+    <div className="flex flex-wrap items-center gap-2">
+      <h2 className="m-0 text-sm font-semibold text-foreground">{labels.quietHoursSectionTitle}</h2>
+      <span
+        className={settingsNotificationsStatusBadgeVariants({
+          tone: quietHours.enabled ? "warning" : "muted",
+        })}
+      >
+        {quietHours.enabled
+          ? labels.quietActiveBadge(quietHours.startTime, quietHours.endTime)
+          : labels.quietInactiveBadge}
+      </span>
+    </div>
+    <p className="m-0 text-xs text-muted-foreground">{labels.quietHoursSectionDescription}</p>
+  </div>
+);
+
+const QuietHoursToggleRow = ({
+  enabled,
+  labels,
+  onToggle,
+}: {
+  enabled: boolean;
+  labels: SettingsNotificationsScreenLabels;
   onToggle: () => void;
 }) => (
-  <div className="flex flex-wrap items-start justify-between gap-3">
-    <div className="flex min-w-0 items-start gap-2.5">
-      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-info">
+  <div className="flex items-center justify-between gap-4 px-4 py-3.5">
+    <div className="flex min-w-0 items-center gap-3">
+      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary/70 text-foreground">
         <MoonStar className="size-4" aria-hidden="true" />
       </span>
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="m-0 text-sm font-semibold text-foreground">
-            {labels.quietHoursSectionTitle}
-          </h2>
-          <span
-            className={settingsNotificationsStatusBadgeVariants({
-              tone: quietHours.enabled ? "warning" : "muted",
-            })}
-          >
-            {quietHours.enabled
-              ? labels.quietActiveBadge(quietHours.startTime, quietHours.endTime)
-              : labels.quietInactiveBadge}
-          </span>
-        </div>
-        <p className="m-0 text-xs text-muted-foreground">{labels.quietHoursSectionDescription}</p>
-      </div>
+      <span className="text-[13px] font-medium text-foreground">
+        {labels.quietHoursToggleLabel}
+      </span>
     </div>
     <NotificationsToggleSwitch
-      checked={quietHours.enabled}
+      checked={enabled}
       ariaLabel={labels.quietHoursToggleLabel}
       onToggle={onToggle}
     />
@@ -900,18 +917,20 @@ const QuietUrgentBypassRow = ({
   labels: SettingsNotificationsScreenLabels;
   onToggle: () => void;
 }) => (
-  <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
-    <div className="min-w-0">
-      <p className="m-0 text-xs font-medium text-foreground">{labels.quietUrgentToggleLabel}</p>
-      <p className="m-0 mt-0.5 text-[11px] text-muted-foreground">
-        {labels.quietUrgentDescription}
-      </p>
+  <div className="p-3">
+    <div className="flex items-center justify-between gap-4 rounded-[10px] bg-secondary/45 px-3.5 py-2.5">
+      <div className="min-w-0">
+        <p className="m-0 text-xs font-medium text-foreground">{labels.quietUrgentToggleLabel}</p>
+        <p className="m-0 mt-0.5 text-[11px] text-muted-foreground">
+          {labels.quietUrgentDescription}
+        </p>
+      </div>
+      <NotificationsToggleSwitch
+        checked={allowUrgent}
+        ariaLabel={labels.quietUrgentToggleLabel}
+        onToggle={onToggle}
+      />
     </div>
-    <NotificationsToggleSwitch
-      checked={allowUrgent}
-      ariaLabel={labels.quietUrgentToggleLabel}
-      onToggle={onToggle}
-    />
   </div>
 );
 
@@ -934,34 +953,37 @@ const SettingsNotificationsQuietHoursCard = ({
   return (
     <section
       data-slot="settings-notifications-quiet-hours"
-      className={settingsNotificationsCardClass}
+      className="flex min-w-0 flex-col gap-2.5"
     >
-      <QuietHoursCardHeader
-        quietHours={quietHours}
-        labels={labels}
-        onToggle={() => onChangeQuietHours({ ...quietHours, enabled: !quietHours.enabled })}
-      />
-      <div className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-background p-3 @[560px]:grid-cols-2">
-        <QuietTimeSelectField
+      <QuietHoursSectionHeader quietHours={quietHours} labels={labels} />
+      <div className={cn(settingsNotificationsCardClass, "divide-y divide-border/50")}>
+        <QuietHoursToggleRow
+          enabled={quietHours.enabled}
+          labels={labels}
+          onToggle={() => onChangeQuietHours({ ...quietHours, enabled: !quietHours.enabled })}
+        />
+        <QuietTimeSelectRow
           label={labels.quietStartLabel}
           value={quietHours.startTime}
           disabled={!quietHours.enabled}
           options={startOptions}
           onChange={(startTime) => onChangeQuietHours({ ...quietHours, startTime })}
         />
-        <QuietTimeSelectField
+        <QuietTimeSelectRow
           label={labels.quietEndLabel}
           value={quietHours.endTime}
           disabled={!quietHours.enabled}
           options={endOptions}
           onChange={(endTime) => onChangeQuietHours({ ...quietHours, endTime })}
         />
+        <QuietUrgentBypassRow
+          allowUrgent={Boolean(quietHours.allowUrgent)}
+          labels={labels}
+          onToggle={() =>
+            onChangeQuietHours({ ...quietHours, allowUrgent: !quietHours.allowUrgent })
+          }
+        />
       </div>
-      <QuietUrgentBypassRow
-        allowUrgent={Boolean(quietHours.allowUrgent)}
-        labels={labels}
-        onToggle={() => onChangeQuietHours({ ...quietHours, allowUrgent: !quietHours.allowUrgent })}
-      />
     </section>
   );
 };
@@ -1106,12 +1128,14 @@ const SettingsNotificationsContent = ({
       tabIndex={0}
       className={settingsNotificationsScrollClass}
     >
-      <SettingsNotificationsHeader
-        title={state.model.title}
-        subtitle={state.model.subtitle}
-        labels={state.labels}
-      />
-      <NotificationsMainSections state={state} formatValue={formatValue} />
+      <div className="mx-auto flex w-full max-w-[760px] flex-col gap-7 px-6 py-8">
+        <SettingsNotificationsHeader
+          title={state.model.title}
+          subtitle={state.model.subtitle}
+          labels={state.labels}
+        />
+        <NotificationsMainSections state={state} formatValue={formatValue} />
+      </div>
     </div>
   </div>
 );
@@ -1138,7 +1162,7 @@ export const SettingsNotificationsScreen = <TSource = SettingsNotificationsScree
         emptyState={props.emptyState}
         errorState={props.errorState}
         labels={state.labels}
-        className="flex min-h-full flex-1 flex-col"
+        className="flex min-h-0 flex-1 flex-col"
       >
         <SettingsNotificationsContent state={state} formatValue={props.formatValue} />
       </DataState>

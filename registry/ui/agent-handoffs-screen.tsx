@@ -25,18 +25,13 @@ import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
 import {
   AlertTriangle,
-  ArrowDownRight,
   ArrowRight,
-  ArrowUpRight,
-  Bot,
   Check,
   CheckCircle2,
   Clock,
   FileCode2,
   GitCompareArrows,
   Undo2,
-  User,
-  Wrench,
 } from "lucide-react";
 import { type ComponentProps, type ReactNode, useCallback, useId, useMemo, useState } from "react";
 
@@ -45,8 +40,8 @@ export const agentHandoffsRootVariants = cva(
   {
     variants: {
       inShell: {
-        false: "h-[800px] min-h-[660px] rounded-2xl border border-border shadow-xs",
-        true: "h-full min-h-[660px]",
+        false: "h-[800px] min-h-[660px] rounded-2xl shadow-[0_0_0_0.5px_var(--ui-border)]",
+        true: "h-full min-h-0 bg-card",
       },
     },
     defaultVariants: { inShell: false },
@@ -54,21 +49,40 @@ export const agentHandoffsRootVariants = cva(
 );
 
 export const agentHandoffsRoleBadgeVariants = cva(
-  "inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium leading-none",
+  "inline-flex shrink-0 items-center gap-1 rounded-[5px] px-1.5 py-0.5 text-[10px] font-medium leading-tight",
   {
     variants: {
       role: {
         human: "bg-warning/14 text-warning",
         agent: "bg-info/12 text-info",
-        tool: "bg-secondary text-foreground",
+        tool: "bg-secondary text-muted-foreground",
       },
     },
     defaultVariants: { role: "agent" },
   },
 );
 
+export const agentHandoffsInitialBadgeVariants = cva(
+  "inline-flex shrink-0 items-center justify-center rounded-[5px] font-semibold leading-none",
+  {
+    variants: {
+      role: {
+        human: "bg-warning/14 text-warning",
+        agent: "bg-info/12 text-info",
+        tool: "bg-success/12 text-success",
+      },
+      size: {
+        xs: "size-4 text-[9px]",
+        sm: "size-5 text-[10px]",
+        md: "size-6 text-[11px]",
+      },
+    },
+    defaultVariants: { role: "agent", size: "sm" },
+  },
+);
+
 export const agentHandoffsStatusBadgeVariants = cva(
-  "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium leading-none",
+  "inline-flex shrink-0 items-center gap-1 rounded-[5px] px-1.5 py-0.5 text-[10px] font-medium leading-tight",
   {
     variants: {
       status: {
@@ -84,7 +98,7 @@ export const agentHandoffsStatusBadgeVariants = cva(
 );
 
 export const agentHandoffsRunStatusVariants = cva(
-  "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium leading-none",
+  "inline-flex shrink-0 items-center gap-1 rounded-[5px] px-1.5 py-0.5 text-[10.5px] font-medium leading-tight",
   {
     variants: {
       status: {
@@ -99,19 +113,21 @@ export const agentHandoffsRunStatusVariants = cva(
 );
 
 export const agentHandoffsNodeCardVariants = cva(
-  "box-border flex h-[84px] w-full cursor-pointer appearance-none flex-col justify-between rounded-xl border px-2.5 py-2 text-left text-xs transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+  "box-border flex h-[80px] w-full cursor-pointer appearance-none flex-col justify-between rounded-xl border-0 px-2.5 py-2 text-left text-xs transition-all duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       status: {
-        completed: "border-border bg-card hover:bg-accent/40",
-        active: "border-border bg-secondary/75 ring-1 ring-ring/45 hover:bg-info/12",
-        pending_approval: "border-warning bg-warning/14 hover:bg-warning/14",
-        approved: "border-success bg-success/12 hover:bg-success/12",
-        rejected: "border-destructive bg-destructive/12 hover:bg-destructive/12",
+        completed: "bg-card shadow-[0_0_0_0.5px_var(--ui-border)] hover:bg-secondary/45",
+        active: "bg-secondary/45 shadow-[0_0_0_0.5px_var(--ui-signal)] hover:bg-secondary/65",
+        pending_approval:
+          "bg-warning/[0.06] shadow-[0_0_0_0.5px_var(--ui-warning)] hover:bg-warning/10",
+        approved: "bg-card shadow-[0_0_0_0.5px_var(--ui-success)] hover:bg-success/[0.06]",
+        rejected:
+          "bg-destructive/[0.05] shadow-[0_0_0_0.5px_var(--ui-destructive)] hover:bg-destructive/10",
       },
       selected: {
         false: "",
-        true: "ring-2 ring-ring",
+        true: "bg-card shadow-[0_0_0_1.5px_var(--ui-ring)]",
       },
     },
     defaultVariants: { status: "completed", selected: false },
@@ -119,23 +135,37 @@ export const agentHandoffsNodeCardVariants = cva(
 );
 
 export const agentHandoffsFilterChipVariants = cva(
-  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-lg border px-2.5 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-md border-0 px-2 text-[11.5px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       active: {
-        false: "border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground",
-        true: "border-info/30 bg-info/12 text-info",
+        false:
+          "bg-card text-muted-foreground shadow-[0_0_0_0.5px_var(--ui-border)] hover:bg-secondary/60 hover:text-foreground",
+        true: "bg-info/12 text-info shadow-[0_0_0_0.5px_var(--ui-signal)]",
       },
     },
     defaultVariants: { active: false },
   },
 );
 
+export const agentHandoffsListRowVariants = cva(
+  "relative box-border flex w-full cursor-pointer appearance-none flex-wrap items-center justify-between gap-2 border-0 border-b border-border/50 px-4 py-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+  {
+    variants: {
+      selected: {
+        true: "bg-secondary/55 before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-signal",
+        false: "bg-card hover:bg-secondary/35",
+      },
+    },
+    defaultVariants: { selected: false },
+  },
+);
+
 export const agentHandoffsApproveButtonClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-2.5 text-[11.5px] font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground motion-reduce:transition-none";
 
 export const agentHandoffsRejectButtonClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-destructive bg-destructive/12 px-3 text-xs font-medium text-destructive transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/20 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:border-border disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-card px-2.5 text-[11.5px] font-medium text-destructive shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
 
 export const agentHandoffsScrollAreaClass =
   "min-h-0 flex-1 overflow-auto outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
@@ -259,11 +289,13 @@ export interface AgentHandoffsScreenBaseProps
 export type AgentHandoffsScreenProps<TSource = AgentHandoffsData> = AgentHandoffsScreenBaseProps &
   DataSourceProps<AgentHandoffsData, TSource>;
 const HANDOFF_LANE_HEIGHT = 96;
-const HANDOFF_LANE_GAP = 10;
+const HANDOFF_LANE_GAP = 0;
 const HANDOFF_LANE_STRIDE = HANDOFF_LANE_HEIGHT + HANDOFF_LANE_GAP;
 const HANDOFF_COL_WIDTH = 228;
 const HANDOFF_COL_GAP = 16;
 const HANDOFF_COL_STRIDE = HANDOFF_COL_WIDTH + HANDOFF_COL_GAP;
+
+const getParticipantInitial = (name: string): string => name.trim().charAt(0).toUpperCase() || "?";
 
 const HANDOFF_ROLE_ORDER: readonly AgentHandoffParticipantRole[] = ["human", "agent", "tool"];
 
@@ -495,43 +527,41 @@ interface HandoffsHeaderBarProps {
 const HandoffsHeaderBar = (props: HandoffsHeaderBarProps) => (
   <header
     data-slot="agent-handoffs-header"
-    className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-card px-4 py-3"
+    className="flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5"
   >
-    <div className="flex min-w-0 items-center gap-2.5">
-      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-secondary text-info">
-        <GitCompareArrows className="size-4" aria-hidden="true" />
+    <div className="flex min-w-0 items-center gap-2">
+      <GitCompareArrows className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <h2 className="m-0 truncate text-[13px] font-semibold tracking-[-0.01em] text-foreground">
+        {props.title}
+      </h2>
+      <span className="shrink-0 rounded-[5px] bg-secondary/75 px-1.5 py-0.5 font-mono text-[10.5px] text-muted-foreground">
+        {props.labels.runIdPrefix} {props.runId}
       </span>
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="m-0 truncate text-sm font-semibold text-foreground">{props.title}</h2>
-          <span className="rounded-md bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-            {props.labels.runIdPrefix} {props.runId}
-          </span>
-        </div>
-        {props.subtitle && (
-          <p className="m-0 truncate text-xs text-muted-foreground">{props.subtitle}</p>
-        )}
-      </div>
+      {props.subtitle && (
+        <span className="hidden truncate text-xs text-muted-foreground @[1040px]:inline">
+          · {props.subtitle}
+        </span>
+      )}
     </div>
     <div className="flex flex-wrap items-center gap-1.5">
       <span className={agentHandoffsRunStatusVariants({ status: props.runStatus })}>
         {getHandoffRunStatusLabel(props.runStatus, props.labels)}
       </span>
-      <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-medium text-foreground">
+      <span className="rounded-[5px] bg-secondary px-1.5 py-0.5 text-[10.5px] font-medium text-muted-foreground tabular-nums">
         {props.labels.participantsSummary(
           formatHandoffNumber(props.participantsCount, props.formatValue),
         )}
       </span>
-      <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-medium text-foreground">
+      <span className="rounded-[5px] bg-secondary px-1.5 py-0.5 text-[10.5px] font-medium text-muted-foreground tabular-nums">
         {props.labels.handoffsSummary(formatHandoffNumber(props.handoffsCount, props.formatValue))}
       </span>
       {props.pendingCount > 0 && (
-        <span className="rounded-full bg-warning/14 px-2 py-0.5 text-[11px] font-medium text-warning">
+        <span className="rounded-[5px] bg-warning/14 px-1.5 py-0.5 text-[10.5px] font-medium text-warning tabular-nums">
           {props.labels.pendingSummary(formatHandoffNumber(props.pendingCount, props.formatValue))}
         </span>
       )}
       {props.totalDurationMs !== undefined && (
-        <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
+        <span className="inline-flex items-center gap-1 rounded-[5px] bg-secondary px-1.5 py-0.5 font-mono text-[10.5px] text-muted-foreground tabular-nums">
           <Clock className="size-3" aria-hidden="true" />
           {formatHandoffDuration(props.totalDurationMs, props.formatValue)}
         </span>
@@ -540,55 +570,76 @@ const HandoffsHeaderBar = (props: HandoffsHeaderBarProps) => (
   </header>
 );
 
-const PendingApprovalSummary = ({
-  pendingHandoff,
-  pendingCount,
-  fromName,
-  toName,
-  labels,
-  formatValue,
-  onSelectHandoff,
+const ApprovalParticipantBadge = ({
+  participant,
+  fallbackId,
 }: {
+  participant?: AgentHandoffParticipant;
+  fallbackId: string;
+}) => {
+  const name = participant?.name ?? fallbackId;
+  return (
+    <span className="inline-flex items-center gap-1 font-medium text-foreground">
+      <span
+        className={agentHandoffsInitialBadgeVariants({
+          role: participant?.role ?? "agent",
+          size: "xs",
+        })}
+      >
+        {getParticipantInitial(name)}
+      </span>
+      <span>{name}</span>
+    </span>
+  );
+};
+
+interface PendingApprovalSummaryProps {
   pendingHandoff: AgentHandoffRecord;
   pendingCount: number;
-  fromName: string;
-  toName: string;
+  fromParticipant?: AgentHandoffParticipant;
+  toParticipant?: AgentHandoffParticipant;
   labels: AgentHandoffsLabels;
   formatValue?: (value: number) => string;
   onSelectHandoff: (handoffId: string) => void;
-}) => (
+}
+
+const PendingApprovalSummary = (p: PendingApprovalSummaryProps) => (
   <div className="min-w-0 space-y-1">
     <div className="flex flex-wrap items-center gap-1.5">
-      <span className="inline-flex items-center gap-1 rounded-full bg-warning/14 px-2 py-0.5 text-[11px] font-semibold text-warning">
+      <span className="inline-flex items-center gap-1 rounded-[5px] bg-warning/14 px-1.5 py-0.5 text-[10.5px] font-medium text-warning">
         <AlertTriangle className="size-3" aria-hidden="true" />
-        <span>{labels.pendingBarTitle}</span>
+        <span>{p.labels.pendingBarTitle}</span>
       </span>
-      <span className="rounded-md bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-        {labels.pendingQueueCount(formatHandoffNumber(pendingCount, formatValue))}
+      <span className="rounded-[5px] bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground tabular-nums">
+        {p.labels.pendingQueueCount(formatHandoffNumber(p.pendingCount, p.formatValue))}
       </span>
       <button
         type="button"
-        onClick={() => onSelectHandoff(pendingHandoff.id)}
+        onClick={() => p.onSelectHandoff(p.pendingHandoff.id)}
         className="cursor-pointer appearance-none border-0 bg-transparent p-0 text-xs font-semibold text-foreground underline decoration-border underline-offset-2 outline-none hover:text-info focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
-        #{formatHandoffNumber(pendingHandoff.sequence, formatValue)} {pendingHandoff.title}
+        #{formatHandoffNumber(p.pendingHandoff.sequence, p.formatValue)} {p.pendingHandoff.title}
       </button>
     </div>
-    <p className="m-0 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-      <span className="font-medium text-foreground">{fromName}</span>
-      <ArrowRight className="size-3 shrink-0" aria-hidden="true" />
-      <span className="font-medium text-foreground">{toName}</span>
-      <span>·</span>
-      <span>{pendingHandoff.approvalReason ?? pendingHandoff.payloadSummary}</span>
-    </p>
+    <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+      <ApprovalParticipantBadge
+        participant={p.fromParticipant}
+        fallbackId={p.pendingHandoff.fromId}
+      />
+      <ArrowRight className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <ApprovalParticipantBadge participant={p.toParticipant} fallbackId={p.pendingHandoff.toId} />
+      <span className="rounded-[5px] bg-secondary/70 px-1.5 py-0.5 text-[11px] text-muted-foreground">
+        {p.pendingHandoff.approvalReason ?? p.pendingHandoff.payloadSummary}
+      </span>
+    </div>
   </div>
 );
 
 interface HandoffsPendingBarFormProps {
   pendingHandoff: AgentHandoffRecord;
   pendingCount: number;
-  fromName: string;
-  toName: string;
+  fromParticipant?: AgentHandoffParticipant;
+  toParticipant?: AgentHandoffParticipant;
   labels: AgentHandoffsLabels;
   formatValue?: (value: number) => string;
   onSelectHandoff: (handoffId: string) => void;
@@ -600,24 +651,24 @@ const HandoffsPendingBarForm = (props: HandoffsPendingBarFormProps) => {
   const [note, setNote] = useState("");
 
   return (
-    <div className="flex flex-col gap-2.5 @[900px]:flex-row @[900px]:items-center @[900px]:justify-between">
+    <div className="flex flex-col gap-2 @[900px]:flex-row @[900px]:items-center @[900px]:justify-between">
       <PendingApprovalSummary
         pendingHandoff={props.pendingHandoff}
         pendingCount={props.pendingCount}
-        fromName={props.fromName}
-        toName={props.toName}
+        fromParticipant={props.fromParticipant}
+        toParticipant={props.toParticipant}
         labels={props.labels}
         formatValue={props.formatValue}
         onSelectHandoff={props.onSelectHandoff}
       />
-      <div className="flex flex-wrap items-center gap-2 @[900px]:shrink-0">
+      <div className="flex flex-wrap items-center gap-1.5 @[900px]:shrink-0">
         <input
           type="text"
           value={note}
           onChange={(ev) => setNote(ev.target.value)}
           aria-label={props.labels.approvalNoteLabel}
           placeholder={props.labels.approvalNotePlaceholder}
-          className="box-border h-8 w-full min-w-[180px] rounded-lg border border-border bg-card px-2.5 text-xs text-foreground outline-none placeholder:text-muted-foreground focus:border-ring/50 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring @[900px]:w-[220px]"
+          className="box-border h-7 w-full min-w-[180px] rounded-lg border-0 bg-secondary/45 px-2.5 text-xs text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] outline-none placeholder:text-muted-foreground focus:bg-card focus:shadow-[0_0_0_1px_var(--ui-ring)] @[900px]:w-[220px]"
         />
         <button
           type="button"
@@ -628,7 +679,7 @@ const HandoffsPendingBarForm = (props: HandoffsPendingBarFormProps) => {
           }}
           className={agentHandoffsRejectButtonClass}
         >
-          <Undo2 className="size-3.5" aria-hidden="true" />
+          <Undo2 className="size-3" aria-hidden="true" />
           <span>{props.labels.rejectHandoff}</span>
         </button>
         <button
@@ -640,7 +691,7 @@ const HandoffsPendingBarForm = (props: HandoffsPendingBarFormProps) => {
           }}
           className={agentHandoffsApproveButtonClass}
         >
-          <Check className="size-3.5" aria-hidden="true" />
+          <Check className="size-3" aria-hidden="true" />
           <span>{props.labels.approveHandoff}</span>
         </button>
       </div>
@@ -665,20 +716,15 @@ const HandoffsApprovalBar = (props: HandoffsApprovalBarProps) => (
     aria-label={props.regionLabel}
     data-slot="agent-handoffs-approval-bar"
     data-pending={props.pendingHandoff ? "true" : "false"}
-    className="shrink-0 border-b border-border bg-background px-4 py-2.5"
+    className="shrink-0 border-b border-border/60 bg-card px-4 py-2"
   >
     {props.pendingHandoff ? (
       <HandoffsPendingBarForm
         key={props.pendingHandoff.id}
         pendingHandoff={props.pendingHandoff}
         pendingCount={props.pendingCount}
-        fromName={
-          props.participantsById.get(props.pendingHandoff.fromId)?.name ??
-          props.pendingHandoff.fromId
-        }
-        toName={
-          props.participantsById.get(props.pendingHandoff.toId)?.name ?? props.pendingHandoff.toId
-        }
+        fromParticipant={props.participantsById.get(props.pendingHandoff.fromId)}
+        toParticipant={props.participantsById.get(props.pendingHandoff.toId)}
         labels={props.labels}
         formatValue={props.formatValue}
         onSelectHandoff={props.onSelectHandoff}
@@ -693,12 +739,6 @@ const HandoffsApprovalBar = (props: HandoffsApprovalBarProps) => (
     )}
   </section>
 );
-const HandoffDirectionIcon = ({ fromIndex, toIndex }: { fromIndex: number; toIndex: number }) => {
-  if (toIndex > fromIndex) return <ArrowDownRight className="size-3 shrink-0" aria-hidden="true" />;
-  if (toIndex < fromIndex) return <ArrowUpRight className="size-3 shrink-0" aria-hidden="true" />;
-  return <ArrowRight className="size-3 shrink-0" aria-hidden="true" />;
-};
-
 const HandoffConnectorSegment = ({
   handoff,
   colIndex,
@@ -710,10 +750,10 @@ const HandoffConnectorSegment = ({
   fromIdx: number;
   toIdx: number;
 }) => {
-  const x = colIndex * HANDOFF_COL_STRIDE + HANDOFF_COL_WIDTH / 2;
+  const x = colIndex * HANDOFF_COL_STRIDE + HANDOFF_COL_WIDTH / 2 + 12;
   const goingDown = toIdx > fromIdx;
-  const y1 = fromIdx * HANDOFF_LANE_STRIDE + (goingDown ? 64 : 32);
-  const y2 = toIdx * HANDOFF_LANE_STRIDE + (goingDown ? 6 : HANDOFF_LANE_HEIGHT - 6);
+  const y1 = fromIdx * HANDOFF_LANE_STRIDE + (goingDown ? 60 : 36);
+  const y2 = toIdx * HANDOFF_LANE_STRIDE + (goingDown ? 8 : HANDOFF_LANE_HEIGHT - 8);
   const arrowBaseY = goingDown ? y2 - 6 : y2 + 6;
   const stroke = getHandoffStrokeColor(handoff.status);
 
@@ -725,11 +765,14 @@ const HandoffConnectorSegment = ({
         x2={x}
         y2={arrowBaseY}
         stroke={stroke}
-        strokeWidth={2}
+        strokeWidth={1.5}
         strokeDasharray={handoff.status === "pending_approval" ? "4 3" : undefined}
       />
-      <circle cx={x} cy={y1} r={3.5} fill={stroke} />
-      <polygon points={`${x},${y2} ${x - 4},${arrowBaseY} ${x + 4},${arrowBaseY}`} fill={stroke} />
+      <circle cx={x} cy={y1} r={3} fill={stroke} />
+      <polygon
+        points={`${x},${y2} ${x - 3.5},${arrowBaseY} ${x + 3.5},${arrowBaseY}`}
+        fill={stroke}
+      />
     </g>
   );
 };
@@ -744,7 +787,7 @@ const HandoffsConnectorSvg = ({
   handoffs: readonly AgentHandoffRecord[];
 }) => {
   if (participantsCount === 0 || handoffs.length === 0) return null;
-  const totalWidth = handoffs.length * HANDOFF_COL_STRIDE - HANDOFF_COL_GAP;
+  const totalWidth = handoffs.length * HANDOFF_COL_STRIDE - HANDOFF_COL_GAP + 24;
   const totalHeight = participantsCount * HANDOFF_LANE_STRIDE - HANDOFF_LANE_GAP;
 
   return (
@@ -778,8 +821,8 @@ interface HandoffTargetNodeProps {
   handoff: AgentHandoffRecord;
   fromName: string;
   toName: string;
-  fromIndex: number;
-  toIndex: number;
+  fromRole: AgentHandoffParticipantRole;
+  toRole: AgentHandoffParticipantRole;
   selected: boolean;
   labels: AgentHandoffsLabels;
   formatValue?: (value: number) => string;
@@ -790,8 +833,8 @@ const HandoffTargetNode = ({
   handoff,
   fromName,
   toName,
-  fromIndex,
-  toIndex,
+  fromRole,
+  toRole,
   selected,
   labels,
   formatValue,
@@ -807,11 +850,15 @@ const HandoffTargetNode = ({
     className={agentHandoffsNodeCardVariants({ status: handoff.status, selected })}
   >
     <div className="flex w-full items-center justify-between gap-1.5">
-      <span className="inline-flex min-w-0 items-center gap-1 truncate text-[10px] font-medium text-muted-foreground">
-        <HandoffDirectionIcon fromIndex={fromIndex} toIndex={toIndex} />
-        <span className="truncate">
-          {fromName} → {toName}
+      <span className="inline-flex min-w-0 items-center gap-1 text-[10px] font-medium text-muted-foreground">
+        <span className={agentHandoffsInitialBadgeVariants({ role: fromRole, size: "xs" })}>
+          {getParticipantInitial(fromName)}
         </span>
+        <ArrowRight className="size-2.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <span className={agentHandoffsInitialBadgeVariants({ role: toRole, size: "xs" })}>
+          {getParticipantInitial(toName)}
+        </span>
+        <span className="truncate">{toName}</span>
       </span>
       <span className={agentHandoffsStatusBadgeVariants({ status: handoff.status })}>
         {getHandoffStatusLabel(handoff.status, labels)}
@@ -820,7 +867,7 @@ const HandoffTargetNode = ({
     <p className="m-0 w-full truncate text-xs font-semibold text-foreground">{handoff.title}</p>
     <div className="flex w-full items-center justify-between gap-2 text-[10px] text-muted-foreground">
       <span className="truncate">{handoff.payloadSummary}</span>
-      <span className="inline-flex shrink-0 items-center gap-0.5 font-mono">
+      <span className="inline-flex shrink-0 items-center gap-0.5 font-mono tabular-nums">
         <Clock className="size-2.5" aria-hidden="true" />
         {formatHandoffDuration(handoff.durationMs, formatValue)}
       </span>
@@ -831,18 +878,26 @@ const HandoffTargetNode = ({
 interface HandoffLaneCellProps {
   handoff: AgentHandoffRecord;
   participantId: string;
-  laneIndex: number;
   participantsById: ReadonlyMap<string, AgentHandoffParticipant>;
-  laneIndexById: ReadonlyMap<string, number>;
   selectedHandoffId: string;
   labels: AgentHandoffsLabels;
   formatValue?: (value: number) => string;
   onSelectHandoff: (handoffId: string) => void;
 }
 
+const resolveEndpoint = (
+  participantsById: ReadonlyMap<string, AgentHandoffParticipant>,
+  id: string,
+): { name: string; role: AgentHandoffParticipantRole } => {
+  const found = participantsById.get(id);
+  return { name: found?.name ?? id, role: found?.role ?? "agent" };
+};
+
 const HandoffLaneCell = (p: HandoffLaneCellProps) => {
   const isTarget = p.handoff.toId === p.participantId;
   const isSource = p.handoff.fromId === p.participantId && !isTarget;
+  const from = resolveEndpoint(p.participantsById, p.handoff.fromId);
+  const to = resolveEndpoint(p.participantsById, p.handoff.toId);
   return (
     <div
       style={{ width: `${HANDOFF_COL_WIDTH}px` }}
@@ -851,10 +906,10 @@ const HandoffLaneCell = (p: HandoffLaneCellProps) => {
       {isTarget && (
         <HandoffTargetNode
           handoff={p.handoff}
-          fromName={p.participantsById.get(p.handoff.fromId)?.name ?? p.handoff.fromId}
-          toName={p.participantsById.get(p.handoff.toId)?.name ?? p.handoff.toId}
-          fromIndex={p.laneIndexById.get(p.handoff.fromId) ?? p.laneIndex}
-          toIndex={p.laneIndex}
+          fromName={from.name}
+          toName={to.name}
+          fromRole={from.role}
+          toRole={to.role}
           selected={p.handoff.id === p.selectedHandoffId}
           labels={p.labels}
           formatValue={p.formatValue}
@@ -864,7 +919,7 @@ const HandoffLaneCell = (p: HandoffLaneCellProps) => {
       {isSource && (
         <span
           data-slot="agent-handoffs-source-chip"
-          className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-2.5 py-1 text-[10px] font-medium text-muted-foreground"
+          className="inline-flex items-center gap-1 rounded-[5px] bg-secondary/55 px-2 py-0.5 text-[10px] font-medium text-muted-foreground shadow-[0_0_0_0.5px_var(--ui-border)]"
         >
           <span>
             {p.labels.handoffFromTag(formatHandoffNumber(p.handoff.sequence, p.formatValue))}
@@ -877,10 +932,8 @@ const HandoffLaneCell = (p: HandoffLaneCellProps) => {
 
 interface HandoffSwimlaneRowProps {
   participant: AgentHandoffParticipant;
-  laneIndex: number;
   handoffs: readonly AgentHandoffRecord[];
   participantsById: ReadonlyMap<string, AgentHandoffParticipant>;
-  laneIndexById: ReadonlyMap<string, number>;
   selectedHandoffId: string;
   labels: AgentHandoffsLabels;
   formatValue?: (value: number) => string;
@@ -893,7 +946,7 @@ const HandoffSwimlaneRow = (props: HandoffSwimlaneRowProps) => (
     data-participant-id={props.participant.id}
     data-role={props.participant.role}
     style={{ height: `${HANDOFF_LANE_HEIGHT}px` }}
-    className="flex items-center rounded-xl border border-border bg-card px-2"
+    className="box-border flex items-center border-b border-border/50 bg-card px-3"
   >
     <div className="flex items-center" style={{ gap: `${HANDOFF_COL_GAP}px` }}>
       {props.handoffs.map((handoff) => (
@@ -901,9 +954,7 @@ const HandoffSwimlaneRow = (props: HandoffSwimlaneRowProps) => (
           key={handoff.id}
           handoff={handoff}
           participantId={props.participant.id}
-          laneIndex={props.laneIndex}
           participantsById={props.participantsById}
-          laneIndexById={props.laneIndexById}
           selectedHandoffId={props.selectedHandoffId}
           labels={props.labels}
           formatValue={props.formatValue}
@@ -913,12 +964,6 @@ const HandoffSwimlaneRow = (props: HandoffSwimlaneRowProps) => (
     </div>
   </div>
 );
-const ParticipantRoleIcon = ({ role }: { role: AgentHandoffParticipantRole }) => {
-  if (role === "human") return <User className="size-3 shrink-0" aria-hidden="true" />;
-  if (role === "tool") return <Wrench className="size-3 shrink-0" aria-hidden="true" />;
-  return <Bot className="size-3 shrink-0" aria-hidden="true" />;
-};
-
 const HandoffsFilterStrip = ({
   filter,
   labels,
@@ -967,22 +1012,35 @@ const HandoffsParticipantColumn = ({
   participants: readonly AgentHandoffParticipant[];
   labels: AgentHandoffsLabels;
 }) => (
-  <div className="flex w-[164px] shrink-0 flex-col" style={{ gap: `${HANDOFF_LANE_GAP}px` }}>
-    <div className="h-5" aria-hidden="true" />
+  <div className="flex w-[176px] shrink-0 flex-col border-r border-border/50 bg-card">
+    <div
+      className="h-7 shrink-0 border-b border-border/50 px-3 text-[10.5px] leading-7 font-medium text-muted-foreground"
+      aria-hidden="true"
+    >
+      参与者
+    </div>
     {participants.map((participant) => (
       <div
         key={participant.id}
         style={{ height: `${HANDOFF_LANE_HEIGHT}px` }}
-        className="flex flex-col justify-center gap-1 rounded-xl border border-border bg-card px-3"
+        className="box-border flex flex-col justify-center gap-1 border-b border-border/50 px-3"
       >
-        <span className={agentHandoffsRoleBadgeVariants({ role: participant.role })}>
-          <ParticipantRoleIcon role={participant.role} />
-          <span>{getHandoffRoleLabel(participant.role, labels)}</span>
-        </span>
-        <p className="m-0 truncate text-xs font-semibold text-foreground">{participant.name}</p>
-        {participant.subtitle && (
-          <p className="m-0 truncate text-[10px] text-muted-foreground">{participant.subtitle}</p>
-        )}
+        <div className="flex items-center gap-1.5">
+          <span
+            className={agentHandoffsInitialBadgeVariants({ role: participant.role, size: "sm" })}
+          >
+            {getParticipantInitial(participant.name)}
+          </span>
+          <p className="m-0 truncate text-xs font-semibold text-foreground">{participant.name}</p>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <span className={agentHandoffsRoleBadgeVariants({ role: participant.role })}>
+            {getHandoffRoleLabel(participant.role, labels)}
+          </span>
+          {participant.subtitle && (
+            <p className="m-0 truncate text-[10px] text-muted-foreground">{participant.subtitle}</p>
+          )}
+        </div>
       </div>
     ))}
   </div>
@@ -1003,54 +1061,124 @@ interface HandoffsSwimlanesPaneProps {
 }
 
 const HandoffsLaneMatrix = (props: HandoffsSwimlanesPaneProps) => (
-  <div className="flex min-w-max items-start gap-3">
+  <div className="flex min-w-max items-start bg-card">
     <HandoffsParticipantColumn participants={props.participants} labels={props.labels} />
-    <div className="flex flex-col" style={{ gap: `${HANDOFF_LANE_GAP}px` }}>
-      <div className="flex h-5 items-center px-2" style={{ gap: `${HANDOFF_COL_GAP}px` }}>
+    <div className="flex flex-col">
+      <div
+        className="flex h-7 items-center border-b border-border/50 px-3"
+        style={{ gap: `${HANDOFF_COL_GAP}px` }}
+      >
         {props.handoffs.map((handoff) => (
           <span
             key={handoff.id}
             style={{ width: `${HANDOFF_COL_WIDTH}px` }}
-            className="shrink-0 text-center font-mono text-[10px] text-muted-foreground"
+            className="shrink-0 text-center font-mono text-[10.5px] text-muted-foreground tabular-nums"
           >
             {props.labels.stepColumnLabel(formatHandoffNumber(handoff.sequence, props.formatValue))}{" "}
             · {handoff.timestamp}
           </span>
         ))}
       </div>
-      <div className="relative flex flex-col" style={{ gap: `${HANDOFF_LANE_GAP}px` }}>
+      <div className="relative flex flex-col">
         <HandoffsConnectorSvg
           participantsCount={props.participants.length}
           laneIndexById={props.laneIndexById}
           handoffs={props.handoffs}
         />
-        {props.participants.map((participant, laneIndex) => (
-          <div key={participant.id}>
-            <HandoffSwimlaneRow
-              participant={participant}
-              laneIndex={laneIndex}
-              handoffs={props.handoffs}
-              participantsById={props.participantsById}
-              laneIndexById={props.laneIndexById}
-              selectedHandoffId={props.selectedHandoffId}
-              labels={props.labels}
-              formatValue={props.formatValue}
-              onSelectHandoff={props.onSelectHandoff}
-            />
-          </div>
+        {props.participants.map((participant) => (
+          <HandoffSwimlaneRow
+            key={participant.id}
+            participant={participant}
+            handoffs={props.handoffs}
+            participantsById={props.participantsById}
+            selectedHandoffId={props.selectedHandoffId}
+            labels={props.labels}
+            formatValue={props.formatValue}
+            onSelectHandoff={props.onSelectHandoff}
+          />
         ))}
       </div>
     </div>
   </div>
 );
 
+const HandoffRowAgentPill = ({
+  participant,
+  fallbackId,
+}: {
+  participant?: AgentHandoffParticipant;
+  fallbackId: string;
+}) => {
+  const name = participant?.name ?? fallbackId;
+  return (
+    <>
+      <span
+        className={agentHandoffsInitialBadgeVariants({
+          role: participant?.role ?? "agent",
+          size: "xs",
+        })}
+      >
+        {getParticipantInitial(name)}
+      </span>
+      <span className="truncate">{name}</span>
+    </>
+  );
+};
+
+interface HandoffSequenceRowProps {
+  handoff: AgentHandoffRecord;
+  fromParticipant?: AgentHandoffParticipant;
+  toParticipant?: AgentHandoffParticipant;
+  selected: boolean;
+  labels: AgentHandoffsLabels;
+  formatValue?: (value: number) => string;
+  onSelectHandoff: (handoffId: string) => void;
+}
+
+const HandoffSequenceRow = (p: HandoffSequenceRowProps) => (
+  <button
+    type="button"
+    data-slot="agent-handoffs-list-row"
+    data-handoff-id={p.handoff.id}
+    aria-pressed={p.selected}
+    onClick={() => p.onSelectHandoff(p.handoff.id)}
+    className={agentHandoffsListRowVariants({ selected: p.selected })}
+  >
+    <span className="flex min-w-0 flex-wrap items-center gap-2">
+      <span className="font-mono text-[10.5px] text-muted-foreground tabular-nums">
+        #{formatHandoffNumber(p.handoff.sequence, p.formatValue)}
+      </span>
+      <span className="inline-flex items-center gap-1 text-xs font-medium text-foreground">
+        <HandoffRowAgentPill participant={p.fromParticipant} fallbackId={p.handoff.fromId} />
+        <ArrowRight className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <HandoffRowAgentPill participant={p.toParticipant} fallbackId={p.handoff.toId} />
+      </span>
+      <span className="truncate text-xs text-muted-foreground">{p.handoff.title}</span>
+    </span>
+    <span className="flex shrink-0 items-center gap-2">
+      {p.handoff.approvalReason && (
+        <span className="hidden max-w-[200px] truncate rounded-[5px] bg-warning/10 px-1.5 py-0.5 text-[10px] text-warning @[960px]:inline">
+          {p.handoff.approvalReason}
+        </span>
+      )}
+      <span className={agentHandoffsStatusBadgeVariants({ status: p.handoff.status })}>
+        {getHandoffStatusLabel(p.handoff.status, p.labels)}
+      </span>
+      <span className="inline-flex items-center gap-0.5 font-mono text-[10.5px] text-muted-foreground tabular-nums">
+        <Clock className="size-2.5" aria-hidden="true" />
+        {formatHandoffDuration(p.handoff.durationMs, p.formatValue)}
+      </span>
+    </span>
+  </button>
+);
+
 const HandoffsSwimlanesPane = (props: HandoffsSwimlanesPaneProps) => (
   <section
     aria-label={props.regionLabel}
     data-slot="agent-handoffs-swimlanes"
-    className="flex min-h-0 flex-1 flex-col bg-background"
+    className="flex min-h-0 flex-1 flex-col bg-card"
   >
-    <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-card px-4 py-2.5">
+    <div className="flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5">
       <h2 className="m-0 text-xs font-semibold text-foreground">{props.labels.swimlanesHeading}</h2>
       <HandoffsFilterStrip
         filter={props.filter}
@@ -1061,18 +1189,71 @@ const HandoffsSwimlanesPane = (props: HandoffsSwimlanesPaneProps) => (
     <div
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
-      className={`${agentHandoffsScrollAreaClass} p-4`}
+      className={agentHandoffsScrollAreaClass}
     >
       {props.handoffs.length === 0 ? (
-        <p className="m-0 rounded-xl border border-dashed border-border bg-card px-4 py-8 text-center text-xs text-muted-foreground">
+        <p className="m-4 rounded-xl bg-secondary/45 px-4 py-8 text-center text-xs text-muted-foreground shadow-[0_0_0_0.5px_var(--ui-border)]">
           {props.labels.emptyHandoffsHint}
         </p>
       ) : (
-        <HandoffsLaneMatrix {...props} />
+        <div className="flex flex-col">
+          <div className="overflow-x-auto">
+            <HandoffsLaneMatrix {...props} />
+          </div>
+          <div className="flex flex-col bg-card">
+            {props.handoffs.map((handoff) => (
+              <HandoffSequenceRow
+                key={handoff.id}
+                handoff={handoff}
+                fromParticipant={props.participantsById.get(handoff.fromId)}
+                toParticipant={props.participantsById.get(handoff.toId)}
+                selected={handoff.id === props.selectedHandoffId}
+                labels={props.labels}
+                formatValue={props.formatValue}
+                onSelectHandoff={props.onSelectHandoff}
+              />
+            ))}
+          </div>
+        </div>
       )}
     </div>
   </section>
 );
+const HandoffEndpointColumn = ({
+  caption,
+  participant,
+  fallback,
+  labels,
+}: {
+  caption: string;
+  participant?: AgentHandoffParticipant;
+  fallback: string;
+  labels: AgentHandoffsLabels;
+}) => {
+  const name = participant?.name ?? fallback;
+  return (
+    <div className="min-w-0 space-y-1">
+      <p className="m-0 text-[10px] text-muted-foreground">{caption}</p>
+      <div className="flex items-center gap-1.5">
+        <span
+          className={agentHandoffsInitialBadgeVariants({
+            role: participant?.role ?? "agent",
+            size: "sm",
+          })}
+        >
+          {getParticipantInitial(name)}
+        </span>
+        <p className="m-0 truncate text-xs font-semibold text-foreground">{name}</p>
+      </div>
+      {participant && (
+        <span className={agentHandoffsRoleBadgeVariants({ role: participant.role })}>
+          {getHandoffRoleLabel(participant.role, labels)}
+        </span>
+      )}
+    </div>
+  );
+};
+
 const HandoffDirectionCard = ({
   from,
   to,
@@ -1086,28 +1267,20 @@ const HandoffDirectionCard = ({
   toFallback: string;
   labels: AgentHandoffsLabels;
 }) => (
-  <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 rounded-xl border border-border bg-background p-3">
-    <div className="min-w-0 space-y-1">
-      <p className="m-0 text-[10px] text-muted-foreground">{labels.fromLabel}</p>
-      <p className="m-0 truncate text-xs font-semibold text-foreground">
-        {from?.name ?? fromFallback}
-      </p>
-      {from && (
-        <span className={agentHandoffsRoleBadgeVariants({ role: from.role })}>
-          {getHandoffRoleLabel(from.role, labels)}
-        </span>
-      )}
-    </div>
-    <ArrowRight className="size-4 text-info" aria-hidden="true" />
-    <div className="min-w-0 space-y-1">
-      <p className="m-0 text-[10px] text-muted-foreground">{labels.toLabel}</p>
-      <p className="m-0 truncate text-xs font-semibold text-foreground">{to?.name ?? toFallback}</p>
-      {to && (
-        <span className={agentHandoffsRoleBadgeVariants({ role: to.role })}>
-          {getHandoffRoleLabel(to.role, labels)}
-        </span>
-      )}
-    </div>
+  <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 rounded-xl bg-secondary/45 p-3 shadow-[0_0_0_0.5px_var(--ui-border)]">
+    <HandoffEndpointColumn
+      caption={labels.fromLabel}
+      participant={from}
+      fallback={fromFallback}
+      labels={labels}
+    />
+    <ArrowRight className="size-4 text-muted-foreground" aria-hidden="true" />
+    <HandoffEndpointColumn
+      caption={labels.toLabel}
+      participant={to}
+      fallback={toFallback}
+      labels={labels}
+    />
   </div>
 );
 
@@ -1119,34 +1292,34 @@ const HandoffPayloadSections = ({
   labels: AgentHandoffsLabels;
 }) => (
   <>
-    <div className="rounded-xl border border-border bg-background p-3">
-      <p className="m-0 text-[11px] font-semibold text-muted-foreground">
+    <div className="rounded-xl bg-secondary/45 p-3 shadow-[0_0_0_0.5px_var(--ui-border)]">
+      <p className="m-0 text-[11px] font-medium text-muted-foreground">
         {labels.payloadSummaryHeading}
       </p>
       <p className="mt-1 mb-0 text-xs leading-relaxed text-foreground">{handoff.payloadSummary}</p>
     </div>
     {handoff.approvalReason && (
-      <div className="rounded-xl border border-warning bg-warning/14 p-3">
-        <p className="m-0 text-[11px] font-semibold text-warning">{labels.approvalReasonHeading}</p>
+      <div className="rounded-xl bg-warning/10 p-3 shadow-[0_0_0_0.5px_var(--ui-warning)]">
+        <p className="m-0 text-[11px] font-medium text-warning">{labels.approvalReasonHeading}</p>
         <p className="mt-1 mb-0 text-xs leading-relaxed text-foreground">
           {handoff.approvalReason}
         </p>
       </div>
     )}
-    <div className="rounded-xl border border-border bg-background p-3">
-      <p className="m-0 text-[11px] font-semibold text-muted-foreground">
+    <div className="rounded-xl bg-secondary/45 p-3 shadow-[0_0_0_0.5px_var(--ui-border)]">
+      <p className="m-0 text-[11px] font-medium text-muted-foreground">
         {labels.contextPayloadHeading}
       </p>
       <pre
         data-slot="agent-handoffs-context-payload"
-        className="mt-1.5 mb-0 overflow-x-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-card p-2.5 font-mono text-[11px] leading-relaxed text-foreground"
+        className="mt-1.5 mb-0 overflow-x-auto whitespace-pre-wrap break-words rounded-lg bg-card p-2.5 font-mono text-[11px] leading-relaxed text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]"
       >
         {handoff.contextPayload}
       </pre>
     </div>
     {handoff.decisionNote && (
-      <div className="rounded-xl border border-border bg-background p-3">
-        <p className="m-0 text-[11px] font-semibold text-muted-foreground">
+      <div className="rounded-xl bg-secondary/45 p-3 shadow-[0_0_0_0.5px_var(--ui-border)]">
+        <p className="m-0 text-[11px] font-medium text-muted-foreground">
           {labels.decisionRecordedHeading}
         </p>
         <p className="mt-1 mb-0 text-xs text-foreground">{handoff.decisionNote}</p>
@@ -1176,10 +1349,10 @@ const HandoffDetailBody = ({
   >
     <div className="space-y-1">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="rounded bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+        <span className="rounded-[5px] bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground tabular-nums">
           #{formatHandoffNumber(handoff.sequence, formatValue)} · {handoff.id}
         </span>
-        <span className="font-mono text-[10px] text-muted-foreground">
+        <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
           {labels.durationLabel} {formatHandoffDuration(handoff.durationMs, formatValue)} ·{" "}
           {handoff.timestamp}
         </span>
@@ -1208,11 +1381,11 @@ const HandoffsDetailPane = ({
     aria-label={regionLabel}
     data-slot="agent-handoffs-detail"
     data-handoff-id={handoff?.id}
-    className="flex min-h-0 flex-col border-t border-border bg-card @[720px]:w-[360px] @[720px]:shrink-0 @[720px]:border-t-0 @[720px]:border-l"
+    className="flex min-h-0 flex-col border-t border-border/60 bg-card @[720px]:w-[348px] @[720px]:shrink-0 @[720px]:border-t-0 @[720px]:border-l @[720px]:border-border/60"
   >
-    <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-3.5 py-2.5">
+    <div className="flex min-h-10 shrink-0 items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5">
       <div className="flex min-w-0 items-center gap-1.5">
-        <FileCode2 className="size-3.5 shrink-0 text-info" aria-hidden="true" />
+        <FileCode2 className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
         <h2 className="m-0 truncate text-xs font-semibold text-foreground">
           {labels.detailHeading}
         </h2>
@@ -1431,7 +1604,7 @@ export const AgentHandoffsScreen = <TSource = AgentHandoffsData,>(
         emptyState={props.emptyState}
         errorState={props.errorState}
         labels={state.labels}
-        className="flex min-h-full flex-1 flex-col"
+        className="flex min-h-0 flex-1 flex-col"
       >
         <HandoffsWorkspace
           uid={uid}

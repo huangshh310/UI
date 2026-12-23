@@ -54,7 +54,7 @@ import {
 } from "react";
 
 export const appShellRootVariants = cva(
-  "@container relative box-border flex h-[680px] min-h-[520px] w-full min-w-0 overflow-hidden text-[13px] text-foreground antialiased",
+  "@container relative box-border flex h-[740px] min-h-[560px] w-full min-w-0 overflow-hidden text-[13px] text-foreground antialiased",
   {
     variants: {
       frame: {
@@ -73,10 +73,11 @@ export const appShellSidebarVariants = cva(
   {
     variants: {
       frame: {
-        flat: "border-r border-border bg-sidebar",
+        flat: "border-r border-solid border-border/80 bg-background/70",
         inset: "bg-transparent",
-        floating: "m-2 rounded-xl bg-card shadow-sm",
-        island: "m-2 rounded-xl bg-background shadow-[inset_0_0_0_0.5px_var(--ui-border)]",
+        floating:
+          "my-2 ml-2 rounded-xl bg-card shadow-[0_0_0_0.5px_var(--ui-border),0_1px_2px_rgba(0,0,0,0.06)]",
+        island: "my-2 ml-2 rounded-xl bg-background shadow-[inset_0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { frame: "inset" },
@@ -89,7 +90,8 @@ export const appShellMainWrapperVariants = cva(
     variants: {
       frame: {
         flat: "bg-card",
-        inset: "@[780px]:my-2 @[780px]:rounded-xl bg-card @[780px]:shadow-xs",
+        inset:
+          "@[780px]:my-2 @[780px]:rounded-xl bg-card @[780px]:border @[780px]:border-solid @[780px]:border-border/80",
         floating: "bg-transparent",
         island: "bg-transparent",
       },
@@ -103,11 +105,12 @@ export const appShellWorkspaceVariants = cva(
   {
     variants: {
       frame: {
-        flat: "border-l border-border bg-sidebar/70",
-        inset: "my-2 mr-2 ml-2 rounded-xl bg-card shadow-xs",
-        floating: "my-2 mr-2 ml-2 rounded-xl bg-card shadow-sm",
+        flat: "border-l border-solid border-border/80 bg-card",
+        inset: "my-2 mr-2 ml-1 rounded-xl border border-solid border-border/80 bg-secondary/45",
+        floating:
+          "my-2 mr-2 ml-1 rounded-xl bg-card shadow-[0_0_0_0.5px_var(--ui-border),0_1px_2px_rgba(0,0,0,0.06)]",
         island:
-          "my-2 mr-2 ml-2 rounded-xl bg-background shadow-[inset_0_0_0_0.5px_var(--ui-border)]",
+          "my-2 mr-2 ml-1 rounded-xl bg-background shadow-[inset_0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { frame: "inset" },
@@ -115,24 +118,25 @@ export const appShellWorkspaceVariants = cva(
 );
 
 export const appShellIconButtonClass =
-  "box-border inline-flex size-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-[7px] border-0 bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex size-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-[7px] border-0 bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-foreground/[0.04] hover:text-foreground dark:hover:bg-white/[0.08] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const appShellFloatingTriggerClass =
-  "box-border inline-flex size-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-[7px] border-0 bg-card p-0 text-muted-foreground shadow-xs transition-all duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground hover:shadow-sm focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex size-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-[7px] border-0 bg-card p-0 text-muted-foreground shadow-[0_0_0_0.5px_var(--ui-border),0_1px_2px_rgba(0,0,0,0.06)] transition-all duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const appShellNavItemClass =
-  "box-border flex h-[30px] w-full cursor-pointer appearance-none items-center gap-2 rounded-lg border-0 bg-transparent px-2 text-left text-[13px] font-normal text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent/70 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring aria-[current=page]:bg-accent aria-[current=page]:font-medium aria-[current=page]:text-foreground";
+  "box-border flex h-[30px] w-full cursor-pointer appearance-none items-center gap-2 rounded-lg border-0 bg-transparent px-2 text-left text-[13px] font-normal text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-foreground/[0.03] hover:text-foreground dark:hover:bg-white/[0.06] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring aria-[current=page]:bg-foreground/[0.055] dark:aria-[current=page]:bg-white/10 aria-[current=page]:font-medium aria-[current=page]:text-foreground";
 
 export const appShellRailItemClass =
-  "box-border inline-flex size-8 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent/70 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring aria-[current=page]:bg-accent aria-[current=page]:text-foreground";
+  "box-border inline-flex size-8 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-foreground/[0.04] hover:text-foreground dark:hover:bg-white/[0.08] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring aria-[current=page]:bg-foreground/[0.06] dark:aria-[current=page]:bg-white/10 aria-[current=page]:text-foreground";
 
 export const appShellSearchTriggerClass =
-  "box-border flex h-[30px] w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border-0 bg-card pr-1.5 pl-2 text-left text-[13px] text-muted-foreground shadow-xs transition-shadow duration-(--ui-duration-fast) outline-none hover:text-foreground hover:shadow-sm focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border flex h-8 w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border-0 bg-card pr-1.5 pl-2.5 text-left text-[13px] text-muted-foreground shadow-[0_0_0_0.5px_var(--ui-border),0_1px_2px_rgba(0,0,0,0.04)] transition-shadow duration-(--ui-duration-fast) outline-none hover:text-foreground hover:shadow-[0_0_0_0.5px_var(--ui-input),0_1px_3px_rgba(0,0,0,0.06)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
-export const appShellSectionCardClass = "box-border overflow-hidden rounded-xl bg-card shadow-xs";
+export const appShellSectionCardClass =
+  "box-border overflow-hidden rounded-xl bg-card shadow-[0_0_0_0.5px_var(--ui-border),0_1px_1px_-1px_rgba(0,0,0,0.08),0_1px_2px_0_rgba(0,0,0,0.04)]";
 
 export const appShellMenuSurfaceClass =
-  "box-border z-(--ui-z-dropdown) min-w-56 overflow-hidden rounded-xl bg-popover p-1 text-popover-foreground shadow-lg";
+  "box-border z-(--ui-z-dropdown) min-w-56 overflow-hidden rounded-xl bg-popover p-1 text-popover-foreground shadow-lg ring-1 ring-border/70";
 
 export const appShellMenuItemClass =
   "box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-[7px] border-0 bg-transparent px-2.5 py-1.5 text-left text-[13px] text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
@@ -402,15 +406,15 @@ export type AppShellProps<TSource = AppShellData> = AppShellBaseProps &
 export type AppShellInsetProps<TSource = AppShellData> = Omit<AppShellBaseProps, "frame"> &
   DataStatusProps &
   DataSourceProps<AppShellData, TSource>;
-const SIDEBAR_WIDTH_MIN = 200;
-const SIDEBAR_WIDTH_MAX = 400;
-const SIDEBAR_WIDTH_DEFAULT = 264;
+const SIDEBAR_WIDTH_MIN = 220;
+const SIDEBAR_WIDTH_MAX = 380;
+const SIDEBAR_WIDTH_DEFAULT = 272;
 const SIDEBAR_COLLAPSED_FLAT = 68;
 const SIDEBAR_COLLAPSED_COMPACT = 52;
 
-const WORKSPACE_WIDTH_MIN = 260;
-const WORKSPACE_WIDTH_MAX = 500;
-const WORKSPACE_WIDTH_DEFAULT = 340;
+const WORKSPACE_WIDTH_MIN = 280;
+const WORKSPACE_WIDTH_MAX = 560;
+const WORKSPACE_WIDTH_DEFAULT = 360;
 
 const DEFAULT_APP_SHELL_LABELS: AppShellLabels = {
   ...DEFAULT_DATA_STATE_LABELS,
@@ -833,9 +837,9 @@ const GettingStartedTrigger = ({
       <span>{labels.gettingStartedProgress(percentText)}</span>
       {card.statusText && <span className="ml-1 font-medium text-info">· {card.statusText}</span>}
     </span>
-    <span className="mt-2 block h-1 w-full overflow-hidden rounded-full bg-secondary">
+    <span className="mt-2 block h-[3px] w-full overflow-hidden rounded-full bg-secondary">
       <span
-        className="block h-full rounded-full bg-primary transition-[width] duration-(--ui-duration-normal)"
+        className="block h-full rounded-full bg-signal transition-[width] duration-(--ui-duration-normal)"
         style={{ width: `${computedPercent}%` }}
       />
     </span>
@@ -1016,7 +1020,7 @@ interface AppShellAnnouncementsProps {
 const AnnouncementBehindCard = ({ item }: { item: AppShellAnnouncement }) => (
   <div
     aria-hidden="true"
-    className="mx-2.5 -mb-3 flex items-center justify-between gap-2 rounded-t-xl bg-card px-3 pt-2 pb-4 text-[11px] font-medium text-info shadow-xs"
+    className="mx-2 -mb-3 flex items-center justify-between gap-2 rounded-t-xl bg-card px-3 pt-2 pb-4 text-[11px] font-medium text-info shadow-[0_0_0_0.5px_var(--ui-border),0_1px_2px_rgba(0,0,0,0.04)]"
   >
     <span className="truncate">{item.eyebrow ?? item.title}</span>
     <X className="size-3 shrink-0 text-muted-foreground/70" />
@@ -1365,6 +1369,7 @@ const AppShellCollapsedRail = ({
       data-slot="app-shell-rail"
       className="group/rail relative flex h-full flex-col items-center py-2.5"
     >
+      <span className="sr-only">{wsName}</span>
       <div className="flex flex-col items-center gap-2">
         <RailBrandTrigger
           frame={frame}
@@ -1460,7 +1465,7 @@ const SidebarWorkspaceHeader = (
   const monogram = p.data.workspace?.monogram ?? getMonogram(workspaceName);
   const menuItems = p.data.workspaceMenuItems ?? [];
   return (
-    <div className="relative flex h-8 shrink-0 items-center justify-between gap-1">
+    <div className="relative flex h-12 shrink-0 items-center justify-between gap-1 px-2.5">
       <WorkspaceSwitcherButton
         open={wsMenuOpen}
         triggerLabel={p.labels.workspaceMenuTrigger}
@@ -1482,7 +1487,7 @@ const SidebarWorkspaceHeader = (
         open={wsMenuOpen}
         label={p.labels.workspaceMenuTrigger}
         items={menuItems}
-        positionClass="top-9 left-0"
+        positionClass="top-11 left-2.5"
         onClose={() => setWsMenuOpen(false)}
         onSelect={p.onWorkspaceMenuAction}
       />
@@ -1629,72 +1634,101 @@ const AppShellSidebarContent = (props: AppShellSidebarContentProps) => {
   const { data, labels } = props;
 
   return (
-    <div
-      data-slot="app-shell-sidebar-inner"
-      className="relative flex h-full flex-col px-2.5 py-2.5"
-    >
+    <div data-slot="app-shell-sidebar-inner" className="relative flex h-full flex-col">
       <SidebarWorkspaceHeader
         data={data}
         labels={labels}
         onToggleCollapse={props.onToggleCollapse}
         onWorkspaceMenuAction={props.onWorkspaceMenuAction}
       />
-      <div className="mt-2 shrink-0">
-        <button type="button" onClick={props.onOpenCommand} className={appShellSearchTriggerClass}>
-          <span className="flex items-center gap-2 truncate">
-            <Search className="size-3.5 shrink-0" aria-hidden="true" />
-            <span>{labels.searchPlaceholder}</span>
-          </span>
-          <kbd className="rounded-[5px] bg-secondary px-1.5 py-0.5 font-mono text-[10px] leading-none text-muted-foreground shadow-[inset_0_0_0_0.5px_var(--ui-border)]">
-            {labels.searchShortcut}
-          </kbd>
-        </button>
+      <div className="flex min-h-0 flex-1 flex-col px-2.5 pb-2.5">
+        <div className="shrink-0">
+          <button
+            type="button"
+            onClick={props.onOpenCommand}
+            className={appShellSearchTriggerClass}
+          >
+            <span className="flex items-center gap-2 truncate">
+              <Search className="size-3.5 shrink-0" aria-hidden="true" />
+              <span>{labels.searchPlaceholder}</span>
+            </span>
+            <kbd className="rounded-[5px] bg-secondary px-1.5 py-0.5 font-mono text-[10px] leading-none text-muted-foreground shadow-[inset_0_0_0_0.5px_var(--ui-border)]">
+              {labels.searchShortcut}
+            </kbd>
+          </button>
+        </div>
+        <nav
+          aria-label={props.navAriaLabel}
+          // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+          tabIndex={0}
+          className={cn(appShellScrollAreaClass, "mt-2.5 space-y-4 pr-0.5")}
+        >
+          <PrimaryNavSection
+            items={data.navItems ?? []}
+            activeNav={props.activeNav}
+            formatValue={props.formatValue}
+            onSelectNav={props.onSelectNav}
+          />
+          <ProjectsNavSection {...props} />
+        </nav>
+        <SidebarFooterStack {...props} />
       </div>
-      <nav
-        aria-label={props.navAriaLabel}
-        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-        tabIndex={0}
-        className={cn(appShellScrollAreaClass, "mt-2.5 space-y-4 pr-0.5")}
-      >
-        <PrimaryNavSection
-          items={data.navItems ?? []}
-          activeNav={props.activeNav}
-          formatValue={props.formatValue}
-          onSelectNav={props.onSelectNav}
-        />
-        <ProjectsNavSection {...props} />
-      </nav>
-      <SidebarFooterStack {...props} />
     </div>
   );
 };
-const WorkspaceTabButton = ({
+const WorkspaceTabItem = ({
   tab,
   selected,
+  canClose,
+  closeLabel,
   onSelect,
+  onClose,
 }: {
   tab: AppShellWorkspaceTab;
   selected: boolean;
+  canClose: boolean;
+  closeLabel: string;
   onSelect: () => void;
+  onClose: () => void;
 }) => (
-  <button
-    type="button"
-    role="tab"
-    aria-selected={selected}
-    onClick={onSelect}
+  <div
     className={cn(
-      "box-border inline-flex h-7 max-w-36 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-[7px] border-0 bg-transparent px-2.5 text-left text-[12.5px] transition-all duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
+      "inline-flex h-7 max-w-40 shrink-0 items-center rounded-[7px] transition-all duration-(--ui-duration-fast)",
       selected
-        ? "bg-card font-medium text-foreground shadow-xs"
-        : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+        ? "bg-card text-foreground shadow-[0_0_0_0.5px_var(--ui-border),0_1px_2px_rgba(0,0,0,0.05)]"
+        : "text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground dark:hover:bg-white/[0.07]",
     )}
   >
-    <Globe className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-    <span className="truncate">{tab.title}</span>
-  </button>
+    <button
+      type="button"
+      role="tab"
+      aria-selected={selected}
+      onClick={onSelect}
+      className={cn(
+        "box-border inline-flex h-full min-w-0 cursor-pointer appearance-none items-center gap-1.5 rounded-[7px] border-0 bg-transparent text-left text-[12.5px] outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
+        selected && canClose ? "pr-1 pl-2.5 font-medium" : "px-2.5",
+        selected && !canClose && "font-medium",
+      )}
+    >
+      <Globe className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <span className="truncate">{tab.title}</span>
+    </button>
+    {selected && canClose && (
+      <button
+        type="button"
+        aria-label={closeLabel}
+        title={closeLabel}
+        onClick={onClose}
+        className="box-border mr-1 inline-flex size-5 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-[5px] border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-foreground/[0.06] hover:text-foreground dark:hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
+      >
+        <X className="size-3" aria-hidden="true" />
+      </button>
+    )}
+  </div>
 );
 
 interface WorkspaceTabStripProps {
+  frame: AppShellFrameVariant;
   tabs: readonly AppShellWorkspaceTab[];
   activeTabId: string;
   labels: AppShellLabels;
@@ -1704,90 +1738,52 @@ interface WorkspaceTabStripProps {
   onCloseWorkspace: () => void;
 }
 
-const WorkspaceTabActions = ({
-  activeTab,
-  canClose,
-  labels,
-  onCloseTab,
-  onAddTab,
-}: {
-  activeTab?: AppShellWorkspaceTab;
-  canClose: boolean;
-  labels: AppShellLabels;
-  onCloseTab: (id: string) => void;
-  onAddTab: () => void;
-}) => (
-  <>
-    {activeTab && canClose && (
-      <button
-        type="button"
-        aria-label={labels.closeTab(activeTab.title)}
-        title={labels.closeTab(activeTab.title)}
-        onClick={() => onCloseTab(activeTab.id)}
-        className={appShellIconButtonClass}
-      >
-        <X className="size-3.5" aria-hidden="true" />
-      </button>
+const WorkspaceTabStrip = (p: WorkspaceTabStripProps) => (
+  <header
+    className={cn(
+      "flex h-12 shrink-0 items-center justify-between gap-1 px-2.5",
+      p.frame === "flat" && "border-b border-solid border-border/80",
     )}
-    <button
-      type="button"
-      aria-label={labels.newTab}
-      title={labels.newTab}
-      onClick={onAddTab}
-      className={appShellIconButtonClass}
-    >
-      <Plus className="size-3.5" aria-hidden="true" />
-    </button>
-  </>
-);
-
-const WorkspaceTabStrip = ({
-  tabs,
-  activeTabId,
-  labels,
-  onSelectTab,
-  onAddTab,
-  onCloseTab,
-  onCloseWorkspace,
-}: WorkspaceTabStripProps) => {
-  const activeTab = tabs.find((item) => item.id === activeTabId) ?? tabs[0];
-  return (
-    <header className="flex h-12 shrink-0 items-center justify-between gap-1 px-2.5">
-      <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto py-0.5">
-        <div
-          role="tablist"
-          aria-label={labels.workspacePanelLabel}
-          className="flex min-w-0 items-center gap-1"
-        >
-          {tabs.map((tab) => (
-            <WorkspaceTabButton
-              key={tab.id}
-              tab={tab}
-              selected={tab.id === activeTabId}
-              onSelect={() => onSelectTab(tab.id)}
-            />
-          ))}
-        </div>
-        <WorkspaceTabActions
-          activeTab={activeTab}
-          canClose={tabs.length > 1}
-          labels={labels}
-          onCloseTab={onCloseTab}
-          onAddTab={onAddTab}
-        />
+  >
+    <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto py-0.5">
+      <div
+        role="tablist"
+        aria-label={p.labels.workspacePanelLabel}
+        className="flex min-w-0 items-center gap-1"
+      >
+        {p.tabs.map((tab) => (
+          <WorkspaceTabItem
+            key={tab.id}
+            tab={tab}
+            selected={tab.id === p.activeTabId}
+            canClose={p.tabs.length > 1}
+            closeLabel={p.labels.closeTab(tab.title)}
+            onSelect={() => p.onSelectTab(tab.id)}
+            onClose={() => p.onCloseTab(tab.id)}
+          />
+        ))}
       </div>
       <button
         type="button"
-        aria-label={labels.closeWorkspace}
-        title={labels.closeWorkspace}
-        onClick={onCloseWorkspace}
+        aria-label={p.labels.newTab}
+        title={p.labels.newTab}
+        onClick={p.onAddTab}
         className={appShellIconButtonClass}
       >
-        <PanelRightClose className="size-4" aria-hidden="true" />
+        <Plus className="size-3.5" aria-hidden="true" />
       </button>
-    </header>
-  );
-};
+    </div>
+    <button
+      type="button"
+      aria-label={p.labels.closeWorkspace}
+      title={p.labels.closeWorkspace}
+      onClick={p.onCloseWorkspace}
+      className={appShellIconButtonClass}
+    >
+      <PanelRightClose className="size-4" aria-hidden="true" />
+    </button>
+  </header>
+);
 const WorkspaceUrlForm = ({
   placeholder,
   onSearch,
@@ -1802,7 +1798,7 @@ const WorkspaceUrlForm = ({
         event.preventDefault();
         if (urlQuery.trim()) onSearch?.(urlQuery.trim());
       }}
-      className="flex h-[34px] items-center gap-2 rounded-[10px] bg-card px-3 shadow-xs transition-shadow duration-(--ui-duration-fast) focus-within:shadow-sm focus-within:ring-2 focus-within:ring-ring"
+      className="flex h-[34px] items-center gap-2 rounded-[10px] bg-card px-3 shadow-[0_0_0_0.5px_var(--ui-border),0_1px_2px_rgba(0,0,0,0.04)] transition-shadow duration-(--ui-duration-fast) focus-within:outline-2 focus-within:outline-solid focus-within:outline-offset-1 focus-within:outline-ring"
     >
       <Search className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
       <input
@@ -1850,22 +1846,6 @@ const ActiveToolView = ({
     />
   </div>
 );
-interface AppShellWorkspaceContentProps {
-  tabs: readonly AppShellWorkspaceTab[];
-  activeTabId: string;
-  tools: readonly AppShellWorkspaceTool[];
-  suggested: readonly AppShellSuggestedSource[];
-  labels: AppShellLabels;
-  customContent?: ReactNode;
-  onSelectTab: (id: string) => void;
-  onAddTab: () => void;
-  onCloseTab: (id: string) => void;
-  onCloseWorkspace: () => void;
-  onSearch?: (query: string) => void;
-  onToolSelect?: (toolId: string) => void;
-  onToolMore?: (toolId: string) => void;
-  onSuggestedSelect?: (sourceId: string) => void;
-}
 
 const ToolRowTrailing = ({
   tool,
@@ -1914,8 +1894,8 @@ const ToolRow = ({
   onMore?: (id: string) => void;
 }) => (
   <div>
-    {showDivider && <div className="mx-2 ml-11 h-px bg-border/80" aria-hidden="true" />}
-    <div className="group flex h-10 items-center justify-between gap-2 rounded-lg px-2 transition-colors duration-(--ui-duration-fast) hover:bg-accent/65">
+    {showDivider && <div className="mx-2 ml-11 h-px bg-border/60" aria-hidden="true" />}
+    <div className="group flex h-10 items-center justify-between gap-2 rounded-lg px-2 transition-colors duration-(--ui-duration-fast) hover:bg-foreground/[0.03] dark:hover:bg-white/[0.06]">
       <button
         type="button"
         onClick={() => onSelect?.(tool)}
@@ -1963,9 +1943,26 @@ const ToolListCard = ({
     </section>
   );
 };
+interface AppShellWorkspaceContentProps {
+  frame: AppShellFrameVariant;
+  tabs: readonly AppShellWorkspaceTab[];
+  activeTabId: string;
+  tools: readonly AppShellWorkspaceTool[];
+  suggested: readonly AppShellSuggestedSource[];
+  labels: AppShellLabels;
+  customContent?: ReactNode;
+  onSelectTab: (id: string) => void;
+  onAddTab: () => void;
+  onCloseTab: (id: string) => void;
+  onCloseWorkspace: () => void;
+  onSearch?: (query: string) => void;
+  onToolSelect?: (toolId: string) => void;
+  onToolMore?: (toolId: string) => void;
+  onSuggestedSelect?: (sourceId: string) => void;
+}
 
 const SUGGESTED_ROW_CLS =
-  "flex h-12 w-full items-center gap-2.5 rounded-lg px-2 text-left transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent/65 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "flex h-12 w-full items-center gap-2.5 rounded-lg px-2 text-left transition-colors duration-(--ui-duration-fast) outline-none hover:bg-foreground/[0.03] dark:hover:bg-white/[0.06] focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 const SuggestedRowInner = ({ source }: { source: AppShellSuggestedSource }) => {
   const monogram = source.monogram ?? getMonogram(source.title).slice(0, 1);
@@ -2072,6 +2069,40 @@ const WorkspaceDefaultBody = ({
   </>
 );
 
+const WORKSPACE_INSET_BODY_CLS =
+  "rounded-t-[10px] bg-card shadow-[0_-0.5px_0_var(--ui-border),0_-1px_2px_rgba(0,0,0,0.03)]";
+
+const WorkspaceBodyContent = ({
+  props,
+  openedTool,
+  scratchpad,
+  onNoteChange,
+  onBack,
+  onOpenTool,
+  onSearch,
+}: {
+  props: AppShellWorkspaceContentProps;
+  openedTool: string | null;
+  scratchpad: string;
+  onNoteChange: (val: string) => void;
+  onBack: () => void;
+  onOpenTool: (tool: AppShellWorkspaceTool) => void;
+  onSearch: (query: string) => void;
+}) => {
+  if (props.customContent) return <>{props.customContent}</>;
+  if (openedTool) {
+    return (
+      <ActiveToolView
+        title={openedTool}
+        note={scratchpad}
+        onNoteChange={onNoteChange}
+        onBack={onBack}
+      />
+    );
+  }
+  return <WorkspaceDefaultBody props={props} onOpenTool={onOpenTool} onSearch={onSearch} />;
+};
+
 const AppShellWorkspaceContent = (props: AppShellWorkspaceContentProps) => {
   const [openedTool, setOpenedTool] = useState<string | null>(null);
   const [scratchpad, setScratchpad] = useState("");
@@ -2087,6 +2118,7 @@ const AppShellWorkspaceContent = (props: AppShellWorkspaceContentProps) => {
   return (
     <div data-slot="app-shell-workspace-inner" className="flex h-full flex-col">
       <WorkspaceTabStrip
+        frame={props.frame}
         tabs={props.tabs}
         activeTabId={props.activeTabId}
         labels={props.labels}
@@ -2099,23 +2131,21 @@ const AppShellWorkspaceContent = (props: AppShellWorkspaceContentProps) => {
         role="tabpanel"
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
         tabIndex={0}
-        className={cn(appShellScrollAreaClass, "space-y-4 px-3 pt-1 pb-3")}
+        className={cn(
+          appShellScrollAreaClass,
+          "space-y-5 px-4 py-3.5",
+          props.frame === "inset" && WORKSPACE_INSET_BODY_CLS,
+        )}
       >
-        {props.customContent ??
-          (openedTool ? (
-            <ActiveToolView
-              title={openedTool}
-              note={scratchpad}
-              onNoteChange={setScratchpad}
-              onBack={() => setOpenedTool(null)}
-            />
-          ) : (
-            <WorkspaceDefaultBody
-              props={props}
-              onOpenTool={handleOpenTool}
-              onSearch={handleSearch}
-            />
-          ))}
+        <WorkspaceBodyContent
+          props={props}
+          openedTool={openedTool}
+          scratchpad={scratchpad}
+          onNoteChange={setScratchpad}
+          onBack={() => setOpenedTool(null)}
+          onOpenTool={handleOpenTool}
+          onSearch={handleSearch}
+        />
       </div>
     </div>
   );
@@ -2331,6 +2361,7 @@ const AppShellMainHeader = (props: AppShellMainHeaderProps) => {
         data-slot="app-shell-header"
         className={cn(
           "flex h-12 shrink-0 items-center justify-between gap-2 px-3",
+          props.frame === "flat" && "border-b border-solid border-border/80",
           showDesktop ? "flex" : "flex @[780px]:hidden",
         )}
       >
@@ -2424,10 +2455,10 @@ const AppShellEmptySlot = ({ labels }: { labels: AppShellLabels }) => (
     data-slot="app-shell-placeholder"
     className="flex min-h-full flex-col items-center justify-center px-6 py-16 text-center"
   >
-    <span className="inline-flex size-10 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-      <FileText className="size-5" aria-hidden="true" />
+    <span className="inline-flex size-8 items-center justify-center rounded-lg bg-secondary/80 text-muted-foreground">
+      <FileText className="size-4" aria-hidden="true" />
     </span>
-    <p className="m-0 mt-3 text-sm font-semibold text-foreground">{labels.emptySlotTitle}</p>
+    <p className="m-0 mt-3 text-[13px] font-semibold text-foreground">{labels.emptySlotTitle}</p>
     <p className="m-0 mt-1 max-w-xs text-xs leading-relaxed text-muted-foreground">
       {labels.emptySlotDescription}
     </p>
@@ -2775,8 +2806,10 @@ const useShellDerived = <TSource,>(props: AppShellProps<TSource>) => {
 const createWorkspaceProps = <TSource,>(
   props: AppShellProps<TSource>,
   derived: ReturnType<typeof useShellDerived<TSource>>,
+  frame: NonNullable<AppShellProps<TSource>["frame"]>,
   onCloseMobileWs: () => void,
 ): AppShellWorkspaceContentProps => ({
+  frame,
   tabs: derived.tabState.tabs,
   activeTabId: derived.tabState.activeTabId,
   tools: derived.model.workspaceTools ?? [],
@@ -2853,7 +2886,7 @@ const useShellBindings = <TSource,>(props: AppShellProps<TSource>, uid: string) 
     },
     onCloseMobile: () => setMobileSidebar(false),
   });
-  const workspaceProps = createWorkspaceProps(props, derived, () => setMobileWs(false));
+  const workspaceProps = createWorkspaceProps(props, derived, frame, () => setMobileWs(false));
   return {
     ...derived,
     frame,
@@ -2866,18 +2899,26 @@ const useShellBindings = <TSource,>(props: AppShellProps<TSource>, uid: string) 
   };
 };
 
+interface ShellMainColumnProps<TSource> {
+  props: AppShellProps<TSource>;
+  b: ReturnType<typeof useShellBindings<TSource>>;
+  uid: string;
+  showWorkspace: boolean;
+}
+
 const ShellMainColumn = <TSource,>({
   props,
   b,
   uid,
   showWorkspace,
-}: {
-  props: AppShellProps<TSource>;
-  b: ReturnType<typeof useShellBindings<TSource>>;
-  uid: string;
-  showWorkspace: boolean;
-}) => (
-  <div data-slot="app-shell-main-frame" className={appShellMainWrapperVariants({ frame: b.frame })}>
+}: ShellMainColumnProps<TSource>) => (
+  <div
+    data-slot="app-shell-main-frame"
+    className={cn(
+      appShellMainWrapperVariants({ frame: b.frame }),
+      b.frame === "inset" && (!showWorkspace || !b.state.wsOpen) && "@[780px]:mr-2",
+    )}
+  >
     <AppShellMainHeader
       frame={b.frame}
       header={props.header}

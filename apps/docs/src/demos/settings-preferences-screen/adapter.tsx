@@ -1,6 +1,6 @@
 "use client";
 
-import { SettingsPreferencesScreen, type SettingsPreferencesScreenData } from "@matt-ui/ui";
+import { SettingsPreferencesScreen, type SettingsPreferencesScreenData } from "@matt-ui/screens";
 import { RAW_USER_PREFERENCES_PROFILE, type RawUserPreferencesProfile } from "./data";
 
 const adaptPreferencesProfile = (

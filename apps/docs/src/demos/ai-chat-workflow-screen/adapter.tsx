@@ -1,6 +1,6 @@
 "use client";
 
-import { AiChatWorkflowScreen, type AiChatWorkflowData } from "@matt-ui/ui";
+import { AiChatWorkflowScreen, type AiChatWorkflowData } from "@matt-ui/screens";
 import { RAW_AUTOMATION_DRAFT, type RawAutomationDraft } from "./data";
 
 const adaptWorkflowDraft = (raw: RawAutomationDraft): AiChatWorkflowData => ({

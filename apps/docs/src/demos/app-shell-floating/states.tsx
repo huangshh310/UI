@@ -1,7 +1,8 @@
 "use client";
 
 import { SegmentedControl } from "@matt-ui/motion";
-import { AppShellFloating, type DataStatus } from "@matt-ui/ui";
+import { AppShellFloating } from "@matt-ui/screens";
+import { type DataStatus } from "@matt-ui/ui";
 import { useState } from "react";
 import { APP_SHELL_SAMPLE_DATA } from "./data";
 

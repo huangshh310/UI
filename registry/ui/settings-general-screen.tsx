@@ -17,24 +17,17 @@ import {
 } from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
-import {
-  AlertTriangle,
-  Building2,
-  Check,
-  Globe,
-  ShieldAlert,
-  Sparkles,
-  Trash2,
-} from "lucide-react";
+import { AlertTriangle, Check, Globe, Trash2 } from "lucide-react";
 import { type ComponentProps, type FormEvent, useCallback, useId, useMemo, useState } from "react";
 
 export const settingsGeneralRootVariants = cva(
-  "@container relative box-border flex w-full min-w-0 flex-col bg-background text-sm text-foreground antialiased",
+  "@container relative box-border flex w-full min-w-0 flex-col bg-card text-sm text-foreground antialiased",
   {
     variants: {
       inShell: {
-        true: "min-h-full bg-card",
-        false: "min-h-[640px] overflow-hidden rounded-2xl border border-border",
+        true: "h-full min-h-0 bg-card",
+        false:
+          "min-h-[640px] overflow-hidden rounded-2xl bg-card shadow-[0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { inShell: false },
@@ -42,13 +35,12 @@ export const settingsGeneralRootVariants = cva(
 );
 
 export const settingsGeneralNavItemVariants = cva(
-  "box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border-0 px-2.5 py-1.5 text-left text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       active: {
-        true: "border-border bg-secondary shadow-xs text-foreground",
-        false:
-          "border-transparent bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
+        true: "bg-card text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]",
+        false: "bg-transparent text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
       },
     },
     defaultVariants: { active: false },
@@ -56,14 +48,14 @@ export const settingsGeneralNavItemVariants = cva(
 );
 
 export const settingsGeneralBadgeVariants = cva(
-  "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-medium",
+  "inline-flex shrink-0 items-center rounded-[5px] px-1.5 py-0.5 text-[11px] font-medium leading-none",
   {
     variants: {
       tone: {
         success: "bg-success/12 text-success",
         warning: "bg-warning/14 text-warning",
         destructive: "bg-destructive/12 text-destructive",
-        muted: "bg-muted text-muted-foreground",
+        muted: "bg-secondary text-muted-foreground",
       },
     },
     defaultVariants: { tone: "muted" },
@@ -71,28 +63,28 @@ export const settingsGeneralBadgeVariants = cva(
 );
 
 export const settingsGeneralScrollClass =
-  "flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:p-6";
+  "flex min-h-0 flex-1 flex-col overflow-y-auto bg-card outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const settingsGeneralCardClass =
-  "box-border flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-4 @[640px]:p-5";
+  "box-border flex min-w-0 flex-col overflow-hidden rounded-xl bg-card shadow-[0_0_0_0.5px_var(--ui-border)]";
 
 export const settingsGeneralDangerCardClass =
-  "box-border flex min-w-0 flex-col gap-4 rounded-2xl border border-destructive bg-card p-4 @[640px]:p-5";
+  "box-border flex min-w-0 flex-col overflow-hidden rounded-xl bg-card shadow-[0_0_0_0.5px_var(--ui-destructive)]";
 
 export const settingsGeneralRowClass =
-  "grid grid-cols-1 items-start gap-2 border-t border-border pt-4 first:border-t-0 first:pt-0 @[600px]:grid-cols-[200px_minmax(0,1fr)] @[600px]:gap-4";
+  "grid grid-cols-1 items-start gap-2 px-4 py-3.5 @[600px]:grid-cols-[200px_minmax(0,1fr)] @[600px]:gap-4";
 
 export const settingsGeneralInputClass =
-  "box-border h-9 w-full rounded-lg border border-border shadow-xs bg-background px-3 text-xs text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border h-8 w-full rounded-md border-0 bg-card px-2.5 text-xs text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const settingsGeneralTextareaClass =
-  "box-border min-h-28 w-full resize-y rounded-xl border border-border shadow-xs bg-background p-3 text-xs leading-relaxed text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border min-h-28 w-full resize-y rounded-lg border-0 bg-card p-3 text-xs leading-relaxed text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const settingsGeneralPrimaryBtnClass =
-  "box-border inline-flex h-9 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3.5 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
+  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-md border-0 bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none";
 
 export const settingsGeneralDangerSolidBtnClass =
-  "box-border inline-flex h-9 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-destructive px-3.5 text-xs font-medium text-destructive-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
+  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-md border-0 bg-card px-3 text-xs font-medium text-destructive shadow-[0_0_0_0.5px_var(--ui-destructive)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none";
 export interface SettingsGeneralNavSection {
   id: string;
   label: string;
@@ -365,7 +357,7 @@ const SettingsGeneralNavGroupBlock = ({
           >
             <span className="truncate">{item.label}</span>
             {item.badge && (
-              <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+              <span className="shrink-0 rounded-[5px] bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
                 {item.badge}
               </span>
             )}
@@ -390,7 +382,7 @@ const SettingsGeneralSidebar = ({
   return (
     <div
       data-slot="settings-general-sidebar"
-      className="box-border flex shrink-0 flex-col gap-3 border-b border-border bg-muted/40 p-3 @[760px]:border-r @[760px]:border-b-0 @[760px]:p-4"
+      className="box-border flex shrink-0 flex-col gap-3 border-b border-border/50 bg-secondary/35 p-3 @[760px]:border-r @[760px]:border-b-0 @[760px]:p-4"
     >
       <p className="m-0 px-2 text-xs font-semibold text-foreground">
         {heading ?? labels.settingsNavHeading}
@@ -418,9 +410,11 @@ interface SettingsGeneralHeaderProps {
 const SettingsGeneralHeader = ({ title, subtitle, labels }: SettingsGeneralHeaderProps) => (
   <header
     data-slot="settings-general-header"
-    className="flex flex-col gap-1 border-b border-border pb-4"
+    className="flex flex-col gap-1 border-b border-border/50 pb-4"
   >
-    <h2 className="m-0 text-lg font-semibold text-foreground">{title ?? labels.defaultTitle}</h2>
+    <h2 className="m-0 text-lg font-semibold tracking-tight text-foreground">
+      {title ?? labels.defaultTitle}
+    </h2>
     {subtitle && <p className="m-0 text-xs text-muted-foreground">{subtitle}</p>}
   </header>
 );
@@ -450,7 +444,7 @@ const GeneralWorkspaceMonogramRow = ({
         <span
           data-slot="settings-general-monogram-preview"
           aria-hidden="true"
-          className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary font-mono text-sm font-semibold text-primary-foreground"
+          className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary font-mono text-xs font-semibold text-primary-foreground"
         >
           {preview}
         </span>
@@ -519,8 +513,8 @@ const GeneralWorkspaceSlugRow = ({
         <p className="m-0 text-[11px] text-muted-foreground">{labels.workspaceSlugFieldHint}</p>
       </div>
       <div className="flex flex-col gap-1.5">
-        <div className="flex min-w-0 items-center overflow-hidden rounded-lg border border-border shadow-xs bg-background focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring">
-          <span className="inline-flex h-9 shrink-0 items-center gap-1 border-r border-border bg-muted/40 px-2.5 font-mono text-[11px] text-muted-foreground">
+        <div className="flex min-w-0 items-center overflow-hidden rounded-md bg-card shadow-[0_0_0_0.5px_var(--ui-border)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring">
+          <span className="inline-flex h-8 shrink-0 items-center gap-1 border-r border-border/50 bg-secondary/45 px-2.5 font-mono text-[11px] text-muted-foreground">
             <Globe className="size-3 shrink-0" aria-hidden="true" />
             {urlPrefix}
           </span>
@@ -530,7 +524,7 @@ const GeneralWorkspaceSlugRow = ({
             value={slug}
             placeholder={labels.workspaceSlugPlaceholder}
             onChange={(event) => onChange(event.target.value)}
-            className="box-border h-9 min-w-0 flex-1 border-0 bg-transparent px-3 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground"
+            className="box-border h-8 min-w-0 flex-1 border-0 bg-transparent px-2.5 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground"
           />
         </div>
         <span className="font-mono text-[11px] text-muted-foreground">
@@ -607,14 +601,9 @@ const useGeneralWorkspaceForm = (
 };
 
 const GeneralWorkspaceSectionHeader = ({ labels }: { labels: SettingsGeneralScreenLabels }) => (
-  <div className="flex items-start gap-2.5">
-    <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-info">
-      <Building2 className="size-4" aria-hidden="true" />
-    </span>
-    <div className="flex min-w-0 flex-col gap-0.5">
-      <h2 className="m-0 text-sm font-semibold text-foreground">{labels.workspaceSectionTitle}</h2>
-      <p className="m-0 text-xs text-muted-foreground">{labels.workspaceSectionDescription}</p>
-    </div>
+  <div className="flex flex-col gap-0.5">
+    <h2 className="m-0 text-sm font-semibold text-foreground">{labels.workspaceSectionTitle}</h2>
+    <p className="m-0 text-xs text-muted-foreground">{labels.workspaceSectionDescription}</p>
   </div>
 );
 
@@ -627,7 +616,7 @@ const GeneralWorkspaceFooter = ({
   saved: boolean;
   labels: SettingsGeneralScreenLabels;
 }) => (
-  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/50 px-4 py-3">
     <div className="min-h-4 text-xs">
       {validationError && (
         <span role="alert" className="text-destructive">
@@ -667,10 +656,13 @@ const SettingsGeneralWorkspaceSection = ({
   const urlPrefix = workspace.urlPrefix ?? "https://app.nova.example/";
 
   return (
-    <section data-slot="settings-general-workspace-section" className={settingsGeneralCardClass}>
+    <section
+      data-slot="settings-general-workspace-section"
+      className="flex min-w-0 flex-col gap-2.5"
+    >
       <GeneralWorkspaceSectionHeader labels={labels} />
-      <form onSubmit={form.handleSubmit} className="flex flex-col gap-4">
-        <fieldset className="m-0 flex flex-col gap-4 border-0 p-0">
+      <form onSubmit={form.handleSubmit} className={settingsGeneralCardClass}>
+        <fieldset className="m-0 flex flex-col divide-y divide-border/50 border-0 p-0">
           <legend className="sr-only">{labels.workspaceFieldsetLegend}</legend>
           <GeneralWorkspaceMonogramRow
             monogram={form.monogram}
@@ -696,14 +688,9 @@ const SettingsGeneralWorkspaceSection = ({
   );
 };
 const GeneralContextHeader = ({ labels }: { labels: SettingsGeneralScreenLabels }) => (
-  <div className="flex items-start gap-2.5">
-    <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-info">
-      <Sparkles className="size-4" aria-hidden="true" />
-    </span>
-    <div className="flex min-w-0 flex-col gap-0.5">
-      <h2 className="m-0 text-sm font-semibold text-foreground">{labels.contextSectionTitle}</h2>
-      <p className="m-0 text-xs text-muted-foreground">{labels.contextSectionDescription}</p>
-    </div>
+  <div className="flex flex-col gap-0.5">
+    <h2 className="m-0 text-sm font-semibold text-foreground">{labels.contextSectionTitle}</h2>
+    <p className="m-0 text-xs text-muted-foreground">{labels.contextSectionDescription}</p>
   </div>
 );
 
@@ -729,12 +716,14 @@ const GeneralContextField = ({
   );
 
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-1.5 px-4 py-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <label htmlFor={textareaId} className="text-xs font-medium text-foreground">
           {labels.contextFieldLabel}
         </label>
-        <span className="font-mono text-[11px] text-muted-foreground">{countText}</span>
+        <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+          {countText}
+        </span>
       </div>
       <textarea
         id={textareaId}
@@ -759,7 +748,7 @@ const GeneralContextFooter = ({
   updatedAt?: string;
   labels: SettingsGeneralScreenLabels;
 }) => (
-  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/50 px-4 py-3">
     <div className="min-h-4 text-xs text-muted-foreground">
       {saved ? (
         <span className="inline-flex items-center gap-1 text-success">
@@ -767,7 +756,11 @@ const GeneralContextFooter = ({
           {labels.contextSavedHint}
         </span>
       ) : (
-        updatedAt && <span>{labels.contextUpdatedPrefix(updatedAt)}</span>
+        updatedAt && (
+          <span className="font-mono text-[11px] tabular-nums">
+            {labels.contextUpdatedPrefix(updatedAt)}
+          </span>
+        )
       )}
     </div>
     <button
@@ -805,9 +798,9 @@ const SettingsGeneralContextSection = ({
   };
 
   return (
-    <section data-slot="settings-general-context-section" className={settingsGeneralCardClass}>
+    <section data-slot="settings-general-context-section" className="flex min-w-0 flex-col gap-2.5">
       <GeneralContextHeader labels={labels} />
-      <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+      <form onSubmit={handleSubmit} className={settingsGeneralCardClass}>
         <GeneralContextField
           summary={summary}
           maxLength={assistantContext.maxLength ?? 2000}
@@ -902,8 +895,8 @@ const GeneralDangerConfirmBox = ({
   const disabled = deleted || targetName.length === 0 || confirmInput.trim() !== targetName;
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-destructive bg-destructive/12 p-4">
-      <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-3 px-4 py-4">
+      <div className="flex flex-col gap-0.5">
         <span className="text-xs font-semibold text-foreground">{labels.deleteWorkspaceTitle}</span>
         <p className="m-0 text-xs text-muted-foreground">{labels.deleteConfirmHint(targetName)}</p>
       </div>
@@ -936,41 +929,38 @@ const SettingsGeneralDangerSection = ({
   const consequences = dangerZone?.consequences ?? [];
 
   return (
-    <section data-slot="settings-general-danger-section" className={settingsGeneralDangerCardClass}>
-      <div className="flex items-start gap-2.5">
-        <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-destructive/12 text-destructive">
-          <ShieldAlert className="size-4" aria-hidden="true" />
-        </span>
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <h2 className="m-0 text-sm font-semibold text-destructive">
-            {labels.dangerSectionTitle}
-          </h2>
-          <p className="m-0 text-xs text-muted-foreground">
-            {dangerZone?.description ?? labels.dangerSectionDescription}
-          </p>
-        </div>
+    <section data-slot="settings-general-danger-section" className="flex min-w-0 flex-col gap-2.5">
+      <div className="flex flex-col gap-0.5">
+        <h2 className="m-0 text-sm font-semibold text-destructive">{labels.dangerSectionTitle}</h2>
+        <p className="m-0 text-xs text-muted-foreground">
+          {dangerZone?.description ?? labels.dangerSectionDescription}
+        </p>
       </div>
-      {consequences.length > 0 && (
-        <ul className="m-0 flex list-none flex-col gap-1.5 rounded-xl border border-border bg-background px-3.5 py-3 text-xs text-muted-foreground">
-          {consequences.map((item) => (
-            <li key={item} className="flex items-start gap-2">
-              <AlertTriangle
-                className="mt-0.5 size-3.5 shrink-0 text-destructive"
-                aria-hidden="true"
-              />
-              <span>{item}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-      <GeneralDangerConfirmBox
-        targetName={targetName}
-        confirmInput={confirmInput}
-        deleted={deleted}
-        labels={labels}
-        onChangeInput={setConfirmInput}
-        onDelete={() => onDeleteWorkspace(targetName)}
-      />
+      <div className={cn(settingsGeneralDangerCardClass, "divide-y divide-border/50")}>
+        {consequences.length > 0 && (
+          <div className="px-4 py-3.5">
+            <ul className="m-0 flex list-none flex-col gap-1.5 rounded-[10px] bg-secondary/45 px-3.5 py-3 text-xs text-muted-foreground">
+              {consequences.map((item) => (
+                <li key={item} className="flex items-start gap-2">
+                  <AlertTriangle
+                    className="mt-0.5 size-3.5 shrink-0 text-destructive"
+                    aria-hidden="true"
+                  />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <GeneralDangerConfirmBox
+          targetName={targetName}
+          confirmInput={confirmInput}
+          deleted={deleted}
+          labels={labels}
+          onChangeInput={setConfirmInput}
+          onDelete={() => onDeleteWorkspace(targetName)}
+        />
+      </div>
     </section>
   );
 };
@@ -1017,6 +1007,35 @@ const useSettingsGeneralState = <TSource,>(props: SettingsGeneralScreenProps<TSo
   };
 };
 
+const SettingsGeneralSectionsStack = ({
+  state,
+  formatValue,
+}: {
+  state: ReturnType<typeof useSettingsGeneralState>;
+  formatValue?: (value: number) => string;
+}) => (
+  <>
+    <SettingsGeneralWorkspaceSection
+      workspace={state.model.workspace}
+      labels={state.labels}
+      onSaveWorkspace={state.handleSaveWorkspace}
+    />
+    <SettingsGeneralContextSection
+      assistantContext={state.model.assistantContext}
+      labels={state.labels}
+      formatValue={formatValue}
+      onSaveContext={state.handleSaveContext}
+    />
+    <SettingsGeneralDangerSection
+      dangerZone={state.model.dangerZone}
+      targetWorkspaceName={state.targetWorkspaceName}
+      deleted={state.deleted}
+      labels={state.labels}
+      onDeleteWorkspace={state.handleDeleteWorkspace}
+    />
+  </>
+);
+
 const SettingsGeneralContent = ({
   state,
   formatValue,
@@ -1042,29 +1061,14 @@ const SettingsGeneralContent = ({
       tabIndex={0}
       className={settingsGeneralScrollClass}
     >
-      <SettingsGeneralHeader
-        title={state.model.title}
-        subtitle={state.model.subtitle}
-        labels={state.labels}
-      />
-      <SettingsGeneralWorkspaceSection
-        workspace={state.model.workspace}
-        labels={state.labels}
-        onSaveWorkspace={state.handleSaveWorkspace}
-      />
-      <SettingsGeneralContextSection
-        assistantContext={state.model.assistantContext}
-        labels={state.labels}
-        formatValue={formatValue}
-        onSaveContext={state.handleSaveContext}
-      />
-      <SettingsGeneralDangerSection
-        dangerZone={state.model.dangerZone}
-        targetWorkspaceName={state.targetWorkspaceName}
-        deleted={state.deleted}
-        labels={state.labels}
-        onDeleteWorkspace={state.handleDeleteWorkspace}
-      />
+      <div className="mx-auto flex w-full max-w-[760px] flex-col gap-7 px-6 py-8">
+        <SettingsGeneralHeader
+          title={state.model.title}
+          subtitle={state.model.subtitle}
+          labels={state.labels}
+        />
+        <SettingsGeneralSectionsStack state={state} formatValue={formatValue} />
+      </div>
     </div>
   </div>
 );
@@ -1091,7 +1095,7 @@ export const SettingsGeneralScreen = <TSource = SettingsGeneralScreenData,>(
         emptyState={props.emptyState}
         errorState={props.errorState}
         labels={state.labels}
-        className="flex min-h-full flex-1 flex-col"
+        className="flex min-h-0 flex-1 flex-col"
       >
         <SettingsGeneralContent state={state} formatValue={props.formatValue} />
       </DataState>

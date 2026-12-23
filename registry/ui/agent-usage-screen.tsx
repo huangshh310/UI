@@ -28,12 +28,12 @@ import {
 import { type ComponentProps, type FormEvent, useCallback, useId, useMemo, useState } from "react";
 
 export const agentUsageRootVariants = cva(
-  "@container relative box-border flex w-full min-w-0 flex-col bg-background text-sm text-foreground antialiased",
+  "@container relative box-border flex w-full min-w-0 flex-col overflow-hidden bg-card text-sm text-foreground antialiased",
   {
     variants: {
       inShell: {
-        true: "min-h-full bg-card",
-        false: "min-h-[680px] overflow-hidden rounded-2xl border border-border",
+        true: "h-full min-h-0 bg-card",
+        false: "min-h-[680px] rounded-2xl bg-card shadow-[0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { inShell: false },
@@ -41,13 +41,13 @@ export const agentUsageRootVariants = cva(
 );
 
 export const agentUsageForecastBannerVariants = cva(
-  "box-border flex flex-col justify-between gap-3 rounded-2xl border p-4 @[720px]:flex-row @[720px]:items-center",
+  "box-border flex flex-col justify-between gap-2.5 rounded-xl border-0 px-3.5 py-2.5 @[720px]:flex-row @[720px]:items-center",
   {
     variants: {
       health: {
-        healthy: "border-success bg-success/12 text-foreground",
-        tight: "border-warning bg-warning/14 text-foreground",
-        over: "border-destructive bg-destructive/12 text-foreground",
+        healthy: "bg-success/8 text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]",
+        tight: "bg-warning/10 text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]",
+        over: "bg-destructive/8 text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { health: "healthy" },
@@ -55,13 +55,13 @@ export const agentUsageForecastBannerVariants = cva(
 );
 
 export const agentUsageForecastBadgeVariants = cva(
-  "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-semibold leading-none",
+  "inline-flex shrink-0 items-center rounded-[5px] px-1.5 py-0.5 text-[10.5px] font-semibold leading-none",
   {
     variants: {
       health: {
-        healthy: "bg-card text-success",
-        tight: "bg-card text-warning",
-        over: "bg-card text-destructive",
+        healthy: "bg-success/14 text-success",
+        tight: "bg-warning/18 text-warning",
+        over: "bg-destructive/14 text-destructive",
       },
     },
     defaultVariants: { health: "healthy" },
@@ -69,19 +69,20 @@ export const agentUsageForecastBadgeVariants = cva(
 );
 
 export const agentUsageTabBtnVariants = cva(
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-md border-0 px-2.5 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       active: {
-        true: "border-transparent bg-primary text-primary-foreground shadow-xs",
-        false: "border-border bg-background text-foreground hover:bg-accent",
+        true: "bg-primary text-primary-foreground",
+        false:
+          "bg-card text-muted-foreground shadow-[0_0_0_0.5px_var(--ui-border)] hover:bg-secondary/60 hover:text-foreground",
       },
     },
     defaultVariants: { active: false },
   },
 );
 
-export const agentUsageToneDotVariants = cva("inline-block size-2.5 shrink-0 rounded-full", {
+export const agentUsageToneDotVariants = cva("inline-block size-2 shrink-0 rounded-full", {
   variants: {
     tone: {
       primary: "bg-primary",
@@ -111,12 +112,12 @@ export const agentUsageBarFillVariants = cva(
 );
 
 export const agentUsageRowVariants = cva(
-  "border-b border-border transition-colors duration-(--ui-duration-fast) last:border-b-0",
+  "border-b border-border/50 transition-colors duration-(--ui-duration-fast) last:border-b-0",
   {
     variants: {
       selected: {
-        true: "bg-secondary",
-        false: "bg-transparent hover:bg-accent",
+        true: "bg-secondary/60",
+        false: "bg-transparent hover:bg-secondary/35",
       },
     },
     defaultVariants: { selected: false },
@@ -124,13 +125,13 @@ export const agentUsageRowVariants = cva(
 );
 
 export const agentUsageDayPillVariants = cva(
-  "box-border cursor-pointer appearance-none rounded-md border px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none",
+  "box-border cursor-pointer appearance-none rounded-[5px] border-0 px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       active: {
-        true: "border-transparent bg-primary text-primary-foreground shadow-xs",
+        true: "bg-primary text-primary-foreground",
         false:
-          "border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground",
+          "bg-card text-muted-foreground shadow-[0_0_0_0.5px_var(--ui-border)] hover:bg-secondary/60 hover:text-foreground",
       },
     },
     defaultVariants: { active: false },
@@ -138,28 +139,28 @@ export const agentUsageDayPillVariants = cva(
 );
 
 export const agentUsageHeaderClass =
-  "box-border flex flex-col gap-4 border-b border-border bg-card px-4 py-4 @[640px]:px-6 @[640px]:py-5";
+  "box-border flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5";
 
 export const agentUsageScrollClass =
-  "flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:p-6";
+  "flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto bg-card p-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:px-5 @[640px]:py-4";
 
 export const agentUsageCardClass =
-  "box-border flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-4 @[640px]:p-5";
+  "box-border flex min-w-0 flex-col gap-3.5 rounded-xl bg-card p-4 shadow-[0_0_0_0.5px_var(--ui-border)]";
 
 export const agentUsagePrimaryBtnClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-2.5 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground motion-reduce:transition-none";
 
 export const agentUsageSecondaryBtnClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-card px-2.5 text-xs font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 
 export const agentUsageInputClass =
-  "box-border h-9 w-full rounded-lg border border-border shadow-xs bg-background px-3 font-mono text-xs text-foreground tabular-nums outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
+  "box-border h-8 w-full rounded-lg border-0 bg-card px-2.5 font-mono text-xs text-foreground tabular-nums shadow-[0_0_0_0.5px_var(--ui-border)] outline-none placeholder:text-muted-foreground focus-visible:shadow-[0_0_0_1px_var(--ui-ring)]";
 
 export const agentUsageDialogBackdropClass =
   "absolute inset-0 z-(--ui-z-modal) flex items-center justify-center bg-foreground/30 p-4";
 
 export const agentUsageDialogClass =
-  "relative m-0 box-border flex w-full max-w-md flex-col gap-4 rounded-2xl border border-border bg-card p-5 text-foreground shadow-lg";
+  "relative m-0 box-border flex w-full max-w-md flex-col gap-4 rounded-2xl border-0 bg-card p-5 text-foreground shadow-lg ring-1 ring-border/60";
 export type AgentUsageBreakdownTab = "project" | "model";
 export type AgentUsageTone = "primary" | "success" | "warning" | "destructive" | "info";
 export type AgentUsageForecastHealth = "healthy" | "tight" | "over";
@@ -610,15 +611,30 @@ const ForecastStatusIcon = ({ health }: { health: AgentUsageForecastHealth }) =>
   return <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden="true" />;
 };
 
-const AgentUsageKpiTile = ({ label, valueText }: { label: string; valueText: string }) => (
+const AgentUsageKpiTile = ({
+  label,
+  valueText,
+  subText,
+}: {
+  label: string;
+  valueText: string;
+  subText?: string;
+}) => (
   <article
     data-slot="agent-usage-kpi"
-    className="box-border flex min-w-0 flex-col gap-1 rounded-xl border border-border bg-background p-3.5"
+    className="box-border flex min-w-0 flex-col gap-1.5 rounded-xl bg-card p-3.5 shadow-[0_0_0_0.5px_var(--ui-border)]"
   >
-    <span className="truncate text-xs font-medium text-muted-foreground">{label}</span>
-    <span className="font-mono text-xl font-semibold text-foreground tabular-nums">
-      {valueText}
-    </span>
+    <span className="truncate text-[11px] font-medium text-muted-foreground">{label}</span>
+    <div className="flex items-baseline justify-between gap-2">
+      <span className="font-mono text-lg font-semibold tracking-tight text-foreground tabular-nums">
+        {valueText}
+      </span>
+      {subText && (
+        <span className="truncate font-mono text-[11px] text-muted-foreground tabular-nums">
+          {subText}
+        </span>
+      )}
+    </div>
   </article>
 );
 
@@ -652,104 +668,96 @@ const AgentUsageForecastBanner = ({
             )}
           </span>
         </div>
-        <p className="m-0 text-xs font-medium leading-relaxed text-foreground">
-          {forecast.sentence}
-        </p>
+        <p className="m-0 text-xs leading-relaxed text-foreground">{forecast.sentence}</p>
       </div>
     </div>
   </div>
 );
 
-const AgentUsageKpiGrid = ({
-  budget,
-  effectiveLimit,
-  currencySymbol,
-  labels,
-  formatValue,
-}: {
-  budget: AgentUsageBudgetOverview;
-  effectiveLimit: number;
-  currencySymbol: string;
-  labels: AgentUsageScreenLabels;
-  formatValue?: (val: number) => string;
-}) => (
-  <section className="grid grid-cols-1 gap-3 @[560px]:grid-cols-2 @[720px]:grid-cols-4">
-    <AgentUsageKpiTile
-      label={labels.currentSpendLabel}
-      valueText={formatAgentUsageCurrency(budget.currentSpend, currencySymbol, formatValue)}
-    />
-    <AgentUsageKpiTile
-      label={labels.projectedSpendLabel}
-      valueText={formatAgentUsageCurrency(budget.projectedSpend, currencySymbol, formatValue)}
-    />
-    <AgentUsageKpiTile
-      label={labels.monthlyBudgetLabel}
-      valueText={formatAgentUsageCurrency(effectiveLimit, currencySymbol, formatValue)}
-    />
-    <AgentUsageKpiTile
-      label={labels.cycleProgressLabel}
-      valueText={labels.cycleDaysValue(
-        formatAgentUsageCount(budget.elapsedDays, formatValue),
-        formatAgentUsageCount(budget.totalDays, formatValue),
-      )}
-    />
-  </section>
-);
-
-interface AgentUsageForecastHeaderProps {
-  title?: string;
-  subtitle?: string;
-  billingCycleLabel?: string;
+interface AgentUsageOverviewStripProps {
   currencySymbol: string;
   budget: AgentUsageBudgetOverview;
   effectiveLimit: number;
   forecast: AgentUsageForecastSummary;
   labels: AgentUsageScreenLabels;
   formatValue?: (val: number) => string;
+}
+
+const AgentUsageOverviewStrip = ({
+  currencySymbol,
+  budget,
+  effectiveLimit,
+  forecast,
+  labels,
+  formatValue,
+}: AgentUsageOverviewStripProps) => {
+  const spentRatio = effectiveLimit > 0 ? (budget.currentSpend / effectiveLimit) * 100 : 0;
+  return (
+    <div className="flex flex-col gap-3">
+      <section
+        aria-label={labels.kpiSectionLabel}
+        className="grid grid-cols-1 gap-3 @[560px]:grid-cols-2 @[720px]:grid-cols-4"
+      >
+        <AgentUsageKpiTile
+          label={labels.currentSpendLabel}
+          valueText={formatAgentUsageCurrency(budget.currentSpend, currencySymbol, formatValue)}
+          subText={`${spentRatio.toFixed(1)}%`}
+        />
+        <AgentUsageKpiTile
+          label={labels.projectedSpendLabel}
+          valueText={formatAgentUsageCurrency(budget.projectedSpend, currencySymbol, formatValue)}
+          subText={`${forecast.usedPercent.toFixed(1)}%`}
+        />
+        <AgentUsageKpiTile
+          label={labels.monthlyBudgetLabel}
+          valueText={formatAgentUsageCurrency(effectiveLimit, currencySymbol, formatValue)}
+        />
+        <AgentUsageKpiTile
+          label={labels.cycleProgressLabel}
+          valueText={labels.cycleDaysValue(
+            formatAgentUsageCount(budget.elapsedDays, formatValue),
+            formatAgentUsageCount(budget.totalDays, formatValue),
+          )}
+        />
+      </section>
+      <AgentUsageForecastBanner
+        forecast={forecast}
+        currencySymbol={currencySymbol}
+        labels={labels}
+        formatValue={formatValue}
+      />
+    </div>
+  );
+};
+
+interface AgentUsageForecastHeaderProps {
+  title?: string;
+  subtitle?: string;
+  billingCycleLabel?: string;
+  labels: AgentUsageScreenLabels;
   onOpenBudgetDialog: () => void;
 }
 
 const AgentUsageForecastHeader = (props: AgentUsageForecastHeaderProps) => (
   <header data-slot="agent-usage-header" className={agentUsageHeaderClass}>
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div className="flex min-w-0 flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="m-0 text-lg font-semibold text-foreground">
-            {props.title ?? props.labels.defaultTitle}
-          </h2>
-          {props.billingCycleLabel && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-0.5 font-mono text-[11px] font-medium text-foreground">
-              <CalendarClock className="size-3 shrink-0" aria-hidden="true" />
-              <span>{props.billingCycleLabel}</span>
-            </span>
-          )}
-        </div>
-        <p className="m-0 text-xs text-muted-foreground">
-          {props.subtitle ?? props.labels.defaultSubtitle}
-        </p>
-      </div>
-      <button
-        type="button"
-        onClick={props.onOpenBudgetDialog}
-        className={agentUsageSecondaryBtnClass}
-      >
-        <SlidersHorizontal className="size-3.5" aria-hidden="true" />
-        <span>{props.labels.adjustBudgetAction}</span>
-      </button>
+    <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5">
+      <h2 className="m-0 truncate text-sm font-semibold text-foreground">
+        {props.title ?? props.labels.defaultTitle}
+      </h2>
+      {props.billingCycleLabel && (
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-[5px] bg-secondary/75 px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-foreground tabular-nums">
+          <CalendarClock className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <span>{props.billingCycleLabel}</span>
+        </span>
+      )}
+      <p className="m-0 truncate text-xs text-muted-foreground">
+        {props.subtitle ?? props.labels.defaultSubtitle}
+      </p>
     </div>
-    <AgentUsageForecastBanner
-      forecast={props.forecast}
-      currencySymbol={props.currencySymbol}
-      labels={props.labels}
-      formatValue={props.formatValue}
-    />
-    <AgentUsageKpiGrid
-      budget={props.budget}
-      effectiveLimit={props.effectiveLimit}
-      currencySymbol={props.currencySymbol}
-      labels={props.labels}
-      formatValue={props.formatValue}
-    />
+    <button type="button" onClick={props.onOpenBudgetDialog} className={agentUsagePrimaryBtnClass}>
+      <SlidersHorizontal className="size-3.5" aria-hidden="true" />
+      <span>{props.labels.adjustBudgetAction}</span>
+    </button>
   </header>
 );
 interface UsageSvgSharedProps {
@@ -768,6 +776,7 @@ const AgentUsageSvgGrid = ({ geo, currencySymbol, formatValue }: UsageSvgSharedP
           y1={tick.y}
           y2={tick.y}
           stroke="var(--ui-border)"
+          strokeOpacity={0.55}
           strokeWidth={1}
         />
         <text
@@ -776,6 +785,7 @@ const AgentUsageSvgGrid = ({ geo, currencySymbol, formatValue }: UsageSvgSharedP
           textAnchor="end"
           fill="var(--ui-muted-foreground)"
           fontSize={10}
+          className="font-mono tabular-nums"
         >
           {formatAgentUsageCurrency(tick.value, currencySymbol, formatValue)}
         </text>
@@ -789,6 +799,7 @@ const AgentUsageSvgGrid = ({ geo, currencySymbol, formatValue }: UsageSvgSharedP
         textAnchor="middle"
         fill="var(--ui-muted-foreground)"
         fontSize={10}
+        className="font-mono tabular-nums"
       >
         {pt.dateLabel}
       </text>
@@ -824,6 +835,7 @@ const AgentUsageSvgBaseline = ({
         fill={stroke}
         fontSize={10}
         fontWeight={600}
+        className="font-mono tabular-nums"
       >
         {baselineTag}
       </text>
@@ -971,7 +983,7 @@ const AgentUsageChartHead = (props: AgentUsageChartHeadProps) => (
       <p className="m-0 text-[11px] text-muted-foreground">{props.labels.chartSubtitle}</p>
     </div>
     {props.activePoint && (
-      <div className="inline-flex flex-wrap items-center gap-2 rounded-lg bg-secondary px-3 py-1.5 font-mono text-xs text-foreground tabular-nums">
+      <div className="inline-flex flex-wrap items-center gap-2 rounded-[5px] bg-secondary/75 px-2.5 py-1 font-mono text-[11px] text-foreground tabular-nums">
         <span>
           {props.labels.chartFocusedDayLabel(
             props.activePoint.dateLabel,
@@ -988,7 +1000,7 @@ const AgentUsageChartHead = (props: AgentUsageChartHeadProps) => (
           )}
         </span>
         {props.activePoint.isProjected && (
-          <span className="rounded bg-warning/14 px-1.5 py-0.5 text-[10px] font-semibold text-warning">
+          <span className="rounded-[5px] bg-warning/16 px-1.5 py-0.5 text-[10px] font-semibold text-warning">
             {props.labels.chartProjectedTag}
           </span>
         )}
@@ -1068,21 +1080,23 @@ const AgentUsageNameCell = ({
   ariaLabel: string;
   onSelect: (item: AgentUsageAllocationItem) => void;
 }) => (
-  <td className="px-3.5 py-2.5">
+  <td className="px-3 py-2.5">
     <button
       type="button"
       aria-pressed={selected}
       aria-label={ariaLabel}
       onClick={() => onSelect(item)}
-      className="box-border flex w-full cursor-pointer appearance-none items-center gap-2.5 rounded border-0 bg-transparent p-0 text-left outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="box-border flex w-full cursor-pointer appearance-none items-center gap-2 rounded border-0 bg-transparent p-0 text-left outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <span aria-hidden="true" className={agentUsageToneDotVariants({ tone })} />
-      <span className="flex min-w-0 flex-col">
+      <span className="flex min-w-0 flex-wrap items-center gap-1.5">
         <span className="truncate font-mono text-xs font-semibold text-foreground">
           {item.name}
         </span>
         {item.meta && (
-          <span className="truncate text-[11px] text-muted-foreground">{item.meta}</span>
+          <span className="truncate rounded-[5px] bg-secondary/75 px-1.5 py-0.5 text-[10.5px] font-medium text-muted-foreground">
+            {item.meta}
+          </span>
         )}
       </span>
     </button>
@@ -1096,11 +1110,11 @@ const AgentUsageShareCell = ({
   sharePercent: number;
   tone: AgentUsageTone;
 }) => (
-  <td className="px-3.5 py-2.5">
+  <td className="px-3 py-2.5">
     <span className="block font-mono text-[11px] font-semibold text-foreground tabular-nums">
       {sharePercent.toFixed(1)}%
     </span>
-    <span className="mt-1 block h-1.5 w-44 overflow-hidden rounded-full bg-muted">
+    <span className="mt-1 block h-1.5 w-36 overflow-hidden rounded-full bg-secondary/80">
       <span
         className={`block ${agentUsageBarFillVariants({ tone })}`}
         style={{ width: `${sharePercent}%` }}
@@ -1143,10 +1157,10 @@ const AgentUsageAllocationRow = ({
         onSelect={onSelect}
       />
       <AgentUsageShareCell sharePercent={clampedShare} tone={tone} />
-      <td className="px-3.5 py-2.5 text-right font-mono text-xs text-foreground tabular-nums">
+      <td className="px-3 py-2.5 text-right font-mono text-xs text-foreground tabular-nums">
         {labels.runsUnitLabel(formatAgentUsageCount(item.runs, formatValue))}
       </td>
-      <td className="px-3.5 py-2.5 text-right font-mono text-xs font-semibold text-foreground tabular-nums">
+      <td className="px-3 py-2.5 text-right font-mono text-xs font-semibold text-foreground tabular-nums">
         {formatAgentUsageCurrency(item.spend, currencySymbol, formatValue)}
       </td>
     </tr>
@@ -1166,10 +1180,10 @@ const AgentUsageBreakdownHeader = ({
   formatValue?: (val: number) => string;
   onTabChange: (tab: AgentUsageBreakdownTab) => void;
 }) => (
-  <div className="flex flex-wrap items-center justify-between gap-3">
+  <div className="flex flex-wrap items-center justify-between gap-2.5">
     <div className="flex flex-wrap items-center gap-2">
       <h2 className="m-0 text-sm font-semibold text-foreground">{labels.breakdownHeading}</h2>
-      <span className="font-mono text-xs text-muted-foreground tabular-nums">
+      <span className="rounded-[5px] bg-secondary/75 px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-muted-foreground tabular-nums">
         {labels.breakdownCountSummary(formatAgentUsageCount(count, formatValue))}
       </span>
     </div>
@@ -1209,21 +1223,21 @@ const AgentUsageBreakdownTable = (props: AgentUsageBreakdownTableProps) => (
   <div
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
     tabIndex={0}
-    className="overflow-x-auto rounded-xl border border-border bg-background outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
+    className="overflow-x-auto outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
   >
     <table className="w-full min-w-[540px] border-collapse text-left">
       <thead>
-        <tr className="border-b border-border bg-card text-[11px] font-medium text-muted-foreground">
-          <th scope="col" className="px-3.5 py-2.5">
+        <tr className="border-b border-border/50 bg-card text-[11px] font-medium text-muted-foreground">
+          <th scope="col" className="px-3 py-2">
             {props.nameColLabel}
           </th>
-          <th scope="col" className="px-3.5 py-2.5">
+          <th scope="col" className="px-3 py-2">
             {props.labels.colShare}
           </th>
-          <th scope="col" className="px-3.5 py-2.5 text-right">
+          <th scope="col" className="px-3 py-2 text-right">
             {props.labels.colRuns}
           </th>
-          <th scope="col" className="px-3.5 py-2.5 text-right">
+          <th scope="col" className="px-3 py-2 text-right">
             {props.labels.colSpend}
           </th>
         </tr>
@@ -1267,7 +1281,7 @@ const AgentUsageBreakdownSection = (props: AgentUsageBreakdownSectionProps) => (
       onTabChange={props.onTabChange}
     />
     {props.items.length === 0 ? (
-      <p className="m-0 rounded-xl border border-border bg-background p-4 text-xs text-muted-foreground">
+      <p className="m-0 rounded-lg bg-secondary/40 p-3.5 text-xs text-muted-foreground">
         {props.labels.breakdownEmptyHint}
       </p>
     ) : (
@@ -1306,7 +1320,7 @@ const AgentUsageBudgetPresets = ({
           key={preset}
           type="button"
           onClick={() => onPick(String(preset))}
-          className={agentUsageSecondaryBtnClass}
+          className={cn(agentUsageSecondaryBtnClass, "font-mono tabular-nums")}
         >
           {formatAgentUsageCurrency(preset, currencySymbol, formatValue)}
         </button>
@@ -1364,7 +1378,7 @@ const AgentUsageBudgetDialogHead = ({
   labels: AgentUsageScreenLabels;
 }) => (
   <div className="flex items-start gap-2.5">
-    <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-secondary text-info">
+    <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary/75 text-foreground">
       <Coins className="size-4" aria-hidden="true" />
     </span>
     <div className="flex flex-col gap-0.5">
@@ -1529,6 +1543,14 @@ const AgentUsageScrollContent = <TSource,>({
     tabIndex={0}
     className={agentUsageScrollClass}
   >
+    <AgentUsageOverviewStrip
+      currencySymbol={state.currencySymbol}
+      budget={state.model.budget}
+      effectiveLimit={state.effectiveLimit}
+      forecast={state.forecast}
+      labels={state.labels}
+      formatValue={formatValue}
+    />
     {state.model.dailySeries.length > 0 && (
       <AgentUsageChartSection
         dailySeries={state.model.dailySeries}
@@ -1564,12 +1586,7 @@ const AgentUsageBody = <TSource,>({
       title={state.model.title}
       subtitle={state.model.subtitle}
       billingCycleLabel={state.model.billingCycleLabel}
-      currencySymbol={state.currencySymbol}
-      budget={state.model.budget}
-      effectiveLimit={state.effectiveLimit}
-      forecast={state.forecast}
       labels={state.labels}
-      formatValue={formatValue}
       onOpenBudgetDialog={() => state.setBudgetDialogOpen(true)}
     />
     <AgentUsageScrollContent state={state} formatValue={formatValue} />
@@ -1608,7 +1625,7 @@ export const AgentUsageScreen = <TSource = AgentUsageScreenData,>(
         emptyState={props.emptyState}
         errorState={props.errorState}
         labels={state.labels}
-        className="flex min-h-full flex-1 flex-col"
+        className="flex min-h-0 flex-1 flex-col"
       >
         <AgentUsageBody state={state} formatValue={props.formatValue} />
       </DataState>

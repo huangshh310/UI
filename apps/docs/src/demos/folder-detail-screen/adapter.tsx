@@ -1,6 +1,6 @@
 "use client";
 
-import { FolderDetailScreen, type FolderDetailScreenData } from "@matt-ui/ui";
+import { FolderDetailScreen, type FolderDetailScreenData } from "@matt-ui/screens";
 import { RAW_FOLDER_PAYLOAD, type RawFolderPayload } from "./data";
 
 const adaptFolderPayload = (raw: RawFolderPayload): FolderDetailScreenData => ({

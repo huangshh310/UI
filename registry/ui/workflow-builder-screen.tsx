@@ -57,8 +57,8 @@ export const workflowBuilderRootVariants = cva(
   {
     variants: {
       embedded: {
-        false: "h-[720px] min-h-[580px] rounded-2xl border border-border shadow-xs",
-        true: "h-full min-h-[580px]",
+        false: "h-[720px] min-h-[580px] rounded-2xl border border-border/60 shadow-xs",
+        true: "h-full min-h-0",
       },
     },
     defaultVariants: { embedded: false },
@@ -66,12 +66,12 @@ export const workflowBuilderRootVariants = cva(
 );
 
 export const workflowBuilderRunBadgeVariants = cva(
-  "box-border inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium leading-none",
+  "box-border inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-medium leading-none",
   {
     variants: {
       status: {
-        idle: "bg-muted text-muted-foreground",
-        running: "bg-info/12 text-info",
+        idle: "bg-secondary text-muted-foreground",
+        running: "bg-signal/12 text-signal",
         completed: "bg-success/12 text-success",
       },
     },
@@ -80,15 +80,31 @@ export const workflowBuilderRunBadgeVariants = cva(
 );
 
 export const workflowBuilderKindBadgeVariants = cva(
-  "box-border inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium leading-none",
+  "box-border inline-flex shrink-0 items-center gap-1 rounded-[5px] px-1.5 py-0.5 text-[10px] font-medium leading-none",
   {
     variants: {
       kind: {
-        trigger: "bg-info/12 text-info",
-        condition: "bg-warning/14 text-warning",
-        transform: "bg-secondary text-foreground",
-        ai: "bg-info/12 text-info",
-        action: "bg-success/12 text-success",
+        trigger: "bg-palette-blue/14 text-palette-blue",
+        condition: "bg-palette-amber/16 text-palette-amber",
+        transform: "bg-palette-teal/14 text-palette-teal",
+        ai: "bg-palette-purple/14 text-palette-purple",
+        action: "bg-palette-green/14 text-palette-green",
+      },
+    },
+    defaultVariants: { kind: "action" },
+  },
+);
+
+export const workflowBuilderKindIconVariants = cva(
+  "box-border inline-flex size-6 shrink-0 items-center justify-center rounded-md",
+  {
+    variants: {
+      kind: {
+        trigger: "bg-palette-blue/14 text-palette-blue",
+        condition: "bg-palette-amber/16 text-palette-amber",
+        transform: "bg-palette-teal/14 text-palette-teal",
+        ai: "bg-palette-purple/14 text-palette-purple",
+        action: "bg-palette-green/14 text-palette-green",
       },
     },
     defaultVariants: { kind: "action" },
@@ -96,32 +112,42 @@ export const workflowBuilderKindBadgeVariants = cva(
 );
 
 export const workflowBuilderCanvasNodeVariants = cva(
-  "box-border flex h-[88px] w-[216px] cursor-pointer appearance-none flex-col justify-between rounded-xl border p-2.5 text-left shadow-xs transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+  "box-border flex h-[88px] w-[216px] cursor-pointer appearance-none flex-col justify-between rounded-xl border-0 bg-card p-2.5 text-left shadow-[0_0_0_0.5px_var(--ui-border),0_1px_2px_rgba(0,0,0,0.03)] transition-shadow duration-(--ui-duration-fast) outline-none hover:shadow-[0_0_0_0.5px_var(--ui-border-strong),0_2px_6px_rgba(0,0,0,0.05)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       selected: {
         false: "",
-        true: "ring-2 ring-ring",
+        true: "ring-1 ring-signal",
       },
       stepStatus: {
-        idle: "border-border bg-card hover:shadow-xs",
-        pending: "border-border bg-card",
-        running: "border-border bg-secondary/75 ring-1 ring-ring/45",
-        completed: "border-success bg-card",
+        idle: "",
+        pending: "",
+        running: "ring-1 ring-signal/70",
+        completed: "ring-1 ring-success/70",
       },
     },
+    compoundVariants: [
+      {
+        selected: true,
+        stepStatus: "completed",
+        class: "ring-1 ring-signal",
+      },
+    ],
     defaultVariants: { selected: false, stepStatus: "idle" },
   },
 );
 
 export const workflowBuilderTraceChipVariants = cva(
-  "box-border inline-flex shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none",
+  "box-border inline-flex shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-full border-0 px-2 py-0.5 text-[11px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       status: {
-        pending: "border-border bg-card text-muted-foreground",
-        running: "border-info/30 bg-info/12 text-info",
-        completed: "border-success bg-success/12 text-success",
+        pending:
+          "bg-card text-muted-foreground shadow-[0_0_0_0.5px_var(--ui-border)] hover:bg-secondary/60",
+        running:
+          "bg-signal/12 text-signal shadow-[0_0_0_0.5px_color-mix(in_srgb,var(--ui-signal)_35%,transparent)]",
+        completed:
+          "bg-success/12 text-success shadow-[0_0_0_0.5px_color-mix(in_srgb,var(--ui-success)_35%,transparent)]",
       },
     },
     defaultVariants: { status: "pending" },
@@ -129,19 +155,19 @@ export const workflowBuilderTraceChipVariants = cva(
 );
 
 export const builderPrimaryButtonClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-2.5 text-[11.5px] font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground motion-reduce:transition-none";
 
 export const builderSecondaryButtonClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-card px-2.5 text-[11.5px] font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground motion-reduce:transition-none";
 
 export const builderPaletteButtonClass =
-  "box-border flex w-full cursor-pointer appearance-none items-start gap-2.5 rounded-xl border border-border bg-card p-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent/40 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
+  "box-border flex w-full cursor-pointer appearance-none items-center gap-2.5 rounded-lg border-0 bg-card px-2.5 py-2 text-left shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/50 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 
 export const builderInputClass =
-  "box-border h-8 w-full rounded-lg border border-border shadow-xs bg-card px-2.5 text-xs text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
+  "box-border h-7 w-full rounded-md border-0 bg-secondary/45 px-2.5 text-xs text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] outline-none placeholder:text-muted-foreground transition-colors duration-(--ui-duration-fast) focus-visible:bg-card focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
 
 export const builderTextareaClass =
-  "box-border min-h-[60px] w-full resize-y rounded-lg border border-border shadow-xs bg-card px-2.5 py-1.5 text-xs leading-relaxed text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
+  "box-border min-h-[60px] w-full resize-y rounded-md border-0 bg-secondary/45 px-2.5 py-1.5 text-xs leading-relaxed text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] outline-none placeholder:text-muted-foreground transition-colors duration-(--ui-duration-fast) focus-visible:bg-card focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
 
 export const builderScrollAreaClass =
   "min-h-0 flex-1 overflow-auto outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
@@ -567,23 +593,20 @@ const BuilderTopBarTitle = (
     "title" | "subtitle" | "nodeCount" | "edgeCount" | "runStatus" | "labels" | "formatValue"
   >,
 ) => (
-  <div className="flex min-w-0 items-center gap-2.5">
-    <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-secondary text-info">
-      <Workflow className="size-4" aria-hidden="true" />
-    </span>
-    <div className="min-w-0">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="m-0 truncate text-sm font-semibold text-foreground">{props.title}</h2>
-        <span className={workflowBuilderRunBadgeVariants({ status: props.runStatus })}>
-          {getBuilderRunStatusLabel(props.runStatus, props.labels)}
-        </span>
-      </div>
-      <p className="m-0 truncate text-xs text-muted-foreground">
-        {props.subtitle ? `${props.subtitle} · ` : ""}
-        {props.labels.nodesCount(formatBuilderNumber(props.nodeCount, props.formatValue))} ·{" "}
-        {props.labels.edgesCount(formatBuilderNumber(props.edgeCount, props.formatValue))}
-      </p>
+  <div className="flex min-w-0 flex-wrap items-center gap-2">
+    <div className="flex min-w-0 items-center gap-1.5 rounded-md bg-card px-2 py-0.5 shadow-[0_0_0_0.5px_var(--ui-border)]">
+      <Workflow className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <span className="hidden text-[11px] text-muted-foreground @[640px]:inline">工作流 /</span>
+      <h2 className="m-0 truncate text-[12px] font-semibold text-foreground">{props.title}</h2>
     </div>
+    <span className={workflowBuilderRunBadgeVariants({ status: props.runStatus })}>
+      {getBuilderRunStatusLabel(props.runStatus, props.labels)}
+    </span>
+    <span className="hidden truncate text-[11px] text-muted-foreground tabular-nums @[760px]:inline">
+      {props.subtitle ? `${props.subtitle} · ` : ""}
+      {props.labels.nodesCount(formatBuilderNumber(props.nodeCount, props.formatValue))} ·{" "}
+      {props.labels.edgesCount(formatBuilderNumber(props.edgeCount, props.formatValue))}
+    </span>
   </div>
 );
 
@@ -600,9 +623,9 @@ const BuilderTopBarActions = (
     | "onResetRun"
   >,
 ) => (
-  <div className="flex flex-wrap items-center gap-2">
+  <div className="flex shrink-0 flex-wrap items-center gap-1.5">
     {props.hasTraces && (
-      <span className="inline-flex items-center gap-1 rounded-lg bg-secondary px-2 py-1 font-mono text-[11px] font-medium text-foreground">
+      <span className="inline-flex h-7 items-center gap-1 rounded-lg bg-secondary/70 px-2 font-mono text-[11px] font-medium text-foreground tabular-nums">
         <Clock className="size-3 text-muted-foreground" aria-hidden="true" />
         {props.labels.totalDurationLabel(
           formatBuilderNumber(props.totalDurationMs, props.formatValue),
@@ -616,7 +639,7 @@ const BuilderTopBarActions = (
         onClick={props.onResetRun}
         className={builderSecondaryButtonClass}
       >
-        <RotateCcw className="size-3.5" aria-hidden="true" />
+        <RotateCcw className="size-3" aria-hidden="true" />
         {props.labels.resetRun}
       </button>
     )}
@@ -626,7 +649,7 @@ const BuilderTopBarActions = (
       onClick={props.onRunWorkflow}
       className={builderPrimaryButtonClass}
     >
-      <Play className="size-3.5" aria-hidden="true" />
+      <Play className="size-3" aria-hidden="true" />
       {props.runStatus === "running" ? props.labels.runningWorkflow : props.labels.runWorkflow}
     </button>
   </div>
@@ -635,7 +658,7 @@ const BuilderTopBarActions = (
 const BuilderTopBar = (props: BuilderTopBarProps) => (
   <header
     data-slot="workflow-builder-header"
-    className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-card px-4 py-3"
+    className="flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5"
   >
     <BuilderTopBarTitle
       title={props.title}
@@ -693,7 +716,7 @@ const BuilderTraceStepItem = ({
         {index + 1}. {trace.nodeName}
       </span>
       {trace.status === "completed" && (
-        <span className="font-mono">
+        <span className="font-mono tabular-nums">
           {labels.stepDurationLabel(formatBuilderNumber(trace.durationMs, formatValue))}
         </span>
       )}
@@ -717,9 +740,9 @@ const BuilderTraceBar = ({
   return (
     <section
       data-slot="workflow-builder-trace-bar"
-      className="flex shrink-0 items-center gap-2 overflow-x-auto border-b border-border bg-background px-4 py-2"
+      className="flex shrink-0 items-center gap-2 overflow-x-auto border-b border-border/60 bg-card px-4 py-1.5"
     >
-      <span className="shrink-0 text-[11px] font-semibold text-muted-foreground">
+      <span className="shrink-0 text-[11px] font-medium text-muted-foreground">
         {labels.traceHeading}
       </span>
       <ol className="m-0 flex list-none items-center gap-1.5 p-0">
@@ -738,13 +761,13 @@ const BuilderTraceBar = ({
   );
 };
 const BuilderNodeKindIcon = ({ kind }: { kind: WorkflowBuilderNodeKind }) => {
-  if (kind === "trigger") return <Zap className="size-3.5 shrink-0" aria-hidden="true" />;
-  if (kind === "condition") return <GitBranch className="size-3.5 shrink-0" aria-hidden="true" />;
+  if (kind === "trigger") return <Zap className="size-3 shrink-0" aria-hidden="true" />;
+  if (kind === "condition") return <GitBranch className="size-3 shrink-0" aria-hidden="true" />;
   if (kind === "transform") {
-    return <SlidersHorizontal className="size-3.5 shrink-0" aria-hidden="true" />;
+    return <SlidersHorizontal className="size-3 shrink-0" aria-hidden="true" />;
   }
-  if (kind === "ai") return <Sparkles className="size-3.5 shrink-0" aria-hidden="true" />;
-  return <Send className="size-3.5 shrink-0" aria-hidden="true" />;
+  if (kind === "ai") return <Sparkles className="size-3 shrink-0" aria-hidden="true" />;
+  return <Send className="size-3 shrink-0" aria-hidden="true" />;
 };
 
 const BuilderPaletteCard = ({
@@ -771,15 +794,15 @@ const BuilderPaletteCard = ({
       }}
       className={`${builderPaletteButtonClass} min-w-[172px] @[900px]:min-w-0`}
     >
-      <span className={workflowBuilderKindBadgeVariants({ kind })}>
+      <span className={workflowBuilderKindIconVariants({ kind })}>
         <BuilderNodeKindIcon kind={kind} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="flex items-center justify-between gap-1 text-xs font-semibold text-foreground">
+        <span className="flex items-center justify-between gap-1 text-[12px] font-medium text-foreground">
           <span className="truncate">{kindLabel}</span>
           <Plus className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
         </span>
-        <span className="mt-0.5 block text-[11px] leading-snug text-muted-foreground">
+        <span className="mt-0.5 block truncate text-[10.5px] leading-snug text-muted-foreground">
           {getBuilderKindDescription(kind, labels)}
         </span>
       </span>
@@ -797,16 +820,16 @@ const BuilderPalettePane = ({ regionLabel, labels, onAddKind }: BuilderPalettePa
   <aside
     aria-label={regionLabel}
     data-slot="workflow-builder-palette"
-    className="flex min-h-0 flex-col border-b border-border bg-background @[900px]:border-r @[900px]:border-b-0"
+    className="flex min-h-0 flex-col border-b border-border/60 bg-card @[900px]:border-r @[900px]:border-b-0"
   >
-    <div className="border-b border-border px-3 py-2.5">
-      <h2 className="m-0 text-xs font-semibold text-foreground">{labels.paletteTitle}</h2>
-      <p className="m-0 mt-0.5 text-[11px] text-muted-foreground">{labels.paletteHint}</p>
+    <div className="border-b border-border/60 px-3 py-2">
+      <h2 className="m-0 text-[11.5px] font-semibold text-foreground">{labels.paletteTitle}</h2>
+      <p className="m-0 mt-0.5 text-[10.5px] text-muted-foreground">{labels.paletteHint}</p>
     </div>
     <div
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
-      className={`${builderScrollAreaClass} flex flex-row gap-2 p-3 @[900px]:flex-col`}
+      className={`${builderScrollAreaClass} flex flex-row gap-1.5 p-2.5 @[900px]:flex-col`}
     >
       {BUILDER_NODE_KINDS.map((kind) => (
         <BuilderPaletteCard key={kind} kind={kind} labels={labels} onAddKind={onAddKind} />
@@ -831,78 +854,84 @@ const resolveEdgeStroke = (
   targetStatus?: WorkflowBuilderStepTrace["status"],
 ): { stroke: string; strokeWidth: number; active: boolean } => {
   if (targetStatus === "running") {
-    return { stroke: "var(--ui-primary)", strokeWidth: 2.5, active: true };
+    return { stroke: "var(--ui-signal)", strokeWidth: 2, active: true };
   }
   if (sourceStatus === "completed" && targetStatus === "completed") {
-    return { stroke: "var(--ui-success)", strokeWidth: 2.25, active: true };
+    return { stroke: "var(--ui-success)", strokeWidth: 2, active: true };
   }
   if (sourceStatus === "completed" || sourceStatus === "running") {
-    return { stroke: "var(--ui-primary)", strokeWidth: 2, active: true };
+    return { stroke: "var(--ui-signal)", strokeWidth: 2, active: true };
   }
-  return { stroke: "var(--ui-input)", strokeWidth: 1.75, active: false };
+  return { stroke: "var(--ui-border)", strokeWidth: 1.5, active: false };
 };
 
-const BuilderEdgesSvg = ({
-  nodes,
-  edges,
-  width,
-  height,
-  tracesById,
-}: {
+const BuilderEdgeItem = (p: {
+  source: WorkflowBuilderNode;
+  target: WorkflowBuilderNode;
+  tracesById: ReadonlyMap<string, WorkflowBuilderStepTrace>;
+}) => {
+  const geo = computeBuilderBezier(p.source, p.target);
+  const style = resolveEdgeStroke(
+    p.tracesById.get(p.source.id)?.status,
+    p.tracesById.get(p.target.id)?.status,
+  );
+  const anchorProps = { r: 3, fill: "var(--ui-card)", stroke: style.stroke, strokeWidth: 1.5 };
+  return (
+    <g data-edge-active={style.active ? "true" : undefined}>
+      <path
+        d={geo.path}
+        fill="none"
+        stroke={style.stroke}
+        strokeWidth={style.strokeWidth}
+        strokeLinecap="round"
+      />
+      <circle cx={geo.startX} cy={geo.startY} {...anchorProps} />
+      <circle cx={geo.endX} cy={geo.endY} {...anchorProps} />
+    </g>
+  );
+};
+
+const BuilderEdgesSvg = (p: {
   nodes: readonly WorkflowBuilderNode[];
   edges: readonly WorkflowBuilderEdge[];
   width: number;
   height: number;
   tracesById: ReadonlyMap<string, WorkflowBuilderStepTrace>;
 }) => {
-  const nodeMap = new Map(nodes.map((node) => [node.id, node]));
-
+  const nodeMap = new Map(p.nodes.map((node) => [node.id, node]));
   return (
     <svg
-      width={width}
-      height={height}
+      width={p.width}
+      height={p.height}
       aria-hidden="true"
       data-slot="workflow-builder-edges"
       className="pointer-events-none absolute inset-0 overflow-visible"
     >
-      {edges.map((edge) => {
+      {p.edges.map((edge) => {
         const source = nodeMap.get(edge.sourceId);
         const target = nodeMap.get(edge.targetId);
         if (!source || !target) return null;
-        const geo = computeBuilderBezier(source, target);
-        const style = resolveEdgeStroke(
-          tracesById.get(source.id)?.status,
-          tracesById.get(target.id)?.status,
-        );
         return (
-          <g key={edge.id} data-edge-active={style.active ? "true" : undefined}>
-            <path
-              d={geo.path}
-              fill="none"
-              stroke={style.stroke}
-              strokeWidth={style.strokeWidth}
-              strokeLinecap="round"
-            />
-            <circle cx={geo.startX} cy={geo.startY} r={3.5} fill={style.stroke} />
-            <circle cx={geo.endX} cy={geo.endY} r={3.5} fill={style.stroke} />
-          </g>
+          <BuilderEdgeItem
+            key={edge.id}
+            source={source}
+            target={target}
+            tracesById={p.tracesById}
+          />
         );
       })}
     </svg>
   );
 };
 
-const BuilderEdgeLabels = ({
-  nodes,
-  edges,
-}: {
+const BuilderEdgeLabels = (p: {
   nodes: readonly WorkflowBuilderNode[];
   edges: readonly WorkflowBuilderEdge[];
 }) => {
-  const nodeMap = new Map(nodes.map((node) => [node.id, node]));
+  const nodeMap = new Map(p.nodes.map((node) => [node.id, node]));
   return (
     <>
-      {edges.map((edge) => {
+      {p.edges.map((edge) => {
         if (!edge.label) return null;
         const source = nodeMap.get(edge.sourceId);
         const target = nodeMap.get(edge.targetId);
@@ -912,7 +941,7 @@ const BuilderEdgeLabels = ({
           <span
             key={`${edge.id}-label`}
             style={{ left: geo.midX, top: geo.midY }}
-            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full border border-border bg-card px-2 py-0.5 text-[10px] font-medium text-muted-foreground shadow-xs"
+            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-card px-2 py-0.5 text-[10px] font-medium text-muted-foreground shadow-[0_0_0_0.5px_var(--ui-border)]"
           >
             {edge.label}
           </span>
@@ -922,42 +951,31 @@ const BuilderEdgeLabels = ({
   );
 };
 
-const BuilderNodeStatusBadge = ({
-  trace,
-  labels,
-  formatValue,
-}: {
+const BuilderNodeStatusBadge = (p: {
   trace?: WorkflowBuilderStepTrace;
   labels: WorkflowBuilderLabels;
   formatValue?: (value: number) => string;
 }) => {
-  if (trace?.status === "running") {
+  if (p.trace?.status === "running") {
     return (
-      <span className="inline-flex items-center gap-1 text-[10px] font-medium text-info">
+      <span className="inline-flex items-center gap-1 text-[10px] font-medium text-signal">
         <Loader2 className="size-3 animate-spin motion-reduce:animate-none" aria-hidden="true" />
-        {labels.stepStatusRunning}
+        {p.labels.stepStatusRunning}
       </span>
     );
   }
-  if (trace?.status === "completed") {
+  if (p.trace?.status === "completed") {
     return (
-      <span className="inline-flex items-center gap-1 font-mono text-[10px] font-medium text-success">
+      <span className="inline-flex items-center gap-1 font-mono text-[10px] font-medium text-success tabular-nums">
         <CheckCircle2 className="size-3" aria-hidden="true" />
-        {labels.stepDurationLabel(formatBuilderNumber(trace.durationMs, formatValue))}
+        {p.labels.stepDurationLabel(formatBuilderNumber(p.trace.durationMs, p.formatValue))}
       </span>
     );
   }
   return null;
 };
 
-const BuilderCanvasNodeCard = ({
-  node,
-  selected,
-  trace,
-  labels,
-  formatValue,
-  onSelect,
-}: {
+const BuilderCanvasNodeCard = (p: {
   node: WorkflowBuilderNode;
   selected: boolean;
   trace?: WorkflowBuilderStepTrace;
@@ -965,30 +983,32 @@ const BuilderCanvasNodeCard = ({
   formatValue?: (value: number) => string;
   onSelect: (nodeId: string) => void;
 }) => {
-  const stepStatus = trace?.status ?? "idle";
+  const stepStatus = p.trace?.status ?? "idle";
   return (
     <button
       type="button"
-      aria-pressed={selected}
+      aria-pressed={p.selected}
       data-slot="workflow-canvas-node"
-      data-node-id={node.id}
+      data-node-id={p.node.id}
       data-step-status={stepStatus}
-      onClick={() => onSelect(node.id)}
-      style={{ left: node.x, top: node.y }}
-      className={`absolute ${workflowBuilderCanvasNodeVariants({ selected, stepStatus })}`}
+      onClick={() => p.onSelect(p.node.id)}
+      style={{ left: p.node.x, top: p.node.y }}
+      className={`absolute ${workflowBuilderCanvasNodeVariants({ selected: p.selected, stepStatus })}`}
     >
       <div className="flex w-full items-center justify-between gap-1.5">
-        <span className={workflowBuilderKindBadgeVariants({ kind: node.kind })}>
-          <BuilderNodeKindIcon kind={node.kind} />
-          {getBuilderKindLabel(node.kind, labels)}
+        <span className={workflowBuilderKindBadgeVariants({ kind: p.node.kind })}>
+          <BuilderNodeKindIcon kind={p.node.kind} />
+          {getBuilderKindLabel(p.node.kind, p.labels)}
         </span>
-        <BuilderNodeStatusBadge trace={trace} labels={labels} formatValue={formatValue} />
+        <BuilderNodeStatusBadge trace={p.trace} labels={p.labels} formatValue={p.formatValue} />
       </div>
       <div className="min-w-0">
-        <span className="block truncate text-xs font-semibold text-foreground">{node.name}</span>
-        {node.description && (
-          <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
-            {node.description}
+        <span className="block truncate text-[12px] font-semibold text-foreground">
+          {p.node.name}
+        </span>
+        {p.node.description && (
+          <span className="mt-0.5 block truncate text-[10.5px] text-muted-foreground">
+            {p.node.description}
           </span>
         )}
       </div>
@@ -999,43 +1019,36 @@ const BuilderCanvasNodeCard = ({
 const isBuilderNodeKind = (value: string): value is WorkflowBuilderNodeKind =>
   BUILDER_NODE_KINDS.some((kind) => kind === value);
 
-const BuilderCanvasStage = ({
-  nodes,
-  edges,
-  selectedNodeId,
-  tracesById,
-  labels,
-  formatValue,
-  onSelectNode,
-}: Omit<BuilderCanvasPaneProps, "regionLabel" | "onDropKind">) => {
-  const bounds = computeBuilderCanvasBounds(nodes);
+const BuilderCanvasStage = (p: Omit<BuilderCanvasPaneProps, "regionLabel" | "onDropKind">) => {
+  const bounds = computeBuilderCanvasBounds(p.nodes);
   return (
     <div
       className="relative"
       style={{
         width: bounds.width,
         height: bounds.height,
-        backgroundImage: "radial-gradient(circle, var(--ui-border) 1.5px, transparent 1.5px)",
-        backgroundSize: "20px 20px",
+        backgroundImage:
+          "radial-gradient(circle, color-mix(in srgb, var(--ui-border) 85%, transparent) 1px, transparent 1px)",
+        backgroundSize: "16px 16px",
       }}
     >
       <BuilderEdgesSvg
-        nodes={nodes}
-        edges={edges}
+        nodes={p.nodes}
+        edges={p.edges}
         width={bounds.width}
         height={bounds.height}
-        tracesById={tracesById}
+        tracesById={p.tracesById}
       />
-      <BuilderEdgeLabels nodes={nodes} edges={edges} />
-      {nodes.map((node) => (
+      <BuilderEdgeLabels nodes={p.nodes} edges={p.edges} />
+      {p.nodes.map((node) => (
         <BuilderCanvasNodeCard
           key={node.id}
           node={node}
-          selected={node.id === selectedNodeId}
-          trace={tracesById.get(node.id)}
-          labels={labels}
-          formatValue={formatValue}
-          onSelect={onSelectNode}
+          selected={node.id === p.selectedNodeId}
+          trace={p.tracesById.get(node.id)}
+          labels={p.labels}
+          formatValue={p.formatValue}
+          onSelect={p.onSelectNode}
         />
       ))}
     </div>
@@ -1068,7 +1081,7 @@ const BuilderCanvasPane = (props: BuilderCanvasPaneProps) => {
       aria-label={props.regionLabel}
       data-slot="workflow-builder-canvas"
       data-drop-active={dropActive ? "true" : undefined}
-      className="relative flex min-h-0 flex-1 flex-col bg-background"
+      className="relative flex min-h-0 flex-1 flex-col bg-background/60"
     >
       <div
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
@@ -1113,12 +1126,9 @@ const BuilderParamRow = ({
   labels: WorkflowBuilderLabels;
   onChange: (index: number, next: WorkflowBuilderNodeParam) => void;
 }) => (
-  <div className="flex flex-col gap-1 rounded-lg border border-border bg-background p-2">
+  <div className="flex flex-col gap-1.5 rounded-lg bg-card p-2 shadow-[0_0_0_0.5px_var(--ui-border)]">
     <div className="flex items-center justify-between gap-2">
-      <label
-        htmlFor={`${uid}-param-${index}`}
-        className="text-[11px] font-medium text-muted-foreground"
-      >
+      <label htmlFor={`${uid}-param-${index}`} className="text-[11px] font-medium text-foreground">
         {param.label || param.key}
       </label>
       <span className="font-mono text-[10px] text-muted-foreground">{param.key}</span>
@@ -1152,7 +1162,7 @@ const BuilderInspectorMeta = ({
         <BuilderNodeKindIcon kind={node.kind} />
         {getBuilderKindLabel(node.kind, labels)}
       </span>
-      <span className="font-mono text-[11px] text-muted-foreground">
+      <span className="font-mono text-[10.5px] text-muted-foreground tabular-nums">
         {labels.positionSummary(
           formatBuilderNumber(node.x, formatValue),
           formatBuilderNumber(node.y, formatValue),
@@ -1160,7 +1170,8 @@ const BuilderInspectorMeta = ({
       </span>
     </div>
     {trace?.status === "completed" && (
-      <div className="rounded-lg bg-success/12 px-2.5 py-1.5 text-[11px] font-medium text-success">
+      <div className="inline-flex w-fit items-center gap-1.5 rounded-full bg-success/12 px-2.5 py-1 text-[11px] font-medium text-success tabular-nums">
+        <Check className="size-3 shrink-0" aria-hidden="true" />
         {labels.stepStatusCompleted} ·{" "}
         {labels.stepDurationLabel(formatBuilderNumber(trace.durationMs, formatValue))}
       </div>
@@ -1184,8 +1195,8 @@ const BuilderInspectorBasicFields = ({
   onDescriptionChange: (next: string) => void;
 }) => (
   <>
-    <label htmlFor={`${uid}-name`} className="flex flex-col gap-1 text-xs text-foreground">
-      <span>{labels.fieldNodeName}</span>
+    <label htmlFor={`${uid}-name`} className="flex flex-col gap-1 text-[11.5px] text-foreground">
+      <span className="font-medium text-muted-foreground">{labels.fieldNodeName}</span>
       <input
         id={`${uid}-name`}
         type="text"
@@ -1195,8 +1206,8 @@ const BuilderInspectorBasicFields = ({
         className={builderInputClass}
       />
     </label>
-    <label htmlFor={`${uid}-desc`} className="flex flex-col gap-1 text-xs text-foreground">
-      <span>{labels.fieldNodeDescription}</span>
+    <label htmlFor={`${uid}-desc`} className="flex flex-col gap-1 text-[11.5px] text-foreground">
+      <span className="font-medium text-muted-foreground">{labels.fieldNodeDescription}</span>
       <textarea
         id={`${uid}-desc`}
         value={description}
@@ -1222,7 +1233,7 @@ const BuilderInspectorParamsSection = ({
 }) => (
   <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
     <div className="flex items-center justify-between gap-2">
-      <legend className="p-0 text-xs font-semibold text-foreground">
+      <legend className="p-0 text-[11.5px] font-semibold text-foreground">
         {labels.fieldParamsHeading}
       </legend>
       <button type="button" onClick={onAddParam} className={builderSecondaryButtonClass}>
@@ -1285,13 +1296,13 @@ const BuilderInspectorFooter = ({
   justSaved: boolean;
   labels: WorkflowBuilderLabels;
 }) => (
-  <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
+  <div className="flex items-center justify-between gap-2 border-t border-border/60 pt-3">
     <span className="inline-flex items-center gap-1 text-[11px] text-success">
       {justSaved && <Check className="size-3" aria-hidden="true" />}
       {justSaved ? labels.savedHint : ""}
     </span>
     <button type="submit" className={builderPrimaryButtonClass}>
-      <Save className="size-3.5" aria-hidden="true" />
+      <Save className="size-3" aria-hidden="true" />
       {labels.saveNodeAction}
     </button>
   </div>
@@ -1359,10 +1370,10 @@ const BuilderInspectorPane = ({
   <aside
     aria-label={regionLabel}
     data-slot="workflow-builder-inspector"
-    className="flex min-h-0 flex-col border-t border-border bg-card @[900px]:border-t-0 @[900px]:border-l"
+    className="flex min-h-0 flex-col border-t border-border/60 bg-card @[900px]:border-t-0 @[900px]:border-l"
   >
-    <div className="border-b border-border px-3 py-2.5">
-      <h2 className="m-0 text-xs font-semibold text-foreground">{labels.inspectorTitle}</h2>
+    <div className="border-b border-border/60 px-3 py-2">
+      <h2 className="m-0 text-[11.5px] font-semibold text-foreground">{labels.inspectorTitle}</h2>
     </div>
     <div
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex

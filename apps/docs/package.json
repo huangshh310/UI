@@ -16,6 +16,7 @@
     "@lobehub/icons": "catalog:",
     "@lobehub/ui": "catalog:",
     "@matt-ui/motion": "workspace:*",
+    "@matt-ui/screens": "workspace:*",
     "@matt-ui/tokens": "workspace:*",
     "@matt-ui/ui": "workspace:*",
     "@matt-ui/web-components": "workspace:*",

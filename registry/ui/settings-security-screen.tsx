@@ -17,27 +17,17 @@ import {
 } from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
-import {
-  AlertTriangle,
-  CheckCircle2,
-  GlobeLock,
-  KeyRound,
-  LogOut,
-  Network,
-  Plus,
-  ShieldAlert,
-  Trash2,
-  X,
-} from "lucide-react";
+import { AlertTriangle, CheckCircle2, LogOut, Plus, Trash2, X } from "lucide-react";
 import { type ComponentProps, useCallback, useId, useMemo, useState } from "react";
 
 export const settingsSecurityRootVariants = cva(
-  "@container relative box-border flex w-full min-w-0 flex-col bg-background text-sm text-foreground antialiased",
+  "@container relative box-border flex w-full min-w-0 flex-col bg-card text-sm text-foreground antialiased",
   {
     variants: {
       inShell: {
-        true: "min-h-full bg-card",
-        false: "min-h-[640px] overflow-hidden rounded-2xl border border-border",
+        true: "h-full min-h-0 bg-card",
+        false:
+          "min-h-[640px] overflow-hidden rounded-2xl bg-card shadow-[0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { inShell: false },
@@ -45,13 +35,12 @@ export const settingsSecurityRootVariants = cva(
 );
 
 export const settingsSecurityNavItemVariants = cva(
-  "box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border-0 px-2.5 py-1.5 text-left text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       active: {
-        true: "border-border bg-secondary shadow-xs text-foreground",
-        false:
-          "border-transparent bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
+        true: "bg-card text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]",
+        false: "bg-transparent text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
       },
     },
     defaultVariants: { active: false },
@@ -59,12 +48,12 @@ export const settingsSecurityNavItemVariants = cva(
 );
 
 export const settingsSecuritySwitchTrackVariants = cva(
-  "relative box-border inline-flex h-5 w-9 shrink-0 cursor-pointer appearance-none items-center rounded-full border p-0.5 transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "relative box-border inline-flex h-5 w-8 shrink-0 cursor-pointer appearance-none items-center rounded-full border-0 p-0.5 transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       checked: {
-        true: "border-transparent bg-primary",
-        false: "border-border bg-muted",
+        true: "bg-primary",
+        false: "bg-muted shadow-[inset_0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { checked: false },
@@ -72,11 +61,11 @@ export const settingsSecuritySwitchTrackVariants = cva(
 );
 
 export const settingsSecuritySwitchThumbVariants = cva(
-  "pointer-events-none block size-3.5 rounded-full bg-background transition-transform duration-(--ui-duration-fast)",
+  "pointer-events-none block size-3.5 rounded-full bg-background shadow-xs transition-transform duration-(--ui-duration-fast) motion-reduce:transition-none",
   {
     variants: {
       checked: {
-        true: "translate-x-4",
+        true: "translate-x-3.5",
         false: "translate-x-0",
       },
     },
@@ -85,14 +74,14 @@ export const settingsSecuritySwitchThumbVariants = cva(
 );
 
 export const settingsSecurityBadgeVariants = cva(
-  "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-medium",
+  "inline-flex shrink-0 items-center rounded-[5px] px-1.5 py-0.5 text-[11px] leading-none font-medium",
   {
     variants: {
       tone: {
         success: "bg-success/12 text-success",
         warning: "bg-warning/14 text-warning",
         destructive: "bg-destructive/12 text-destructive",
-        muted: "bg-muted text-muted-foreground",
+        muted: "bg-secondary text-muted-foreground",
       },
     },
     defaultVariants: { tone: "muted" },
@@ -100,28 +89,28 @@ export const settingsSecurityBadgeVariants = cva(
 );
 
 export const settingsSecurityScrollClass =
-  "flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:p-6";
+  "flex min-h-0 flex-1 flex-col overflow-y-auto bg-card outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const settingsSecurityCardClass =
-  "box-border flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-4 @[640px]:p-5";
+  "box-border flex min-w-0 flex-col overflow-hidden rounded-xl bg-card shadow-[0_0_0_0.5px_var(--ui-border)]";
 
 export const settingsSecurityDangerCardClass =
-  "box-border flex min-w-0 flex-col gap-4 rounded-2xl border border-destructive bg-card p-4 @[640px]:p-5";
+  "box-border flex min-w-0 flex-col overflow-hidden rounded-xl bg-card shadow-[0_0_0_0.5px_var(--ui-destructive)]";
 
 export const settingsSecurityInputClass =
-  "box-border h-9 w-full min-w-0 rounded-lg border border-border shadow-xs bg-background px-3 text-xs text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border h-8 w-full min-w-0 rounded-md border-0 bg-card px-2.5 text-xs text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
 
 export const settingsSecurityPrimaryBtnClass =
-  "box-border inline-flex h-9 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3.5 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
+  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-md border-0 bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none";
 
 export const settingsSecuritySecondaryBtnClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-md border-0 bg-card px-2.5 text-xs font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none";
 
 export const settingsSecurityDangerGhostBtnClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-destructive transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/12 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-md border-0 bg-card px-2.5 text-xs font-medium text-destructive shadow-[0_0_0_0.5px_var(--ui-destructive)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none";
 
 export const settingsSecurityDangerSolidBtnClass =
-  "box-border inline-flex h-9 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-destructive px-3.5 text-xs font-medium text-destructive-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
+  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-md border-0 bg-destructive px-3 text-xs font-medium text-destructive-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none";
 export type SettingsSecurityDomainStatus = "verified" | "pending" | "failed";
 
 export interface SettingsSecurityNavSection {
@@ -515,7 +504,7 @@ const SettingsSecurityNavGroupBlock = ({
           >
             <span className="truncate">{item.label}</span>
             {item.badge && (
-              <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+              <span className="shrink-0 rounded-[5px] bg-secondary/70 px-1.5 py-0.5 font-mono text-[10.5px] leading-none text-muted-foreground tabular-nums">
                 {item.badge}
               </span>
             )}
@@ -540,7 +529,7 @@ const SettingsSecuritySidebar = ({
   return (
     <div
       data-slot="settings-security-sidebar"
-      className="box-border flex shrink-0 flex-col gap-3 border-b border-border bg-muted/40 p-3 @[760px]:border-r @[760px]:border-b-0 @[760px]:p-4"
+      className="box-border flex shrink-0 flex-col gap-3 border-b border-border/50 bg-secondary/30 p-3 @[760px]:border-r @[760px]:border-b-0 @[760px]:p-4"
     >
       <p className="m-0 px-2 text-xs font-semibold text-foreground">
         {heading ?? labels.settingsNavHeading}
@@ -568,9 +557,11 @@ interface SettingsSecurityHeaderProps {
 const SettingsSecurityHeader = ({ title, subtitle, labels }: SettingsSecurityHeaderProps) => (
   <header
     data-slot="settings-security-header"
-    className="flex flex-col gap-1 border-b border-border pb-4"
+    className="flex flex-col gap-1 border-b border-border/50 pb-4"
   >
-    <h2 className="m-0 text-lg font-semibold text-foreground">{title ?? labels.defaultTitle}</h2>
+    <h2 className="m-0 text-base font-semibold tracking-tight text-foreground">
+      {title ?? labels.defaultTitle}
+    </h2>
     {subtitle && <p className="m-0 text-xs text-muted-foreground">{subtitle}</p>}
   </header>
 );
@@ -784,11 +775,13 @@ const SecurityDomainRow = ({
   <li
     data-slot="settings-security-domain-row"
     data-domain-id={item.id}
-    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-background p-3.5"
+    className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
   >
     <div className="flex min-w-0 flex-1 flex-col gap-1">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-mono text-xs font-semibold text-foreground">{item.domain}</span>
+        <span className="font-mono text-xs font-medium text-foreground tabular-nums">
+          {item.domain}
+        </span>
         <span
           className={settingsSecurityBadgeVariants({
             tone: resolveSettingsSecurityDomainTone(item.status),
@@ -800,13 +793,15 @@ const SecurityDomainRow = ({
       {item.verificationRecord && (
         <div className="flex flex-wrap items-center gap-1 text-[11px] text-muted-foreground">
           <span>{labels.domainRecordPrefix}</span>
-          <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-foreground">
+          <code className="rounded-[5px] bg-secondary/60 px-1.5 py-0.5 font-mono text-foreground tabular-nums">
             {item.verificationRecord}
           </code>
         </div>
       )}
       {(item.verifiedAt || item.addedAt) && (
-        <span className="text-[11px] text-muted-foreground">{item.verifiedAt ?? item.addedAt}</span>
+        <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+          {item.verifiedAt ?? item.addedAt}
+        </span>
       )}
     </div>
     <SecurityDomainRowActions item={item} labels={labels} onVerify={onVerify} onRemove={onRemove} />
@@ -874,7 +869,7 @@ const SecurityDomainAddBar = ({ domains, labels, onAddDomain }: SecurityDomainAd
   };
 
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-1.5 border-b border-border/50 px-4 py-3.5">
       <label htmlFor={inputId} className="text-xs font-medium text-foreground">
         {labels.domainInputLabel}
       </label>
@@ -912,34 +907,33 @@ const SettingsSecurityDomainsSection = ({
   onVerifyDomain,
   onRemoveDomain,
 }: SettingsSecurityDomainsSectionProps) => (
-  <section data-slot="settings-security-domains-section" className={settingsSecurityCardClass}>
-    <div className="flex items-start gap-2.5">
-      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-info">
-        <GlobeLock className="size-4" aria-hidden="true" />
-      </span>
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <h2 className="m-0 text-sm font-semibold text-foreground">{labels.domainsSectionTitle}</h2>
-        <p className="m-0 text-xs text-muted-foreground">{labels.domainsSectionDescription}</p>
-      </div>
+  <section data-slot="settings-security-domains-section" className="flex min-w-0 flex-col gap-2.5">
+    <div className="flex min-w-0 flex-col gap-0.5">
+      <h2 className="m-0 text-sm font-semibold text-foreground">{labels.domainsSectionTitle}</h2>
+      <p className="m-0 text-xs text-muted-foreground">{labels.domainsSectionDescription}</p>
     </div>
-    <SecurityDomainAddBar domains={domains} labels={labels} onAddDomain={onAddDomain} />
-    {domains.length === 0 ? (
-      <p className="m-0 rounded-xl border border-dashed border-border bg-muted/40 p-4 text-center text-xs text-muted-foreground">
-        {labels.domainsEmpty}
-      </p>
-    ) : (
-      <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
-        {domains.map((item) => (
-          <SecurityDomainRow
-            key={item.id}
-            item={item}
-            labels={labels}
-            onVerify={() => onVerifyDomain(item.id)}
-            onRemove={() => onRemoveDomain(item.id)}
-          />
-        ))}
-      </ul>
-    )}
+    <div className={settingsSecurityCardClass}>
+      <SecurityDomainAddBar domains={domains} labels={labels} onAddDomain={onAddDomain} />
+      {domains.length === 0 ? (
+        <div className="p-4">
+          <p className="m-0 rounded-[10px] bg-secondary/45 px-4 py-3.5 text-center text-xs text-muted-foreground">
+            {labels.domainsEmpty}
+          </p>
+        </div>
+      ) : (
+        <ul className="m-0 flex list-none flex-col divide-y divide-border/50 p-0">
+          {domains.map((item) => (
+            <SecurityDomainRow
+              key={item.id}
+              item={item}
+              labels={labels}
+              onVerify={() => onVerifyDomain(item.id)}
+              onRemove={() => onRemoveDomain(item.id)}
+            />
+          ))}
+        </ul>
+      )}
+    </div>
   </section>
 );
 const SecurityPolicyRow = ({
@@ -954,11 +948,11 @@ const SecurityPolicyRow = ({
   <li
     data-slot="settings-security-policy-row"
     data-policy-id={policy.id}
-    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-background p-3.5"
+    className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
   >
     <div className="flex min-w-0 flex-1 flex-col gap-0.5">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-semibold text-foreground">{policy.title}</span>
+        <span className="text-xs font-medium text-foreground">{policy.title}</span>
         {policy.providerLabel && (
           <span className={settingsSecurityBadgeVariants({ tone: "muted" })}>
             {policy.providerLabel}
@@ -1004,30 +998,28 @@ const SettingsSecurityPoliciesSection = ({
   if (policies.length === 0) return null;
 
   return (
-    <section data-slot="settings-security-policies-section" className={settingsSecurityCardClass}>
-      <div className="flex items-start gap-2.5">
-        <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-info">
-          <KeyRound className="size-4" aria-hidden="true" />
-        </span>
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <h2 className="m-0 text-sm font-semibold text-foreground">
-            {labels.policiesSectionTitle}
-          </h2>
-          <p className="m-0 text-xs text-muted-foreground">{labels.policiesSectionDescription}</p>
-        </div>
+    <section
+      data-slot="settings-security-policies-section"
+      className="flex min-w-0 flex-col gap-2.5"
+    >
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <h2 className="m-0 text-sm font-semibold text-foreground">{labels.policiesSectionTitle}</h2>
+        <p className="m-0 text-xs text-muted-foreground">{labels.policiesSectionDescription}</p>
       </div>
-      <fieldset className="m-0 border-0 p-0">
-        <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
-          {policies.map((policy) => (
-            <SecurityPolicyRow
-              key={policy.id}
-              policy={policy}
-              labels={labels}
-              onToggle={() => onTogglePolicy(policy.id, !policy.enabled)}
-            />
-          ))}
-        </ul>
-      </fieldset>
+      <div className={settingsSecurityCardClass}>
+        <fieldset className="m-0 border-0 p-0">
+          <ul className="m-0 flex list-none flex-col divide-y divide-border/50 p-0">
+            {policies.map((policy) => (
+              <SecurityPolicyRow
+                key={policy.id}
+                policy={policy}
+                labels={labels}
+                onToggle={() => onTogglePolicy(policy.id, !policy.enabled)}
+              />
+            ))}
+          </ul>
+        </fieldset>
+      </div>
     </section>
   );
 };
@@ -1044,17 +1036,17 @@ const SecurityIpRuleRow = ({
   <li
     data-slot="settings-security-ip-row"
     data-ip-rule-id={rule.id}
-    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-background px-3.5 py-2.5"
+    className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
   >
     <div className="flex min-w-0 flex-1 flex-col gap-0.5">
       <div className="flex flex-wrap items-center gap-2">
-        <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs font-medium text-foreground">
+        <code className="rounded-[5px] bg-secondary/60 px-1.5 py-0.5 font-mono text-xs font-medium text-foreground tabular-nums">
           {rule.cidr}
         </code>
         {rule.label && <span className="text-xs text-foreground">{rule.label}</span>}
       </div>
       {(rule.addedBy || rule.createdAt) && (
-        <span className="text-[11px] text-muted-foreground">
+        <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
           {[rule.addedBy, rule.createdAt].filter(Boolean).join(" · ")}
         </span>
       )}
@@ -1096,7 +1088,7 @@ const SecurityIpAddInputs = (props: SecurityIpAddInputsProps) => {
           value={props.cidr}
           placeholder={props.labels.ipCidrPlaceholder}
           onChange={(event) => props.onCidrChange(event.target.value)}
-          className={`${settingsSecurityInputClass} font-mono`}
+          className={`${settingsSecurityInputClass} font-mono tabular-nums`}
         />
       </div>
       <div className="flex flex-col gap-1">
@@ -1149,7 +1141,7 @@ const SecurityIpAddForm = ({
   };
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2 border-b border-border/50 px-4 py-3.5">
       <SecurityIpAddInputs
         cidr={cidr}
         note={note}
@@ -1183,33 +1175,32 @@ const SettingsSecurityIpRulesSection = ({
   onAddIpRule,
   onRemoveIpRule,
 }: SettingsSecurityIpRulesSectionProps) => (
-  <section data-slot="settings-security-ip-section" className={settingsSecurityCardClass}>
-    <div className="flex items-start gap-2.5">
-      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-info">
-        <Network className="size-4" aria-hidden="true" />
-      </span>
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <h2 className="m-0 text-sm font-semibold text-foreground">{labels.ipRulesSectionTitle}</h2>
-        <p className="m-0 text-xs text-muted-foreground">{labels.ipRulesSectionDescription}</p>
-      </div>
+  <section data-slot="settings-security-ip-section" className="flex min-w-0 flex-col gap-2.5">
+    <div className="flex min-w-0 flex-col gap-0.5">
+      <h2 className="m-0 text-sm font-semibold text-foreground">{labels.ipRulesSectionTitle}</h2>
+      <p className="m-0 text-xs text-muted-foreground">{labels.ipRulesSectionDescription}</p>
     </div>
-    <SecurityIpAddForm labels={labels} onAddIpRule={onAddIpRule} />
-    {ipRules.length === 0 ? (
-      <p className="m-0 rounded-xl border border-dashed border-border bg-muted/40 p-4 text-center text-xs text-muted-foreground">
-        {labels.ipRulesEmpty}
-      </p>
-    ) : (
-      <ul className="m-0 flex list-none flex-col gap-2 p-0">
-        {ipRules.map((rule) => (
-          <SecurityIpRuleRow
-            key={rule.id}
-            rule={rule}
-            labels={labels}
-            onRemove={() => onRemoveIpRule(rule.id)}
-          />
-        ))}
-      </ul>
-    )}
+    <div className={settingsSecurityCardClass}>
+      <SecurityIpAddForm labels={labels} onAddIpRule={onAddIpRule} />
+      {ipRules.length === 0 ? (
+        <div className="p-4">
+          <p className="m-0 rounded-[10px] bg-secondary/45 px-4 py-3.5 text-center text-xs text-muted-foreground">
+            {labels.ipRulesEmpty}
+          </p>
+        </div>
+      ) : (
+        <ul className="m-0 flex list-none flex-col divide-y divide-border/50 p-0">
+          {ipRules.map((rule) => (
+            <SecurityIpRuleRow
+              key={rule.id}
+              rule={rule}
+              labels={labels}
+              onRemove={() => onRemoveIpRule(rule.id)}
+            />
+          ))}
+        </ul>
+      )}
+    </div>
   </section>
 );
 interface SecuritySignOutRowProps {
@@ -1224,44 +1215,49 @@ const SecuritySignOutRow = (props: SecuritySignOutRowProps) => {
   const activeCount = props.signedOutAll ? 0 : props.dangerZone?.activeSessionsCount;
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive bg-destructive/12 p-3.5">
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold text-foreground">
-            {props.labels.signOutAllTitle}
-          </span>
-          {activeCount !== undefined && (
-            <span className="rounded-full bg-card px-2 py-0.5 font-mono text-[11px] text-destructive">
-              {props.labels.signOutAllSessionsBadge(
-                formatSettingsSecurityNumber(activeCount, props.formatValue),
-              )}
+    <div className="flex flex-col divide-y divide-border/50">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-medium text-foreground">
+              {props.labels.signOutAllTitle}
+            </span>
+            {activeCount !== undefined && (
+              <span
+                className={`${settingsSecurityBadgeVariants({ tone: "destructive" })} font-mono tabular-nums`}
+              >
+                {props.labels.signOutAllSessionsBadge(
+                  formatSettingsSecurityNumber(activeCount, props.formatValue),
+                )}
+              </span>
+            )}
+          </div>
+          <p className="m-0 text-xs text-muted-foreground">
+            {props.dangerZone?.description ?? props.labels.signOutAllDescription}
+          </p>
+          {!props.signedOutAll && props.dangerZone?.lastSignOutAllAt && (
+            <span className="mt-0.5 font-mono text-[11px] text-muted-foreground tabular-nums">
+              {props.dangerZone.lastSignOutAllAt}
             </span>
           )}
         </div>
-        <p className="m-0 text-xs text-muted-foreground">
-          {props.dangerZone?.description ?? props.labels.signOutAllDescription}
-        </p>
-        {props.signedOutAll ? (
-          <span className="mt-0.5 text-[11px] font-medium text-destructive">
-            {props.labels.signedOutAllHint}
-          </span>
-        ) : (
-          props.dangerZone?.lastSignOutAllAt && (
-            <span className="mt-0.5 text-[11px] text-muted-foreground">
-              {props.dangerZone.lastSignOutAllAt}
-            </span>
-          )
-        )}
+        <button
+          type="button"
+          data-slot="settings-security-signout-trigger"
+          onClick={props.onOpenSignOutDialog}
+          className={`${settingsSecurityDangerGhostBtnClass} h-8 px-3`}
+        >
+          <LogOut className="size-3.5" aria-hidden="true" />
+          {props.labels.signOutAllTriggerAction}
+        </button>
       </div>
-      <button
-        type="button"
-        data-slot="settings-security-signout-trigger"
-        onClick={props.onOpenSignOutDialog}
-        className={settingsSecurityDangerSolidBtnClass}
-      >
-        <LogOut className="size-3.5" aria-hidden="true" />
-        {props.labels.signOutAllTriggerAction}
-      </button>
+      {props.signedOutAll && (
+        <div className="px-4 py-3">
+          <p className="m-0 rounded-[10px] bg-secondary/45 px-3 py-2 text-xs font-medium text-destructive">
+            {props.labels.signedOutAllHint}
+          </p>
+        </div>
+      )}
     </div>
   );
 };
@@ -1281,23 +1277,20 @@ const SettingsSecurityDangerSection = ({
   formatValue,
   onOpenSignOutDialog,
 }: SettingsSecurityDangerSectionProps) => (
-  <section data-slot="settings-security-danger-section" className={settingsSecurityDangerCardClass}>
-    <div className="flex items-start gap-2.5">
-      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-destructive/12 text-destructive">
-        <ShieldAlert className="size-4" aria-hidden="true" />
-      </span>
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <h2 className="m-0 text-sm font-semibold text-destructive">{labels.dangerSectionTitle}</h2>
-        <p className="m-0 text-xs text-muted-foreground">{labels.dangerSectionDescription}</p>
-      </div>
+  <section data-slot="settings-security-danger-section" className="flex min-w-0 flex-col gap-2.5">
+    <div className="flex min-w-0 flex-col gap-0.5">
+      <h2 className="m-0 text-sm font-semibold text-destructive">{labels.dangerSectionTitle}</h2>
+      <p className="m-0 text-xs text-muted-foreground">{labels.dangerSectionDescription}</p>
     </div>
-    <SecuritySignOutRow
-      dangerZone={dangerZone}
-      signedOutAll={signedOutAll}
-      labels={labels}
-      formatValue={formatValue}
-      onOpenSignOutDialog={onOpenSignOutDialog}
-    />
+    <div className={settingsSecurityDangerCardClass}>
+      <SecuritySignOutRow
+        dangerZone={dangerZone}
+        signedOutAll={signedOutAll}
+        labels={labels}
+        formatValue={formatValue}
+        onOpenSignOutDialog={onOpenSignOutDialog}
+      />
+    </div>
   </section>
 );
 
@@ -1312,9 +1305,7 @@ const SecuritySignOutDialogHeader = ({
 }) => (
   <div className="flex items-start justify-between gap-2">
     <div className="flex items-center gap-2">
-      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-destructive/12 text-destructive">
-        <AlertTriangle className="size-4" aria-hidden="true" />
-      </span>
+      <AlertTriangle className="size-4 shrink-0 text-destructive" aria-hidden="true" />
       <h2 id={titleId} className="m-0 text-sm font-semibold text-foreground">
         {labels.signOutDialogTitle}
       </h2>
@@ -1323,7 +1314,7 @@ const SecuritySignOutDialogHeader = ({
       type="button"
       aria-label={labels.cancelAction}
       onClick={onClose}
-      className="box-border inline-flex size-7 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
+      className="box-border inline-flex size-7 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring motion-reduce:transition-none"
     >
       <X className="size-4" aria-hidden="true" />
     </button>
@@ -1342,7 +1333,11 @@ const SecuritySignOutDialogFooter = ({
   onConfirm: () => void;
 }) => (
   <div className="flex items-center justify-end gap-2">
-    <button type="button" onClick={onClose} className={settingsSecuritySecondaryBtnClass}>
+    <button
+      type="button"
+      onClick={onClose}
+      className={`${settingsSecuritySecondaryBtnClass} h-8 px-3`}
+    >
       {labels.cancelAction}
     </button>
     <button
@@ -1387,10 +1382,10 @@ const SettingsSecuritySignOutDialog = ({
         open
         aria-labelledby={titleId}
         data-slot="settings-security-signout-dialog"
-        className="static m-0 box-border flex w-full max-w-md flex-col gap-4 rounded-2xl border border-border bg-card p-5 text-foreground shadow-lg"
+        className="static m-0 box-border flex w-full max-w-md flex-col gap-4 rounded-2xl border-0 bg-card p-5 text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]"
       >
         <SecuritySignOutDialogHeader titleId={titleId} labels={labels} onClose={onClose} />
-        <p className="m-0 text-xs leading-relaxed text-muted-foreground">
+        <p className="m-0 rounded-[10px] bg-secondary/45 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
           {labels.signOutDialogDescription(confirmPhrase)}
         </p>
         <div className="flex flex-col gap-1.5">
@@ -1477,12 +1472,14 @@ const SettingsSecurityContent = ({
       tabIndex={0}
       className={settingsSecurityScrollClass}
     >
-      <SettingsSecurityHeader
-        title={state.model.title}
-        subtitle={state.model.subtitle}
-        labels={state.labels}
-      />
-      <SettingsSecurityMainSections state={state} formatValue={formatValue} />
+      <div className="mx-auto flex w-full max-w-[760px] flex-col gap-6 px-6 py-8">
+        <SettingsSecurityHeader
+          title={state.model.title}
+          subtitle={state.model.subtitle}
+          labels={state.labels}
+        />
+        <SettingsSecurityMainSections state={state} formatValue={formatValue} />
+      </div>
     </div>
   </div>
 );
@@ -1512,7 +1509,7 @@ const SecurityScreenRoot = <TSource,>({
       emptyState={props.emptyState}
       errorState={props.errorState}
       labels={state.labels}
-      className="flex min-h-full flex-1 flex-col"
+      className="flex min-h-0 flex-1 flex-col"
     >
       <SettingsSecurityContent state={state} formatValue={props.formatValue} />
     </DataState>

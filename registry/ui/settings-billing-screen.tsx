@@ -24,22 +24,20 @@ import {
   Check,
   CreditCard,
   Download,
-  FileText,
-  Layers,
   Pencil,
-  Sparkles,
   Users,
   X,
 } from "lucide-react";
 import { type ComponentProps, useCallback, useId, useMemo, useState } from "react";
 
 export const settingsBillingRootVariants = cva(
-  "@container relative box-border flex w-full min-w-0 flex-col bg-background text-sm text-foreground antialiased",
+  "@container relative box-border flex w-full min-w-0 flex-col bg-card text-sm text-foreground antialiased",
   {
     variants: {
       inShell: {
-        true: "min-h-full bg-card",
-        false: "min-h-[640px] overflow-hidden rounded-2xl border border-border",
+        true: "h-full min-h-0 bg-card",
+        false:
+          "min-h-[640px] overflow-hidden rounded-2xl bg-card shadow-[0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { inShell: false },
@@ -47,13 +45,12 @@ export const settingsBillingRootVariants = cva(
 );
 
 export const settingsBillingNavItemVariants = cva(
-  "box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border-0 px-2.5 py-1.5 text-left text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       active: {
-        true: "border-border bg-secondary shadow-xs text-foreground",
-        false:
-          "border-transparent bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
+        true: "bg-card text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]",
+        false: "bg-transparent text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
       },
     },
     defaultVariants: { active: false },
@@ -61,13 +58,12 @@ export const settingsBillingNavItemVariants = cva(
 );
 
 export const settingsBillingCycleBtnVariants = cva(
-  "box-border inline-flex cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border inline-flex h-6 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-md border-0 px-2.5 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       active: {
-        true: "border-border bg-card text-foreground",
-        false:
-          "border-transparent bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
+        true: "bg-card text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]",
+        false: "bg-transparent text-muted-foreground hover:text-foreground",
       },
     },
     defaultVariants: { active: false },
@@ -75,12 +71,13 @@ export const settingsBillingCycleBtnVariants = cva(
 );
 
 export const settingsBillingPlanCardVariants = cva(
-  "box-border flex min-w-0 flex-col justify-between gap-4 rounded-xl border p-4 transition-colors duration-(--ui-duration-fast)",
+  "box-border flex min-w-0 flex-col justify-between gap-4 rounded-xl bg-card p-4 transition-shadow duration-(--ui-duration-fast) motion-reduce:transition-none",
   {
     variants: {
       selected: {
-        true: "border-ring/50 bg-secondary",
-        false: "border-border bg-background",
+        true: "bg-secondary/35 shadow-[0_0_0_1px_var(--ui-primary)]",
+        false:
+          "shadow-[0_0_0_0.5px_var(--ui-border)] hover:shadow-[0_0_0_0.5px_var(--ui-border-strong)]",
       },
     },
     defaultVariants: { selected: false },
@@ -88,12 +85,12 @@ export const settingsBillingPlanCardVariants = cva(
 );
 
 export const settingsBillingSwitchTrackVariants = cva(
-  "relative box-border inline-flex h-5 w-9 shrink-0 cursor-pointer appearance-none items-center rounded-full border p-0.5 transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "relative box-border inline-flex h-4.5 w-8 shrink-0 cursor-pointer appearance-none items-center rounded-full border-0 p-0.5 transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       checked: {
-        true: "border-transparent bg-primary",
-        false: "border-border bg-muted",
+        true: "bg-primary",
+        false: "bg-muted",
       },
     },
     defaultVariants: { checked: false },
@@ -101,11 +98,11 @@ export const settingsBillingSwitchTrackVariants = cva(
 );
 
 export const settingsBillingSwitchThumbVariants = cva(
-  "pointer-events-none block size-3.5 rounded-full bg-background transition-transform duration-(--ui-duration-fast)",
+  "pointer-events-none block size-3.5 rounded-full bg-card shadow-xs transition-transform duration-(--ui-duration-fast) motion-reduce:transition-none",
   {
     variants: {
       checked: {
-        true: "translate-x-4",
+        true: "translate-x-3.5",
         false: "translate-x-0",
       },
     },
@@ -114,14 +111,14 @@ export const settingsBillingSwitchThumbVariants = cva(
 );
 
 export const settingsBillingBadgeVariants = cva(
-  "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-medium",
+  "inline-flex shrink-0 items-center rounded-[5px] px-1.5 py-0.5 text-[11px] font-medium leading-none",
   {
     variants: {
       tone: {
         success: "bg-success/12 text-success",
         warning: "bg-warning/14 text-warning",
         destructive: "bg-destructive/12 text-destructive",
-        muted: "bg-muted text-muted-foreground",
+        muted: "bg-secondary text-muted-foreground",
       },
     },
     defaultVariants: { tone: "muted" },
@@ -129,7 +126,7 @@ export const settingsBillingBadgeVariants = cva(
 );
 
 export const settingsBillingQuotaFillVariants = cva(
-  "h-full rounded-full transition-all duration-(--ui-duration-fast)",
+  "h-full rounded-full transition-all duration-(--ui-duration-fast) motion-reduce:transition-none",
   {
     variants: {
       tone: {
@@ -143,28 +140,28 @@ export const settingsBillingQuotaFillVariants = cva(
 );
 
 export const settingsBillingScrollClass =
-  "flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:p-6";
+  "flex min-h-0 flex-1 flex-col overflow-y-auto bg-card outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const settingsBillingCardClass =
-  "box-border flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-4 @[640px]:p-5";
+  "box-border flex min-w-0 flex-col overflow-hidden rounded-xl bg-card shadow-[0_0_0_0.5px_var(--ui-border)]";
 
 export const settingsBillingDangerCardClass =
-  "box-border flex min-w-0 flex-col gap-4 rounded-2xl border border-destructive bg-card p-4 @[640px]:p-5";
+  "box-border flex min-w-0 flex-col overflow-hidden rounded-xl bg-card shadow-[0_0_0_0.5px_var(--ui-destructive)]";
 
 export const settingsBillingInputClass =
-  "box-border h-9 w-full rounded-lg border border-border shadow-xs bg-background px-3 text-xs text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border h-8 w-full rounded-md border-0 bg-card px-2.5 text-xs text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const settingsBillingPrimaryBtnClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
+  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-md border-0 bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none";
 
 export const settingsBillingSecondaryBtnClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-md border-0 bg-card px-2.5 text-xs font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none";
 
 export const settingsBillingDangerGhostBtnClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-destructive transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/12 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
+  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-md border-0 bg-card px-3 text-xs font-medium text-destructive shadow-[0_0_0_0.5px_var(--ui-destructive)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none";
 
 export const settingsBillingDangerSolidBtnClass =
-  "box-border inline-flex h-9 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-destructive px-3.5 text-xs font-medium text-destructive-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
+  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-md border-0 bg-card px-3 text-xs font-medium text-destructive shadow-[0_0_0_0.5px_var(--ui-destructive)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none";
 export type SettingsBillingCycle = "monthly" | "yearly";
 
 export type SettingsBillingInvoiceStatus = "paid" | "open" | "upcoming" | "failed";
@@ -671,7 +668,7 @@ const SettingsBillingNavGroupBlock = ({
           >
             <span className="truncate">{item.label}</span>
             {item.badge && (
-              <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+              <span className="shrink-0 rounded-[5px] bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
                 {item.badge}
               </span>
             )}
@@ -696,7 +693,7 @@ const SettingsBillingSidebar = ({
   return (
     <div
       data-slot="settings-billing-sidebar"
-      className="box-border flex shrink-0 flex-col gap-3 border-b border-border bg-muted/40 p-3 @[760px]:border-r @[760px]:border-b-0 @[760px]:p-4"
+      className="box-border flex shrink-0 flex-col gap-3 border-b border-border/50 bg-secondary/35 p-3 @[760px]:border-r @[760px]:border-b-0 @[760px]:p-4"
     >
       <p className="m-0 px-2 text-xs font-semibold text-foreground">
         {heading ?? labels.settingsNavHeading}
@@ -724,9 +721,11 @@ interface SettingsBillingHeaderProps {
 const SettingsBillingHeader = ({ title, subtitle, labels }: SettingsBillingHeaderProps) => (
   <header
     data-slot="settings-billing-header"
-    className="flex flex-col gap-1 border-b border-border pb-4"
+    className="flex flex-col gap-1 border-b border-border/50 pb-4"
   >
-    <h2 className="m-0 text-lg font-semibold text-foreground">{title ?? labels.defaultTitle}</h2>
+    <h2 className="m-0 text-lg font-semibold tracking-tight text-foreground">
+      {title ?? labels.defaultTitle}
+    </h2>
     {subtitle && <p className="m-0 text-xs text-muted-foreground">{subtitle}</p>}
   </header>
 );
@@ -745,15 +744,18 @@ const BillingQuotaRow = ({
   const limitText = formatSettingsBillingNumber(quota.limit, formatValue);
 
   return (
-    <li data-slot="settings-billing-quota-row" className="flex flex-col gap-1.5">
+    <li
+      data-slot="settings-billing-quota-row"
+      className="flex flex-col gap-1.5 py-2.5 first:pt-0 last:pb-0"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className="font-medium text-foreground">{quota.label}</span>
-        <span className="font-mono text-[11px] text-muted-foreground">
+        <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
           {labels.quotaUsageText(usedText, limitText, quota.unit)}
         </span>
       </div>
       <progress value={percent} max={100} aria-label={quota.label} className="sr-only" />
-      <div aria-hidden="true" className="h-2 w-full overflow-hidden rounded-full bg-muted">
+      <div aria-hidden="true" className="h-1.5 w-full overflow-hidden rounded-full bg-secondary">
         <div
           className={settingsBillingQuotaFillVariants({ tone })}
           style={{ width: `${percent}%` }}
@@ -784,34 +786,79 @@ const BillingOverviewSummaryRow = ({
     subscription.cycle === "yearly" ? labels.yearlyCycleLabel : labels.monthlyCycleLabel;
 
   return (
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div className="flex items-start gap-2.5">
-        <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-info">
-          <CreditCard className="size-4" aria-hidden="true" />
-        </span>
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="m-0 text-sm font-semibold text-foreground">{subscription.planName}</h2>
-            <span
-              className={settingsBillingBadgeVariants({ tone: canceled ? "warning" : "success" })}
-            >
-              {canceled
-                ? labels.canceledBadge
-                : (subscription.statusLabel ?? labels.currentPlanBadge)}
-            </span>
-            <span className={settingsBillingBadgeVariants({ tone: "muted" })}>{cycleText}</span>
-          </div>
-          <p className="m-0 text-xs text-muted-foreground">{labels.overviewSectionDescription}</p>
+    <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4">
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm font-semibold text-foreground">{subscription.planName}</span>
+          <span
+            className={settingsBillingBadgeVariants({ tone: canceled ? "warning" : "success" })}
+          >
+            {canceled
+              ? labels.canceledBadge
+              : (subscription.statusLabel ?? labels.currentPlanBadge)}
+          </span>
+          <span className={settingsBillingBadgeVariants({ tone: "muted" })}>{cycleText}</span>
         </div>
-      </div>
-      <div className="flex flex-col items-start gap-0.5 rounded-xl border border-border bg-background px-3.5 py-2.5 @[640px]:items-end">
-        <span className="text-[11px] text-muted-foreground">{labels.upcomingInvoiceLabel}</span>
-        <span className="font-mono text-lg font-semibold text-foreground">{amountText}</span>
-        <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+        <span className="inline-flex items-center gap-1.5 font-mono text-[11px] tabular-nums text-muted-foreground">
           <Calendar className="size-3 shrink-0" aria-hidden="true" />
           {labels.nextBillingDatePrefix(subscription.nextBillingDate)}
         </span>
       </div>
+      <div className="flex flex-col items-start gap-0.5 rounded-[10px] bg-secondary/45 px-3.5 py-2 @[640px]:items-end">
+        <span className="text-[11px] text-muted-foreground">{labels.upcomingInvoiceLabel}</span>
+        <span className="font-mono text-base font-semibold tabular-nums text-foreground">
+          {amountText}
+        </span>
+      </div>
+    </div>
+  );
+};
+
+const BillingOverviewSeatsRow = ({
+  seatsUsed,
+  seatsTotal,
+  labels,
+  formatValue,
+}: {
+  seatsUsed?: number;
+  seatsTotal?: number;
+  labels: SettingsBillingScreenLabels;
+  formatValue?: (value: number) => string;
+}) => {
+  if (seatsUsed === undefined || seatsTotal === undefined) return null;
+  return (
+    <div className="px-4 py-3">
+      <div className="flex items-center gap-2 rounded-[10px] bg-secondary/45 px-3 py-2 text-xs text-foreground">
+        <Users className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <span className="font-mono tabular-nums">
+          {labels.seatsUsageText(
+            formatSettingsBillingNumber(seatsUsed, formatValue),
+            formatSettingsBillingNumber(seatsTotal, formatValue),
+          )}
+        </span>
+      </div>
+    </div>
+  );
+};
+
+const BillingOverviewQuotasBlock = ({
+  quotas,
+  labels,
+  formatValue,
+}: {
+  quotas: readonly SettingsBillingQuotaItem[];
+  labels: SettingsBillingScreenLabels;
+  formatValue?: (value: number) => string;
+}) => {
+  if (quotas.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-2.5 px-4 py-3.5">
+      <h3 className="m-0 text-xs font-medium text-muted-foreground">{labels.quotasTitle}</h3>
+      <ul className="m-0 flex list-none flex-col divide-y divide-border/50 p-0">
+        {quotas.map((quota) => (
+          <BillingQuotaRow key={quota.id} quota={quota} labels={labels} formatValue={formatValue} />
+        ))}
+      </ul>
     </div>
   );
 };
@@ -833,39 +880,29 @@ const SettingsBillingOverviewSection = ({
   const quotas = subscription.quotas ?? [];
 
   return (
-    <section data-slot="settings-billing-overview-section" className={settingsBillingCardClass}>
-      <BillingOverviewSummaryRow
-        subscription={subscription}
-        canceled={canceled}
-        labels={labels}
-        formatValue={formatValue}
-      />
-      {subscription.seatsUsed !== undefined && subscription.seatsTotal !== undefined && (
-        <div className="flex items-center gap-2 rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground">
-          <Users className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-          <span>
-            {labels.seatsUsageText(
-              formatSettingsBillingNumber(subscription.seatsUsed, formatValue),
-              formatSettingsBillingNumber(subscription.seatsTotal, formatValue),
-            )}
-          </span>
-        </div>
-      )}
-      {quotas.length > 0 && (
-        <div className="flex flex-col gap-3 rounded-xl border border-border bg-background p-3.5">
-          <h3 className="m-0 text-xs font-semibold text-foreground">{labels.quotasTitle}</h3>
-          <ul className="m-0 flex list-none flex-col gap-3 p-0">
-            {quotas.map((quota) => (
-              <BillingQuotaRow
-                key={quota.id}
-                quota={quota}
-                labels={labels}
-                formatValue={formatValue}
-              />
-            ))}
-          </ul>
-        </div>
-      )}
+    <section
+      data-slot="settings-billing-overview-section"
+      className="flex min-w-0 flex-col gap-2.5"
+    >
+      <div className="flex flex-col gap-0.5">
+        <h2 className="m-0 text-sm font-semibold text-foreground">{labels.overviewSectionTitle}</h2>
+        <p className="m-0 text-xs text-muted-foreground">{labels.overviewSectionDescription}</p>
+      </div>
+      <div className={cn(settingsBillingCardClass, "divide-y divide-border/50")}>
+        <BillingOverviewSummaryRow
+          subscription={subscription}
+          canceled={canceled}
+          labels={labels}
+          formatValue={formatValue}
+        />
+        <BillingOverviewSeatsRow
+          seatsUsed={subscription.seatsUsed}
+          seatsTotal={subscription.seatsTotal}
+          labels={labels}
+          formatValue={formatValue}
+        />
+        <BillingOverviewQuotasBlock quotas={quotas} labels={labels} formatValue={formatValue} />
+      </div>
     </section>
   );
 };
@@ -892,7 +929,7 @@ const BillingAddonPriceControl = ({
 
   return (
     <div className="flex items-center gap-3">
-      <span className="font-mono text-xs font-medium text-foreground">
+      <span className="font-mono text-xs font-medium tabular-nums text-foreground">
         {priceText}
         <span className="ml-1 font-sans text-[11px] font-normal text-muted-foreground">{unit}</span>
       </span>
@@ -926,11 +963,11 @@ const BillingAddonRow = ({
   <li
     data-slot="settings-billing-addon-row"
     data-addon-id={addon.id}
-    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-background p-3.5"
+    className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5"
   >
     <div className="flex min-w-0 flex-1 flex-col gap-0.5">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-semibold text-foreground">{addon.name}</span>
+        <span className="text-xs font-medium text-foreground">{addon.name}</span>
         <span
           className={settingsBillingBadgeVariants({ tone: addon.enabled ? "success" : "muted" })}
         >
@@ -969,28 +1006,25 @@ const SettingsBillingAddonsSection = ({
   if (addons.length === 0) return null;
 
   return (
-    <section data-slot="settings-billing-addons-section" className={settingsBillingCardClass}>
-      <div className="flex items-start gap-2.5">
-        <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-info">
-          <Sparkles className="size-4" aria-hidden="true" />
-        </span>
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <h2 className="m-0 text-sm font-semibold text-foreground">{labels.addonsSectionTitle}</h2>
-          <p className="m-0 text-xs text-muted-foreground">{labels.addonsSectionDescription}</p>
-        </div>
+    <section data-slot="settings-billing-addons-section" className="flex min-w-0 flex-col gap-2.5">
+      <div className="flex flex-col gap-0.5">
+        <h2 className="m-0 text-sm font-semibold text-foreground">{labels.addonsSectionTitle}</h2>
+        <p className="m-0 text-xs text-muted-foreground">{labels.addonsSectionDescription}</p>
       </div>
-      <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
-        {addons.map((addon) => (
-          <BillingAddonRow
-            key={addon.id}
-            addon={addon}
-            billingCycle={billingCycle}
-            labels={labels}
-            formatValue={formatValue}
-            onToggle={() => onToggleAddon(addon.id, !addon.enabled)}
-          />
-        ))}
-      </ul>
+      <div className={settingsBillingCardClass}>
+        <ul className="m-0 flex list-none flex-col divide-y divide-border/50 p-0">
+          {addons.map((addon) => (
+            <BillingAddonRow
+              key={addon.id}
+              addon={addon}
+              billingCycle={billingCycle}
+              labels={labels}
+              formatValue={formatValue}
+              onToggle={() => onToggleAddon(addon.id, !addon.enabled)}
+            />
+          ))}
+        </ul>
+      </div>
     </section>
   );
 };
@@ -1007,7 +1041,7 @@ const BillingCycleToggle = ({
 }) => (
   <fieldset
     data-slot="settings-billing-cycle-toggle"
-    className="m-0 inline-flex shrink-0 items-center gap-1 rounded-xl border border-border bg-muted p-1"
+    className="m-0 inline-flex h-7 shrink-0 items-center gap-0.5 rounded-lg border-0 bg-secondary/60 p-0.5"
   >
     <legend className="sr-only">{labels.billingCycleGroupLabel}</legend>
     <button
@@ -1058,7 +1092,7 @@ const BillingPlanFeatures = ({ features }: { features?: readonly string[] }) => 
     <ul className="m-0 flex list-none flex-col gap-1.5 p-0 pt-2 text-xs text-muted-foreground">
       {features.map((feature) => (
         <li key={feature} className="flex items-start gap-1.5">
-          <Check className="mt-0.5 size-3.5 shrink-0 text-info" aria-hidden="true" />
+          <Check className="mt-0.5 size-3.5 shrink-0 text-foreground" aria-hidden="true" />
           <span>{feature}</span>
         </li>
       ))}
@@ -1098,7 +1132,9 @@ const BillingPlanPriceHeader = ({
       </div>
       {plan.description && <p className="m-0 text-xs text-muted-foreground">{plan.description}</p>}
       <div className="flex items-baseline gap-1 pt-1">
-        <span className="font-mono text-xl font-semibold text-foreground">{priceText}</span>
+        <span className="font-mono text-xl font-semibold tabular-nums text-foreground">
+          {priceText}
+        </span>
         <span className="text-xs text-muted-foreground">
           {isYearly ? labels.perYearSuffix : labels.perMonthSuffix}
         </span>
@@ -1175,18 +1211,11 @@ const SettingsBillingPlansSection = ({
   if (plans.length === 0) return null;
 
   return (
-    <section data-slot="settings-billing-plans-section" className={settingsBillingCardClass}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-start gap-2.5">
-          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-info">
-            <Layers className="size-4" aria-hidden="true" />
-          </span>
-          <div className="flex min-w-0 flex-col gap-0.5">
-            <h2 className="m-0 text-sm font-semibold text-foreground">
-              {labels.plansSectionTitle}
-            </h2>
-            <p className="m-0 text-xs text-muted-foreground">{labels.plansSectionDescription}</p>
-          </div>
+    <section data-slot="settings-billing-plans-section" className="flex min-w-0 flex-col gap-2.5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <h2 className="m-0 text-sm font-semibold text-foreground">{labels.plansSectionTitle}</h2>
+          <p className="m-0 text-xs text-muted-foreground">{labels.plansSectionDescription}</p>
         </div>
         <BillingCycleToggle
           billingCycle={billingCycle}
@@ -1195,7 +1224,7 @@ const SettingsBillingPlansSection = ({
           onChangeCycle={onChangeCycle}
         />
       </div>
-      <div className="grid grid-cols-1 gap-3 @[680px]:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 @[640px]:grid-cols-3">
         {plans.map((plan) => (
           <BillingPlanCard
             key={plan.id}
@@ -1386,7 +1415,7 @@ const BillingAddressCard = ({
   return (
     <div
       data-slot="settings-billing-address-card"
-      className="flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-background p-3.5"
+      className="flex min-w-0 flex-col gap-3 px-4 py-4"
     >
       <BillingAddressCardHeader
         editing={editing}
@@ -1554,7 +1583,7 @@ const BillingPaymentCard = ({
   return (
     <div
       data-slot="settings-billing-payment-card"
-      className="flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-background p-3.5"
+      className="flex min-w-0 flex-col gap-3 px-4 py-4"
     >
       <BillingPaymentCardHeader
         isDefault={paymentMethod.isDefault}
@@ -1601,7 +1630,7 @@ const SettingsBillingDetailsSection = ({
   if (!billingAddress && !paymentMethod) return null;
 
   return (
-    <section data-slot="settings-billing-details-section" className={settingsBillingCardClass}>
+    <section data-slot="settings-billing-details-section" className="flex min-w-0 flex-col gap-2.5">
       <div className="flex flex-col gap-0.5">
         <h2 className="m-0 text-sm font-semibold text-foreground">
           {labels.billingDetailsSectionTitle}
@@ -1610,7 +1639,7 @@ const SettingsBillingDetailsSection = ({
           {labels.billingDetailsSectionDescription}
         </p>
       </div>
-      <div className="grid grid-cols-1 gap-3 @[720px]:grid-cols-2">
+      <div className={cn(settingsBillingCardClass, "divide-y divide-border/50")}>
         {billingAddress && (
           <BillingAddressCard
             address={billingAddress}
@@ -1629,6 +1658,28 @@ const SettingsBillingDetailsSection = ({
     </section>
   );
 };
+const BillingInvoiceActionCell = ({
+  invoiceNumber,
+  labels,
+  onDownload,
+}: {
+  invoiceNumber: string;
+  labels: SettingsBillingScreenLabels;
+  onDownload: () => void;
+}) => (
+  <td className="px-4 py-3 text-right whitespace-nowrap">
+    <button
+      type="button"
+      aria-label={labels.downloadInvoiceAriaLabel(invoiceNumber)}
+      onClick={onDownload}
+      className={settingsBillingSecondaryBtnClass}
+    >
+      <Download className="size-3.5" aria-hidden="true" />
+      {labels.downloadInvoiceAction}
+    </button>
+  </td>
+);
+
 const BillingInvoiceRow = ({
   invoice,
   labels,
@@ -1648,9 +1699,9 @@ const BillingInvoiceRow = ({
     <tr
       data-slot="settings-billing-invoice-row"
       data-invoice-id={invoice.id}
-      className="border-t border-border"
+      className="border-b border-border/50 last:border-b-0"
     >
-      <td className="px-3 py-2.5 font-mono text-xs font-medium text-foreground">
+      <td className="px-4 py-3 font-mono text-xs font-medium text-foreground tabular-nums">
         <div>{invoice.number}</div>
         {invoice.periodLabel && (
           <div className="font-sans text-[11px] font-normal text-muted-foreground">
@@ -1658,24 +1709,20 @@ const BillingInvoiceRow = ({
           </div>
         )}
       </td>
-      <td className="px-3 py-2.5 text-xs whitespace-nowrap text-muted-foreground">
+      <td className="px-4 py-3 font-mono text-xs whitespace-nowrap text-muted-foreground tabular-nums">
         {invoice.issuedAt}
       </td>
-      <td className="px-3 py-2.5 font-mono text-xs whitespace-nowrap text-foreground">{amount}</td>
-      <td className="px-3 py-2.5 whitespace-nowrap">
+      <td className="px-4 py-3 font-mono text-xs whitespace-nowrap text-foreground tabular-nums">
+        {amount}
+      </td>
+      <td className="px-4 py-3 whitespace-nowrap">
         <span className={settingsBillingBadgeVariants({ tone })}>{statusLabel}</span>
       </td>
-      <td className="px-3 py-2.5 text-right whitespace-nowrap">
-        <button
-          type="button"
-          aria-label={labels.downloadInvoiceAriaLabel(invoice.number)}
-          onClick={onDownload}
-          className={settingsBillingSecondaryBtnClass}
-        >
-          <Download className="size-3.5" aria-hidden="true" />
-          {labels.downloadInvoiceAction}
-        </button>
-      </td>
+      <BillingInvoiceActionCell
+        invoiceNumber={invoice.number}
+        labels={labels}
+        onDownload={onDownload}
+      />
     </tr>
   );
 };
@@ -1691,33 +1738,35 @@ const BillingInvoicesTable = ({
   formatValue?: (value: number) => string;
   onDownloadInvoice: (invoiceId: string) => void;
 }) => (
-  <div
-    // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-    tabIndex={0}
-    className="overflow-x-auto rounded-xl border border-border bg-background outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
-  >
-    <table className="w-full border-collapse text-left">
-      <thead>
-        <tr className="bg-muted/40 text-[11px] font-medium text-muted-foreground">
-          <th className="px-3 py-2 font-medium">{labels.invoiceNumberColumn}</th>
-          <th className="px-3 py-2 font-medium">{labels.invoiceDateColumn}</th>
-          <th className="px-3 py-2 font-medium">{labels.invoiceAmountColumn}</th>
-          <th className="px-3 py-2 font-medium">{labels.invoiceStatusColumn}</th>
-          <th className="px-3 py-2 text-right font-medium">{labels.invoiceActionColumn}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {invoices.map((invoice) => (
-          <BillingInvoiceRow
-            key={invoice.id}
-            invoice={invoice}
-            labels={labels}
-            formatValue={formatValue}
-            onDownload={() => onDownloadInvoice(invoice.id)}
-          />
-        ))}
-      </tbody>
-    </table>
+  <div className={settingsBillingCardClass}>
+    <div
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+      tabIndex={0}
+      className="overflow-x-auto outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
+    >
+      <table className="w-full border-collapse text-left">
+        <thead>
+          <tr className="border-b border-border/50 text-[11px] font-medium text-muted-foreground">
+            <th className="px-4 py-2.5 font-medium">{labels.invoiceNumberColumn}</th>
+            <th className="px-4 py-2.5 font-medium">{labels.invoiceDateColumn}</th>
+            <th className="px-4 py-2.5 font-medium">{labels.invoiceAmountColumn}</th>
+            <th className="px-4 py-2.5 font-medium">{labels.invoiceStatusColumn}</th>
+            <th className="px-4 py-2.5 text-right font-medium">{labels.invoiceActionColumn}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {invoices.map((invoice) => (
+            <BillingInvoiceRow
+              key={invoice.id}
+              invoice={invoice}
+              labels={labels}
+              formatValue={formatValue}
+              onDownload={() => onDownloadInvoice(invoice.id)}
+            />
+          ))}
+        </tbody>
+      </table>
+    </div>
   </div>
 );
 
@@ -1734,18 +1783,13 @@ const SettingsBillingInvoicesSection = ({
   formatValue,
   onDownloadInvoice,
 }: SettingsBillingInvoicesSectionProps) => (
-  <section data-slot="settings-billing-invoices-section" className={settingsBillingCardClass}>
-    <div className="flex items-start gap-2.5">
-      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-info">
-        <FileText className="size-4" aria-hidden="true" />
-      </span>
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <h2 className="m-0 text-sm font-semibold text-foreground">{labels.invoicesSectionTitle}</h2>
-        <p className="m-0 text-xs text-muted-foreground">{labels.invoicesSectionDescription}</p>
-      </div>
+  <section data-slot="settings-billing-invoices-section" className="flex min-w-0 flex-col gap-2.5">
+    <div className="flex flex-col gap-0.5">
+      <h2 className="m-0 text-sm font-semibold text-foreground">{labels.invoicesSectionTitle}</h2>
+      <p className="m-0 text-xs text-muted-foreground">{labels.invoicesSectionDescription}</p>
     </div>
     {invoices.length === 0 ? (
-      <p className="m-0 rounded-xl border border-dashed border-border bg-muted/40 p-4 text-center text-xs text-muted-foreground">
+      <p className="m-0 rounded-[10px] bg-secondary/45 px-4 py-5 text-center text-xs text-muted-foreground">
         {labels.invoicesEmpty}
       </p>
     ) : (
@@ -1775,37 +1819,35 @@ const SettingsBillingCancelSection = ({
   if (!subscription) return null;
 
   return (
-    <section data-slot="settings-billing-cancel-section" className={settingsBillingDangerCardClass}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="m-0 text-sm font-semibold text-destructive">
-              {labels.cancelSectionTitle}
-            </h2>
+    <section data-slot="settings-billing-cancel-section" className="flex min-w-0 flex-col gap-2.5">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="m-0 text-sm font-semibold text-destructive">{labels.cancelSectionTitle}</h2>
+        {canceled && (
+          <span className={settingsBillingBadgeVariants({ tone: "warning" })}>
+            {labels.canceledBadge}
+          </span>
+        )}
+      </div>
+      <div className={cn(settingsBillingDangerCardClass, "px-4 py-4")}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <p className="m-0 text-xs text-muted-foreground">
+              {subscription.cancelNote ?? labels.cancelSectionDescription}
+            </p>
             {canceled && (
-              <span className={settingsBillingBadgeVariants({ tone: "warning" })}>
-                {labels.canceledBadge}
-              </span>
+              <span className="text-[11px] font-medium text-warning">{labels.canceledNotice}</span>
             )}
           </div>
-          <p className="m-0 text-xs text-muted-foreground">
-            {subscription.cancelNote ?? labels.cancelSectionDescription}
-          </p>
-          {canceled && (
-            <span className="mt-1 text-[11px] font-medium text-warning">
-              {labels.canceledNotice}
-            </span>
-          )}
+          <button
+            type="button"
+            disabled={canceled}
+            data-slot="settings-billing-cancel-trigger"
+            onClick={onOpenCancelDialog}
+            className={settingsBillingDangerGhostBtnClass}
+          >
+            {labels.cancelSubscriptionAction}
+          </button>
         </div>
-        <button
-          type="button"
-          disabled={canceled}
-          data-slot="settings-billing-cancel-trigger"
-          onClick={onOpenCancelDialog}
-          className={settingsBillingDangerGhostBtnClass}
-        >
-          {labels.cancelSubscriptionAction}
-        </button>
       </div>
     </section>
   );
@@ -1822,7 +1864,7 @@ const BillingCancelDialogHeader = ({
 }) => (
   <div className="flex items-start justify-between gap-2">
     <div className="flex items-center gap-2">
-      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-destructive/12 text-destructive">
+      <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-destructive/12 text-destructive">
         <AlertTriangle className="size-4" aria-hidden="true" />
       </span>
       <h2 id={titleId} className="m-0 text-sm font-semibold text-foreground">
@@ -1833,7 +1875,7 @@ const BillingCancelDialogHeader = ({
       type="button"
       aria-label={labels.cancelAction}
       onClick={onClose}
-      className="box-border inline-flex size-7 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
+      className="box-border inline-flex size-7 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring motion-reduce:transition-none"
     >
       <X className="size-4" aria-hidden="true" />
     </button>
@@ -1866,7 +1908,7 @@ const SettingsBillingCancelDialog = ({
         open
         aria-labelledby={titleId}
         data-slot="settings-billing-cancel-dialog"
-        className="static m-0 box-border flex w-full max-w-md flex-col gap-4 rounded-2xl border border-border bg-card p-5 text-foreground shadow-lg"
+        className="static m-0 box-border flex w-full max-w-md flex-col gap-4 rounded-2xl border-0 bg-card p-5 text-foreground shadow-[0_0_0_0.5px_var(--ui-border),var(--ui-shadow-lg)]"
       >
         <BillingCancelDialogHeader titleId={titleId} labels={labels} onClose={onClose} />
         <p className="m-0 text-xs leading-relaxed text-muted-foreground">
@@ -2031,17 +2073,19 @@ const SettingsBillingContent = ({
       tabIndex={0}
       className={settingsBillingScrollClass}
     >
-      <SettingsBillingHeader
-        title={state.model.title}
-        subtitle={state.model.subtitle}
-        labels={state.labels}
-      />
-      <SettingsBillingTopSections state={state} formatValue={formatValue} />
-      <SettingsBillingLowerSections
-        state={state}
-        formatValue={formatValue}
-        onDownloadInvoice={onDownloadInvoice}
-      />
+      <div className="mx-auto flex w-full max-w-[760px] flex-col gap-7 px-6 py-8">
+        <SettingsBillingHeader
+          title={state.model.title}
+          subtitle={state.model.subtitle}
+          labels={state.labels}
+        />
+        <SettingsBillingTopSections state={state} formatValue={formatValue} />
+        <SettingsBillingLowerSections
+          state={state}
+          formatValue={formatValue}
+          onDownloadInvoice={onDownloadInvoice}
+        />
+      </div>
     </div>
   </div>
 );
@@ -2071,7 +2115,7 @@ const SettingsBillingScreenBody = <TSource,>({
       emptyState={props.emptyState}
       errorState={props.errorState}
       labels={state.labels}
-      className="flex min-h-full flex-1 flex-col"
+      className="flex min-h-0 flex-1 flex-col"
     >
       <SettingsBillingContent
         state={state}

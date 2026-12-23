@@ -17,16 +17,16 @@ import {
 } from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
-import { Bot, CalendarClock, Clock, Play, Plus, Repeat } from "lucide-react";
+import { Bot, CalendarClock, Clock, Play, Plus, Repeat, X } from "lucide-react";
 import { type ComponentProps, type FormEvent, useCallback, useId, useMemo, useState } from "react";
 
 export const agentSchedulesRootVariants = cva(
-  "@container relative box-border flex w-full min-w-0 flex-col bg-background text-sm text-foreground antialiased",
+  "@container relative box-border flex w-full min-w-0 flex-col overflow-hidden bg-card text-sm text-foreground antialiased",
   {
     variants: {
       inShell: {
-        true: "min-h-full bg-card",
-        false: "min-h-[680px] overflow-hidden rounded-2xl border border-border",
+        true: "h-full min-h-0 bg-card",
+        false: "min-h-[680px] rounded-2xl shadow-[0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { inShell: false },
@@ -34,15 +34,15 @@ export const agentSchedulesRootVariants = cva(
 );
 
 export const agentSchedulesStatusBadgeVariants = cva(
-  "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium leading-none",
+  "inline-flex shrink-0 items-center gap-1 rounded-[5px] px-1.5 py-0.5 text-[10.5px] font-medium leading-none",
   {
     variants: {
       status: {
         succeeded: "bg-success/12 text-success",
         running: "bg-info/12 text-info",
         failed: "bg-destructive/12 text-destructive",
-        paused: "bg-muted text-muted-foreground",
-        idle: "bg-secondary text-foreground",
+        paused: "bg-secondary text-muted-foreground",
+        idle: "bg-secondary/80 text-foreground",
       },
     },
     defaultVariants: { status: "idle" },
@@ -54,12 +54,12 @@ export const agentSchedulesTimelineDotVariants = cva(
   {
     variants: {
       status: {
-        completed: "size-3.5 border-card bg-success",
-        failed: "size-3.5 border-card bg-destructive",
-        upcoming: "size-3.5 border-border bg-card hover:border-ring/50",
+        completed: "size-3 border-card bg-success",
+        failed: "size-3 border-card bg-destructive",
+        upcoming: "size-3 border-border bg-card hover:border-foreground/45",
       },
       selected: {
-        true: "ring-2 ring-ring ring-offset-2 ring-offset-card",
+        true: "ring-1 ring-signal ring-offset-2 ring-offset-card",
         false: "",
       },
     },
@@ -68,13 +68,12 @@ export const agentSchedulesTimelineDotVariants = cva(
 );
 
 export const agentSchedulesTimelinePillVariants = cva(
-  "relative box-border inline-flex h-7 cursor-pointer appearance-none items-center gap-1.5 overflow-hidden rounded-full border px-2.5 text-[11px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+  "relative box-border inline-flex h-6 cursor-pointer appearance-none items-center gap-1.5 overflow-hidden rounded-[5px] border-0 bg-card px-2 text-[10.5px] font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-shadow duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       selected: {
-        true: "border-border bg-card shadow-xs ring-1 ring-ring/40 text-foreground ring-2 ring-ring ring-offset-1 ring-offset-card",
-        false:
-          "border-border bg-card shadow-xs ring-1 ring-ring/40 text-foreground hover:bg-accent",
+        true: "ring-1 ring-signal",
+        false: "hover:bg-secondary/50",
       },
     },
     defaultVariants: { selected: false },
@@ -82,12 +81,13 @@ export const agentSchedulesTimelinePillVariants = cva(
 );
 
 export const agentSchedulesFilterChipVariants = cva(
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-lg border-0 px-2.5 text-[11.5px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       active: {
-        true: "border-transparent bg-primary text-primary-foreground shadow-xs",
-        false: "border-border bg-background text-foreground hover:bg-accent",
+        true: "bg-primary text-primary-foreground",
+        false:
+          "bg-card text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] hover:bg-secondary/60",
       },
     },
     defaultVariants: { active: false },
@@ -95,12 +95,12 @@ export const agentSchedulesFilterChipVariants = cva(
 );
 
 export const agentSchedulesRowVariants = cva(
-  "box-border flex flex-col justify-between gap-3 rounded-xl border p-3.5 transition-colors duration-(--ui-duration-fast) @[760px]:flex-row @[760px]:items-center motion-reduce:transition-none",
+  "box-border flex flex-col justify-between gap-2.5 border-0 border-b border-border/50 bg-card px-4 py-2.5 transition-colors duration-(--ui-duration-fast) last:border-b-0 @[760px]:flex-row @[760px]:items-center motion-reduce:transition-none",
   {
     variants: {
       selected: {
-        true: "border-ring/50 bg-secondary",
-        false: "border-border bg-background",
+        true: "bg-signal/[0.04] ring-1 ring-inset ring-signal/35",
+        false: "hover:bg-secondary/35",
       },
     },
     defaultVariants: { selected: false },
@@ -108,12 +108,12 @@ export const agentSchedulesRowVariants = cva(
 );
 
 export const agentSchedulesSwitchTrackVariants = cva(
-  "relative box-border inline-flex h-5 w-9 shrink-0 cursor-pointer appearance-none items-center rounded-full border p-0.5 transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+  "relative box-border inline-flex h-4.5 w-8 shrink-0 cursor-pointer appearance-none items-center rounded-full border-0 p-0.5 transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       checked: {
-        true: "border-transparent bg-primary",
-        false: "border-border bg-muted",
+        true: "bg-primary",
+        false: "bg-secondary shadow-[inset_0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { checked: false },
@@ -121,11 +121,11 @@ export const agentSchedulesSwitchTrackVariants = cva(
 );
 
 export const agentSchedulesSwitchThumbVariants = cva(
-  "pointer-events-none block size-3.5 rounded-full bg-background transition-transform duration-(--ui-duration-fast) motion-reduce:transition-none",
+  "pointer-events-none block size-3.5 rounded-full bg-card shadow-xs transition-transform duration-(--ui-duration-fast) motion-reduce:transition-none",
   {
     variants: {
       checked: {
-        true: "translate-x-4",
+        true: "translate-x-3.5",
         false: "translate-x-0",
       },
     },
@@ -134,28 +134,27 @@ export const agentSchedulesSwitchThumbVariants = cva(
 );
 
 export const agentSchedulesHeaderClass =
-  "box-border flex flex-col gap-3.5 border-b border-border bg-card px-4 py-4 @[640px]:px-6 @[640px]:py-5";
+  "box-border flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5";
 
 export const agentSchedulesScrollClass =
-  "flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:p-6";
+  "flex min-h-0 flex-1 flex-col overflow-y-auto bg-card outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
-export const agentSchedulesCardClass =
-  "box-border flex min-w-0 flex-col gap-3.5 rounded-2xl border border-border bg-card p-4 @[640px]:p-5";
+export const agentSchedulesCardClass = "box-border flex min-w-0 flex-col bg-card";
 
 export const agentSchedulesPrimaryBtnClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-2.5 text-[11.5px] font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground motion-reduce:transition-none";
 
 export const agentSchedulesSecondaryBtnClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-card px-2.5 text-[11.5px] font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground motion-reduce:transition-none";
 
 export const agentSchedulesInputClass =
-  "box-border h-9 w-full rounded-lg border border-border shadow-xs bg-background px-3 text-xs text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
+  "box-border h-7 w-full rounded-lg border-0 bg-card px-2.5 text-xs text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] outline-none placeholder:text-muted-foreground focus-visible:shadow-[0_0_0_1px_var(--ui-ring)]";
 
 export const agentSchedulesDialogBackdropClass =
-  "absolute inset-0 z-(--ui-z-modal) flex items-center justify-center bg-foreground/30 p-4";
+  "absolute inset-0 z-(--ui-z-modal) flex items-center justify-center bg-foreground/20 p-4 backdrop-blur-[1px]";
 
 export const agentSchedulesDialogClass =
-  "relative m-0 box-border flex w-full max-w-md flex-col gap-4 rounded-2xl border border-border bg-card p-5 text-foreground shadow-lg";
+  "relative m-0 box-border flex w-full max-w-md flex-col gap-3.5 rounded-2xl border-0 bg-card p-5 text-foreground shadow-[0_0_0_0.5px_var(--ui-border),0_12px_32px_rgba(0,0,0,0.08)]";
 export type AgentScheduleLastStatus = "succeeded" | "running" | "failed" | "idle";
 export type AgentScheduleTimelineRunStatus = "completed" | "running" | "upcoming" | "failed";
 export type AgentScheduleStatusFilter = "all" | "enabled" | "paused";
@@ -531,72 +530,66 @@ interface AgentSchedulesHeaderProps {
 
 const AgentSchedulesHeader = (props: AgentSchedulesHeaderProps) => (
   <header data-slot="agent-schedules-header" className={agentSchedulesHeaderClass}>
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div className="flex min-w-0 items-start gap-2.5">
-        <span className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-info">
-          <CalendarClock className="size-4" aria-hidden="true" />
-        </span>
-        <div className="flex min-w-0 flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="m-0 text-lg font-semibold text-foreground">
-              {props.title ?? props.labels.defaultTitle}
-            </h2>
-            {props.workspaceName && (
-              <span className="rounded-full bg-secondary px-2.5 py-0.5 font-mono text-[11px] font-medium text-foreground">
-                {props.workspaceName}
-              </span>
-            )}
-          </div>
-          <p className="m-0 text-xs text-muted-foreground">
-            {props.subtitle ?? props.labels.defaultSubtitle}
-          </p>
-        </div>
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <div className="flex min-w-0 items-center gap-1.5 rounded-md bg-card px-2 py-0.5 shadow-[0_0_0_0.5px_var(--ui-border)]">
+        <CalendarClock className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <h2 className="m-0 truncate text-[12px] font-semibold text-foreground">
+          {props.title ?? props.labels.defaultTitle}
+        </h2>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center rounded-full bg-secondary px-2.5 py-1 text-[11px] font-medium text-foreground tabular-nums">
-          {props.labels.enabledCountBadge(
-            formatAgentSchedulesNumber(props.enabledCount, props.formatValue),
-            formatAgentSchedulesNumber(props.totalCount, props.formatValue),
+      {props.workspaceName && (
+        <span className="rounded-[5px] bg-secondary/80 px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground">
+          {props.workspaceName}
+        </span>
+      )}
+      <p className="m-0 hidden truncate text-[11px] text-muted-foreground @[820px]:inline">
+        {props.subtitle ?? props.labels.defaultSubtitle}
+      </p>
+    </div>
+    <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+      <span className="inline-flex h-7 items-center rounded-[5px] bg-secondary/75 px-2 font-mono text-[11px] font-medium text-foreground tabular-nums">
+        {props.labels.enabledCountBadge(
+          formatAgentSchedulesNumber(props.enabledCount, props.formatValue),
+          formatAgentSchedulesNumber(props.totalCount, props.formatValue),
+        )}
+      </span>
+      {props.runningCount > 0 && (
+        <span className="inline-flex h-7 items-center rounded-[5px] bg-info/12 px-2 font-mono text-[11px] font-medium text-info tabular-nums">
+          {props.labels.runningCountBadge(
+            formatAgentSchedulesNumber(props.runningCount, props.formatValue),
           )}
         </span>
-        {props.runningCount > 0 && (
-          <span className="inline-flex items-center rounded-full bg-info/12 px-2.5 py-1 text-[11px] font-medium text-info tabular-nums">
-            {props.labels.runningCountBadge(
-              formatAgentSchedulesNumber(props.runningCount, props.formatValue),
-            )}
-          </span>
-        )}
-        <button
-          type="button"
-          onClick={props.onOpenCreateDialog}
-          className={agentSchedulesPrimaryBtnClass}
-        >
-          <Plus className="size-3.5" aria-hidden="true" />
-          <span>{props.labels.createScheduleAction}</span>
-        </button>
-      </div>
+      )}
+      <button
+        type="button"
+        onClick={props.onOpenCreateDialog}
+        className={agentSchedulesPrimaryBtnClass}
+      >
+        <Plus className="size-3.5" aria-hidden="true" />
+        <span>{props.labels.createScheduleAction}</span>
+      </button>
     </div>
   </header>
 );
 const AgentScheduleTimelineLegend = ({ labels }: { labels: AgentSchedulesScreenLabels }) => (
   <div className="flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground">
     <span className="inline-flex items-center gap-1.5">
-      <span className="size-2.5 rounded-full bg-success" aria-hidden="true" />
+      <span className="size-2 rounded-full bg-success" aria-hidden="true" />
       <span>{labels.legendCompleted}</span>
     </span>
     <span className="inline-flex items-center gap-1.5">
       <span
-        className="h-2.5 w-4 rounded-full border border-border bg-secondary/75 ring-1 ring-ring/45"
+        className="h-2 w-3.5 rounded-[3px] bg-info/20 shadow-[0_0_0_0.5px_var(--ui-border)]"
         aria-hidden="true"
       />
       <span>{labels.legendRunning}</span>
     </span>
     <span className="inline-flex items-center gap-1.5">
-      <span className="size-2.5 rounded-full border-2 border-border bg-card" aria-hidden="true" />
+      <span className="size-2 rounded-full border border-border bg-card" aria-hidden="true" />
       <span>{labels.legendUpcoming}</span>
     </span>
     <span className="inline-flex items-center gap-1.5">
-      <span className="size-2.5 rounded-full bg-destructive" aria-hidden="true" />
+      <span className="size-2 rounded-full bg-destructive" aria-hidden="true" />
       <span>{labels.legendFailed}</span>
     </span>
   </div>
@@ -701,11 +694,11 @@ const AgentScheduleNowMarker = ({
     className="pointer-events-none absolute top-2 bottom-2 z-20 -translate-x-1/2"
     style={{ left: `${nowPercent}%` }}
   >
-    <span className="inline-flex -translate-x-1/2 rounded-full bg-primary px-2 py-0.5 font-mono text-[10px] font-semibold whitespace-nowrap text-primary-foreground tabular-nums">
+    <span className="inline-flex -translate-x-1/2 rounded-[5px] bg-primary px-1.5 py-0.5 font-mono text-[10px] font-semibold whitespace-nowrap text-primary-foreground tabular-nums">
       {nowMarkerPrefix}
       {currentTimeLabel}
     </span>
-    <div className="mx-auto mt-1 h-[calc(100%-22px)] w-0.5 bg-primary" />
+    <div className="mx-auto mt-1 h-[calc(100%-22px)] w-px bg-primary/70" />
   </div>
 );
 
@@ -724,18 +717,18 @@ const AgentScheduleTimelineTrack = (props: AgentScheduleTimelineTrackProps) => {
     <div
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
-      className="overflow-x-auto pb-1 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      className="overflow-x-auto px-4 py-3 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
-      <div className="relative min-w-[640px] rounded-xl border border-border bg-background px-4 pt-9 pb-4">
+      <div className="relative min-w-[640px] rounded-xl bg-card px-4 pt-8 pb-3 shadow-[0_0_0_0.5px_var(--ui-border)]">
         <AgentScheduleNowMarker
           nowPercent={nowPercent}
           currentTimeLabel={props.timeline.currentTimeLabel}
           nowMarkerPrefix={props.labels.nowMarkerPrefix}
         />
-        <div className="relative h-12">
+        <div className="relative h-11">
           <div
             aria-hidden="true"
-            className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-border"
+            className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-border/70"
           />
           {props.sortedRuns.map((run) => (
             <AgentScheduleTimelineNode
@@ -748,7 +741,7 @@ const AgentScheduleTimelineTrack = (props: AgentScheduleTimelineTrackProps) => {
             />
           ))}
         </div>
-        <div className="mt-2 flex items-center justify-between gap-2 border-t border-border pt-2">
+        <div className="mt-1.5 flex items-center justify-between gap-2 border-t border-border/50 pt-2">
           {props.timeline.hours.map((hour) => (
             <span key={hour} className="font-mono text-[10px] text-muted-foreground tabular-nums">
               {hour}
@@ -784,14 +777,16 @@ const AgentSchedulesTimeline = ({
     <section
       data-slot="agent-schedules-timeline"
       aria-label={labels.timelineAriaLabel}
-      className={agentSchedulesCardClass}
+      className={`${agentSchedulesCardClass} border-b border-border/60`}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex min-h-10 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5">
         <div className="flex items-center gap-2">
-          <Clock className="size-4 text-info" aria-hidden="true" />
-          <h2 className="m-0 text-sm font-semibold text-foreground">{labels.timelineHeading}</h2>
+          <Clock className="size-3.5 text-muted-foreground" aria-hidden="true" />
+          <h2 className="m-0 text-[12px] font-semibold text-foreground">
+            {labels.timelineHeading}
+          </h2>
           {timeline.windowLabel && (
-            <span className="rounded-full bg-secondary px-2 py-0.5 font-mono text-[11px] text-foreground">
+            <span className="rounded-[5px] bg-secondary/75 px-1.5 py-0.5 font-mono text-[10.5px] text-muted-foreground tabular-nums">
               {timeline.windowLabel}
             </span>
           )}
@@ -818,12 +813,12 @@ const AgentScheduleProgressStrip = ({
 }) => {
   const clamped = clampPercent(percent);
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-1.5">
       <progress value={clamped} max={100} className="sr-only" />
-      <div aria-hidden="true" className="h-1.5 w-24 overflow-hidden rounded-full bg-muted">
-        <div className="h-full rounded-full bg-primary" style={{ width: `${clamped}%` }} />
+      <div aria-hidden="true" className="h-1.5 w-20 overflow-hidden rounded-full bg-secondary">
+        <div className="h-full rounded-full bg-signal" style={{ width: `${clamped}%` }} />
       </div>
-      <span className="font-mono text-[10px] font-medium text-info tabular-nums">
+      <span className="font-mono text-[10.5px] font-medium text-info tabular-nums">
         {formatAgentSchedulesNumber(clamped, formatValue)}%
       </span>
     </div>
@@ -847,15 +842,15 @@ const AgentScheduleRowMeta = ({
   labels: AgentSchedulesScreenLabels;
   formatValue?: (val: number) => string;
 }) => (
-  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-muted-foreground">
-    <span className="inline-flex items-center gap-1 font-mono tabular-nums">
-      <Clock className="size-3 shrink-0" aria-hidden="true" />
+  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-muted-foreground">
+    <span className="inline-flex items-center gap-1 rounded-[5px] bg-secondary/75 px-1.5 py-0.5 font-mono text-[10.5px] text-foreground tabular-nums">
+      <Clock className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
       <span>
         {labels.nextRunPrefix}
         {enabled ? item.nextRunCountdown : labels.pausedCountdownLabel}
       </span>
     </span>
-    <span className="inline-flex items-center gap-1">
+    <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
       <Bot className="size-3 shrink-0" aria-hidden="true" />
       <span>
         {labels.agentPrefix}
@@ -863,7 +858,7 @@ const AgentScheduleRowMeta = ({
       </span>
     </span>
     {(item.lastRunAt || isTriggered) && (
-      <span className="font-mono tabular-nums">
+      <span className="rounded-[5px] bg-secondary/55 px-1.5 py-0.5 font-mono text-[10.5px] text-muted-foreground tabular-nums">
         {labels.lastRunPrefix}
         {isTriggered ? labels.justTriggeredLabel : item.lastRunAt}
       </span>
@@ -887,7 +882,7 @@ const AgentScheduleRowActions = ({
   onRunNow: (schedule: AgentScheduleItem) => void;
   onToggle: (schedule: AgentScheduleItem, nextEnabled: boolean) => void;
 }) => (
-  <div className="flex shrink-0 items-center gap-3">
+  <div className="flex shrink-0 items-center gap-2.5 rounded-lg bg-card px-2 py-1 shadow-[0_0_0_0.5px_var(--ui-border)]">
     <button
       type="button"
       disabled={isRunning}
@@ -934,16 +929,16 @@ const AgentScheduleRowTitleLine = ({
   labels: AgentSchedulesScreenLabels;
   onSelect: (schedule: AgentScheduleItem) => void;
 }) => (
-  <div className="flex flex-wrap items-center gap-2">
+  <div className="flex flex-wrap items-center gap-1.5">
     <button
       type="button"
       onClick={() => onSelect(item)}
-      className="cursor-pointer appearance-none border-0 bg-transparent p-0 text-left text-sm font-semibold text-foreground outline-none hover:text-info focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="cursor-pointer appearance-none border-0 bg-transparent p-0 text-left text-[13px] font-semibold text-foreground outline-none hover:text-signal focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       {item.name}
     </button>
-    <span className="inline-flex items-center gap-1 rounded-md bg-secondary px-2 py-0.5 text-[11px] font-medium text-foreground">
-      <Repeat className="size-3 shrink-0 text-info" aria-hidden="true" />
+    <span className="inline-flex items-center gap-1 rounded-[5px] bg-secondary/80 px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-foreground tabular-nums">
+      <Repeat className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
       <span>
         {labels.cadencePrefix}
         {item.cadenceLabel}
@@ -1016,8 +1011,8 @@ interface AgentSchedulesListProps {
 
 const AgentSchedulesList = (props: AgentSchedulesListProps) => (
   <section data-slot="agent-schedules-list" className={agentSchedulesCardClass}>
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <h2 className="m-0 text-sm font-semibold text-foreground">{props.labels.listHeading}</h2>
+    <div className="flex min-h-10 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5">
+      <h2 className="m-0 text-[12px] font-semibold text-foreground">{props.labels.listHeading}</h2>
       <fieldset className="m-0 flex flex-wrap items-center gap-1.5 border-0 p-0">
         <legend className="sr-only">{props.labels.filterLegend}</legend>
         {AGENT_SCHEDULE_STATUS_FILTERS.map((filter) => (
@@ -1034,11 +1029,11 @@ const AgentSchedulesList = (props: AgentSchedulesListProps) => (
       </fieldset>
     </div>
     {props.schedules.length === 0 ? (
-      <p className="m-0 rounded-xl border border-border bg-background p-6 text-center text-xs text-muted-foreground">
+      <p className="m-0 border-b border-border/50 bg-card px-4 py-8 text-center text-xs text-muted-foreground">
         {props.labels.noMatchingSchedules}
       </p>
     ) : (
-      <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
+      <ul className="m-0 flex list-none flex-col p-0">
         {props.schedules.map((item) => (
           <AgentScheduleRow
             key={item.id}
@@ -1167,7 +1162,7 @@ const AgentScheduleFormFields = (props: AgentScheduleFormFieldsProps) => {
           value={props.description}
           onChange={(event) => props.onDescriptionChange(event.target.value)}
           placeholder={props.labels.dialogDescriptionPlaceholder}
-          className="box-border w-full resize-y rounded-lg border border-border shadow-xs bg-background p-2.5 text-xs text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
+          className="box-border w-full resize-y rounded-lg border-0 bg-card p-2 text-xs text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] outline-none placeholder:text-muted-foreground focus-visible:shadow-[0_0_0_1px_var(--ui-ring)]"
         />
       </div>
     </>
@@ -1273,9 +1268,192 @@ const AgentSchedulesCreateDialog = ({
     </div>
   );
 };
+const TIMELINE_RUN_TO_BADGE: Record<
+  AgentScheduleTimelineRun["status"],
+  "succeeded" | "running" | "failed" | "idle"
+> = {
+  completed: "succeeded",
+  running: "running",
+  failed: "failed",
+  upcoming: "idle",
+};
+
+const AgentScheduleDetailHeader = ({
+  name,
+  displayStatus,
+  labels,
+  onClose,
+}: {
+  name: string;
+  displayStatus: AgentScheduleLastStatus | "paused";
+  labels: AgentSchedulesScreenLabels;
+  onClose: () => void;
+}) => (
+  <div className="flex min-h-10 shrink-0 items-center justify-between gap-2 border-b border-border/60 bg-card px-3.5 py-1.5">
+    <div className="flex min-w-0 items-center gap-1.5">
+      <h3 className="m-0 truncate text-[12px] font-semibold text-foreground">{name}</h3>
+      <span className={agentSchedulesStatusBadgeVariants({ status: displayStatus })}>
+        {getScheduleStatusLabel(displayStatus, labels)}
+      </span>
+    </div>
+    <button
+      type="button"
+      aria-label={labels.dialogCancel}
+      onClick={onClose}
+      className={agentSchedulesSecondaryBtnClass}
+    >
+      <X className="size-3.5" aria-hidden="true" />
+    </button>
+  </div>
+);
+
+const AgentScheduleDetailMeta = ({
+  schedule,
+  enabled,
+  labels,
+}: {
+  schedule: AgentScheduleItem;
+  enabled: boolean;
+  labels: AgentSchedulesScreenLabels;
+}) => (
+  <dl className="m-0 flex flex-col gap-2 rounded-xl bg-card p-3 shadow-[0_0_0_0.5px_var(--ui-border)]">
+    <div className="flex items-center justify-between gap-2 text-[11.5px]">
+      <dt className="inline-flex items-center gap-1 text-muted-foreground">
+        <Repeat className="size-3" aria-hidden="true" />
+        <span>{labels.cadencePrefix}</span>
+      </dt>
+      <dd className="m-0 rounded-[5px] bg-secondary/80 px-1.5 py-0.5 font-mono text-[10.5px] text-foreground tabular-nums">
+        {schedule.cadenceLabel}
+      </dd>
+    </div>
+    <div className="flex items-center justify-between gap-2 border-t border-border/50 pt-2 text-[11.5px]">
+      <dt className="inline-flex items-center gap-1 text-muted-foreground">
+        <Clock className="size-3" aria-hidden="true" />
+        <span>{labels.nextRunPrefix}</span>
+      </dt>
+      <dd className="m-0 rounded-[5px] bg-secondary/80 px-1.5 py-0.5 font-mono text-[10.5px] text-foreground tabular-nums">
+        {enabled ? schedule.nextRunCountdown : labels.pausedCountdownLabel}
+      </dd>
+    </div>
+    <div className="flex items-center justify-between gap-2 border-t border-border/50 pt-2 text-[11.5px]">
+      <dt className="inline-flex items-center gap-1 text-muted-foreground">
+        <Bot className="size-3" aria-hidden="true" />
+        <span>{labels.agentPrefix}</span>
+      </dt>
+      <dd className="m-0 truncate text-[11.5px] font-medium text-foreground">
+        {schedule.agentName}
+      </dd>
+    </div>
+  </dl>
+);
+
+const AgentScheduleDetailRuns = ({
+  runs,
+  labels,
+}: {
+  runs: readonly AgentScheduleTimelineRun[];
+  labels: AgentSchedulesScreenLabels;
+}) => {
+  if (runs.length === 0) return null;
+  return (
+    <div className="overflow-hidden rounded-xl bg-card shadow-[0_0_0_0.5px_var(--ui-border)]">
+      <div className="border-b border-border/50 px-3 py-2 text-[11.5px] font-semibold text-foreground">
+        {labels.timelineHeading}
+      </div>
+      <ul className="m-0 flex list-none flex-col divide-y divide-border/50 p-0">
+        {runs.map((run) => (
+          <li
+            key={run.id}
+            className="flex items-center justify-between gap-2 px-3 py-2 text-[11.5px]"
+          >
+            <span className="font-mono text-foreground tabular-nums">{run.timeLabel}</span>
+            <span
+              className={agentSchedulesStatusBadgeVariants({
+                status: TIMELINE_RUN_TO_BADGE[run.status],
+              })}
+            >
+              {getTimelineRunStatusLabel(run.status, labels)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+};
+
+interface AgentSchedulesDetailDockProps {
+  schedule: AgentScheduleItem | null;
+  enabled: boolean;
+  triggeredIds: readonly string[];
+  runs: readonly AgentScheduleTimelineRun[];
+  labels: AgentSchedulesScreenLabels;
+  onClose: () => void;
+}
+
+const AgentSchedulesDetailDock = (props: AgentSchedulesDetailDockProps) => {
+  const dockId = useId();
+  if (!props.schedule) return null;
+  const displayStatus = resolveScheduleDisplayStatus(
+    props.schedule,
+    props.enabled,
+    props.triggeredIds,
+  );
+  const scheduleRuns = props.runs.filter((run) => run.scheduleId === props.schedule?.id);
+
+  return (
+    <aside
+      aria-label={`${props.schedule.name} (${dockId})`}
+      data-slot="agent-schedules-detail-dock"
+      data-schedule-id={props.schedule.id}
+      className="flex min-h-0 flex-col border-t border-border/60 bg-card @[960px]:w-[300px] @[960px]:shrink-0 @[960px]:border-t-0 @[960px]:border-l"
+    >
+      <AgentScheduleDetailHeader
+        name={props.schedule.name}
+        displayStatus={displayStatus}
+        labels={props.labels}
+        onClose={props.onClose}
+      />
+      <div
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+        tabIndex={0}
+        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3.5 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      >
+        {props.schedule.description && (
+          <p className="m-0 text-xs leading-relaxed text-muted-foreground">
+            {props.schedule.description}
+          </p>
+        )}
+        <AgentScheduleDetailMeta
+          schedule={props.schedule}
+          enabled={props.enabled}
+          labels={props.labels}
+        />
+        <AgentScheduleDetailRuns runs={scheduleRuns} labels={props.labels} />
+      </div>
+    </aside>
+  );
+};
 const EMPTY_AGENT_SCHEDULES_DATA: AgentSchedulesScreenData = {
   timeline: { currentTimeLabel: "00:00", currentPositionPercent: 50, hours: [], runs: [] },
   schedules: [],
+};
+
+const countScheduleStats = (
+  allSchedules: readonly AgentScheduleItem[],
+  triggeredIds: readonly string[],
+  controlledEnabledMap?: Readonly<Record<string, boolean>>,
+  localEnabledMap?: Readonly<Record<string, boolean>>,
+) => {
+  let enabledCount = 0;
+  let runningCount = 0;
+  for (const item of allSchedules) {
+    const enabled = resolveScheduleEnabled(item, controlledEnabledMap, localEnabledMap);
+    if (enabled) enabledCount += 1;
+    if (resolveScheduleDisplayStatus(item, enabled, triggeredIds) === "running") {
+      runningCount += 1;
+    }
+  }
+  return { enabledCount, runningCount };
 };
 
 const useAgentSchedulesMutations = <TSource,>(
@@ -1334,6 +1512,7 @@ const useAgentSchedulesDerived = (
   model: AgentSchedulesScreenData,
   createdSchedules: readonly AgentScheduleItem[],
   statusFilter: AgentScheduleStatusFilter,
+  selectedScheduleId: string | null,
   triggeredIds: readonly string[],
   controlledEnabledMap?: Readonly<Record<string, boolean>>,
   localEnabledMap?: Readonly<Record<string, boolean>>,
@@ -1347,20 +1526,16 @@ const useAgentSchedulesDerived = (
       filterSchedulesByStatus(allSchedules, statusFilter, controlledEnabledMap, localEnabledMap),
     [allSchedules, controlledEnabledMap, localEnabledMap, statusFilter],
   );
-  const enabledCount = useMemo(
-    () =>
-      allSchedules.filter((item) =>
-        resolveScheduleEnabled(item, controlledEnabledMap, localEnabledMap),
-      ).length,
-    [allSchedules, controlledEnabledMap, localEnabledMap],
-  );
-  const runningCount = useMemo(
-    () =>
-      allSchedules.filter((item) => {
-        const enabled = resolveScheduleEnabled(item, controlledEnabledMap, localEnabledMap);
-        return resolveScheduleDisplayStatus(item, enabled, triggeredIds) === "running";
-      }).length,
+  const stats = useMemo(
+    () => countScheduleStats(allSchedules, triggeredIds, controlledEnabledMap, localEnabledMap),
     [allSchedules, controlledEnabledMap, localEnabledMap, triggeredIds],
+  );
+  const selectedSchedule = useMemo(
+    () =>
+      selectedScheduleId
+        ? (allSchedules.find((item) => item.id === selectedScheduleId) ?? null)
+        : null,
+    [allSchedules, selectedScheduleId],
   );
   const timelineRuns = useMemo(() => {
     const triggered = allSchedules.filter((item) => triggeredIds.includes(item.id));
@@ -1372,7 +1547,19 @@ const useAgentSchedulesDerived = (
     );
   }, [allSchedules, model.timeline, triggeredIds]);
 
-  return { allSchedules, visibleSchedules, enabledCount, runningCount, timelineRuns };
+  return { allSchedules, visibleSchedules, ...stats, selectedSchedule, timelineRuns };
+};
+
+const useAgentSchedulesControls = <TSource,>(props: AgentSchedulesScreenProps<TSource>) => {
+  const [statusFilter, setStatusFilter] = useAgentSchedulesControlledState(
+    props.statusFilter,
+    props.defaultStatusFilter ?? "all",
+    props.onStatusFilterChange,
+  );
+  const [selectedScheduleId, setSelectedScheduleId] = useAgentSchedulesControlledState<
+    string | null
+  >(props.selectedScheduleId, props.defaultSelectedScheduleId ?? null);
+  return { statusFilter, setStatusFilter, selectedScheduleId, setSelectedScheduleId };
 };
 
 const useAgentSchedulesState = <TSource,>(props: AgentSchedulesScreenProps<TSource>) => {
@@ -1385,49 +1572,38 @@ const useAgentSchedulesState = <TSource,>(props: AgentSchedulesScreenProps<TSour
     () => ({ ...DEFAULT_AGENT_SCHEDULES_LABELS, ...props.labels }),
     [props.labels],
   );
-  const [statusFilter, setStatusFilter] = useAgentSchedulesControlledState(
-    props.statusFilter,
-    props.defaultStatusFilter ?? "all",
-    props.onStatusFilterChange,
-  );
-  const [selectedScheduleId, setSelectedScheduleId] = useAgentSchedulesControlledState<
-    string | null
-  >(props.selectedScheduleId, props.defaultSelectedScheduleId ?? null);
+  const controls = useAgentSchedulesControls(props);
   const mutations = useAgentSchedulesMutations(props, labels);
   const derived = useAgentSchedulesDerived(
     model,
     mutations.createdSchedules,
-    statusFilter,
+    controls.statusFilter,
+    controls.selectedScheduleId,
     mutations.triggeredIds,
     props.enabledMap,
     mutations.localEnabledMap,
   );
-
   const selectScheduleById = useCallback(
-    (scheduleId: string) => {
-      const nextId = selectedScheduleId === scheduleId ? null : scheduleId;
-      setSelectedScheduleId(nextId);
+    (scheduleId: string | null) => {
+      const nextId = scheduleId && controls.selectedScheduleId !== scheduleId ? scheduleId : null;
+      controls.setSelectedScheduleId(nextId);
       const found = nextId
         ? (derived.allSchedules.find((item) => item.id === nextId) ?? null)
         : null;
       props.onSelectSchedule?.(found);
     },
-    [derived.allSchedules, props, selectedScheduleId, setSelectedScheduleId],
+    [controls, derived.allSchedules, props],
   );
-
   return {
     model,
     labels,
-    statusFilter,
-    setStatusFilter,
-    selectedScheduleId,
+    ...controls,
     selectScheduleById,
     ...derived,
     ...mutations,
     resolvedStatus: resolveDataStatus(props.status, isAgentSchedulesDataEmpty(adapted)),
   };
 };
-
 interface AgentSchedulesBodyProps<TSource> {
   state: ReturnType<typeof useAgentSchedulesState<TSource>>;
   controlledEnabledMap?: Readonly<Record<string, boolean>>;
@@ -1438,36 +1614,51 @@ const AgentSchedulesMainContent = <TSource,>({
   state,
   controlledEnabledMap,
   formatValue,
-}: AgentSchedulesBodyProps<TSource>) => (
-  <div
-    // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-    tabIndex={0}
-    className={agentSchedulesScrollClass}
-  >
-    <AgentSchedulesTimeline
-      timeline={state.model.timeline}
-      runs={state.timelineRuns}
-      selectedScheduleId={state.selectedScheduleId}
-      labels={state.labels}
-      formatValue={formatValue}
-      onSelectScheduleId={state.selectScheduleById}
-    />
-    <AgentSchedulesList
-      schedules={state.visibleSchedules}
-      selectedScheduleId={state.selectedScheduleId}
-      statusFilter={state.statusFilter}
-      controlledEnabledMap={controlledEnabledMap}
-      localEnabledMap={state.localEnabledMap}
-      triggeredIds={state.triggeredIds}
-      labels={state.labels}
-      formatValue={formatValue}
-      onStatusFilterChange={state.setStatusFilter}
-      onSelectSchedule={(item) => state.selectScheduleById(item.id)}
-      onRunNow={state.handleRunNow}
-      onToggleSchedule={state.handleToggle}
-    />
-  </div>
-);
+}: AgentSchedulesBodyProps<TSource>) => {
+  const selectedEnabled = state.selectedSchedule
+    ? resolveScheduleEnabled(state.selectedSchedule, controlledEnabledMap, state.localEnabledMap)
+    : false;
+  return (
+    <div className="flex min-h-0 flex-1 flex-col @[960px]:flex-row">
+      <div
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+        tabIndex={0}
+        className={agentSchedulesScrollClass}
+      >
+        <AgentSchedulesTimeline
+          timeline={state.model.timeline}
+          runs={state.timelineRuns}
+          selectedScheduleId={state.selectedScheduleId}
+          labels={state.labels}
+          formatValue={formatValue}
+          onSelectScheduleId={state.selectScheduleById}
+        />
+        <AgentSchedulesList
+          schedules={state.visibleSchedules}
+          selectedScheduleId={state.selectedScheduleId}
+          statusFilter={state.statusFilter}
+          controlledEnabledMap={controlledEnabledMap}
+          localEnabledMap={state.localEnabledMap}
+          triggeredIds={state.triggeredIds}
+          labels={state.labels}
+          formatValue={formatValue}
+          onStatusFilterChange={state.setStatusFilter}
+          onSelectSchedule={(item) => state.selectScheduleById(item.id)}
+          onRunNow={state.handleRunNow}
+          onToggleSchedule={state.handleToggle}
+        />
+      </div>
+      <AgentSchedulesDetailDock
+        schedule={state.selectedSchedule}
+        enabled={selectedEnabled}
+        triggeredIds={state.triggeredIds}
+        runs={state.timelineRuns}
+        labels={state.labels}
+        onClose={() => state.selectScheduleById(null)}
+      />
+    </div>
+  );
+};
 
 const AgentSchedulesBody = <TSource,>({
   state,
@@ -1506,7 +1697,6 @@ export const AgentSchedulesScreen = <TSource = AgentSchedulesScreenData,>(
   const state = useAgentSchedulesState(props);
   const inShell = Boolean(props.shell);
   const domProps = stripAgentSchedulesProps(props);
-
   const screenNode = (
     <div
       {...(inShell ? {} : domProps)}
@@ -1522,7 +1712,7 @@ export const AgentSchedulesScreen = <TSource = AgentSchedulesScreenData,>(
         emptyState={props.emptyState}
         errorState={props.errorState}
         labels={state.labels}
-        className="flex min-h-full flex-1 flex-col"
+        className="flex min-h-0 flex-1 flex-col"
       >
         <AgentSchedulesBody
           state={state}
@@ -1532,7 +1722,6 @@ export const AgentSchedulesScreen = <TSource = AgentSchedulesScreenData,>(
       </DataState>
     </div>
   );
-
   if (!props.shell) return screenNode;
   return (
     <AppShell

@@ -1,6 +1,6 @@
 "use client";
 
-import { ScheduleScreen, type ScheduleScreenData } from "@matt-ui/ui";
+import { ScheduleScreen, type ScheduleScreenData } from "@matt-ui/screens";
 import { RAW_CALENDAR_FEED, type RawCalendarFeed } from "./data";
 
 const adaptCalendarFeed = (raw: RawCalendarFeed): ScheduleScreenData => ({

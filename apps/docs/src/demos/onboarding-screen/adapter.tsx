@@ -1,6 +1,6 @@
 "use client";
 
-import { OnboardingScreen, type OnboardingScreenData } from "@matt-ui/ui";
+import { OnboardingScreen, type OnboardingScreenData } from "@matt-ui/screens";
 import { RAW_WORKSPACE_SETUP_PAYLOAD, type RawWorkspaceSetupPayload } from "./data";
 
 const adaptWorkspaceSetup = (raw: RawWorkspaceSetupPayload): OnboardingScreenData => ({

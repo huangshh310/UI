@@ -34,12 +34,13 @@ import {
 import { type ComponentProps, type ReactNode, useCallback, useId, useMemo, useState } from "react";
 
 export const onboardingReadyRootVariants = cva(
-  "@container relative box-border flex w-full min-w-0 flex-col bg-background text-sm text-foreground antialiased",
+  "@container relative box-border flex w-full min-w-0 flex-col bg-card text-sm text-foreground antialiased",
   {
     variants: {
       inShell: {
-        true: "min-h-full bg-card",
-        false: "min-h-[680px] overflow-hidden rounded-2xl border border-border",
+        true: "h-full min-h-0 bg-card",
+        false:
+          "min-h-[680px] overflow-hidden rounded-2xl bg-card shadow-[0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { inShell: false },
@@ -47,13 +48,13 @@ export const onboardingReadyRootVariants = cva(
 );
 
 export const onboardingReadyStepBadgeVariants = cva(
-  "inline-flex size-5 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-semibold",
+  "inline-flex size-4 shrink-0 items-center justify-center rounded-[4px] font-mono text-[10px] font-semibold",
   {
     variants: {
       status: {
         completed: "bg-success/12 text-success",
         current: "bg-primary text-primary-foreground",
-        upcoming: "bg-muted text-muted-foreground",
+        upcoming: "bg-secondary text-muted-foreground",
       },
     },
     defaultVariants: { status: "upcoming" },
@@ -61,14 +62,14 @@ export const onboardingReadyStepBadgeVariants = cva(
 );
 
 export const onboardingReadyStatusPillVariants = cva(
-  "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium",
+  "inline-flex shrink-0 items-center gap-1 rounded-[5px] px-2 py-0.5 text-[10.5px] font-medium leading-none",
   {
     variants: {
       tone: {
         success: "bg-success/12 text-success",
         warning: "bg-warning/14 text-warning",
         destructive: "bg-destructive/12 text-destructive",
-        muted: "bg-muted text-muted-foreground",
+        muted: "bg-secondary text-muted-foreground",
       },
     },
     defaultVariants: { tone: "muted" },
@@ -76,13 +77,13 @@ export const onboardingReadyStatusPillVariants = cva(
 );
 
 export const onboardingReadyCheckItemVariants = cva(
-  "box-border flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-xs",
+  "box-border flex items-center justify-between gap-3 rounded-xl border-0 px-3 py-2.5 text-xs",
   {
     variants: {
       status: {
-        passed: "border-border bg-background text-foreground",
-        warning: "border-border bg-warning/14 text-warning",
-        failed: "border-destructive bg-destructive/12 text-destructive",
+        passed: "bg-card text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]",
+        warning: "bg-warning/12 text-warning shadow-[0_0_0_0.5px_var(--ui-border)]",
+        failed: "bg-destructive/12 text-destructive shadow-[0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { status: "passed" },
@@ -90,19 +91,19 @@ export const onboardingReadyCheckItemVariants = cva(
 );
 
 export const onboardingReadyScrollClass =
-  "flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:p-6";
+  "flex min-h-0 flex-1 flex-col overflow-y-auto bg-card p-5 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[880px]:p-8";
 
 export const onboardingReadyCardClass =
-  "box-border flex min-w-0 flex-col justify-between gap-4 rounded-2xl border border-border bg-card p-4 @[640px]:p-5";
+  "box-border flex min-w-0 flex-col justify-between gap-3.5 rounded-xl bg-card p-4 shadow-[0_0_0_0.5px_var(--ui-border),0_1px_2px_rgba(0,0,0,0.03)]";
 
 export const onboardingReadyEditBtnClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-lg border-0 bg-card px-2.5 text-xs font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 
 export const onboardingReadyPrimaryBtnClass =
-  "box-border inline-flex h-10 shrink-0 cursor-pointer appearance-none items-center justify-center gap-2 rounded-xl border-0 bg-primary px-5 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
+  "box-border inline-flex h-10 shrink-0 cursor-pointer appearance-none items-center justify-center gap-2 rounded-lg border-0 bg-primary px-4 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none";
 
 export const onboardingReadySecondaryBtnClass =
-  "box-border inline-flex h-10 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-4 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex h-10 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-card px-3.5 text-xs font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 export type OnboardingReadySectionId = "sources" | "brand" | "tone" | "handoff";
 
 export type OnboardingReadyCheckStatus = "passed" | "warning" | "failed";
@@ -433,7 +434,7 @@ const ReadyStepNav = ({
     <nav
       aria-label={`${labels.stepsNavLabel} (${navId})`}
       data-slot="onboarding-ready-steps"
-      className="flex flex-wrap items-center gap-2"
+      className="flex flex-wrap items-center gap-1.5"
     >
       {steps.map((step, index) => {
         const status = step.status ?? "completed";
@@ -441,10 +442,10 @@ const ReadyStepNav = ({
           <div
             key={step.id}
             aria-current={status === "current" ? "step" : undefined}
-            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-xs"
+            className="inline-flex items-center gap-1.5 rounded-[5px] bg-secondary/60 px-2 py-0.5 text-[11px]"
           >
             <span className={onboardingReadyStepBadgeVariants({ status })} aria-hidden="true">
-              {status === "completed" ? <Check className="size-3" /> : index + 1}
+              {status === "completed" ? <Check className="size-2.5" /> : index + 1}
             </span>
             <span
               className={
@@ -480,24 +481,30 @@ const OnboardingReadyHeader = ({
   allPassed,
   labels,
   formatValue,
-}: OnboardingReadyHeaderProps) => (
-  <header
-    data-slot="onboarding-ready-header"
-    className="flex flex-col gap-3 border-b border-border bg-card px-4 py-4 @[640px]:px-6"
-  >
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <ReadyStepNav steps={steps} labels={labels} />
-      <span className="inline-flex shrink-0 items-center rounded-full bg-secondary px-2.5 py-0.5 font-mono text-[11px] font-medium text-foreground">
-        {labels.stepProgress(
-          formatOnboardingReadyNumber(stepNumber, formatValue),
-          formatOnboardingReadyNumber(totalSteps, formatValue),
-        )}
-      </span>
-    </div>
-    <div className="flex flex-wrap items-start justify-between gap-3">
+}: OnboardingReadyHeaderProps) => {
+  const safeTotal = Math.max(1, totalSteps);
+  const progressPercent = Math.min(100, Math.max(8, Math.round((stepNumber / safeTotal) * 100)));
+
+  return (
+    <header data-slot="onboarding-ready-header" className="flex flex-col gap-3">
+      <div aria-hidden="true" className="h-[3px] w-full overflow-hidden rounded-full bg-secondary">
+        <div
+          style={{ width: `${progressPercent}%` }}
+          className="h-full rounded-full bg-primary transition-[width] duration-(--ui-duration-normal) motion-reduce:transition-none"
+        />
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="inline-flex shrink-0 items-center rounded-[5px] bg-secondary px-2 py-0.5 font-mono text-[11px] font-medium text-muted-foreground">
+          {labels.stepProgress(
+            formatOnboardingReadyNumber(stepNumber, formatValue),
+            formatOnboardingReadyNumber(totalSteps, formatValue),
+          )}
+        </span>
+        <ReadyStepNav steps={steps} labels={labels} />
+      </div>
       <div className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="m-0 text-lg font-semibold text-foreground">
+          <h2 className="m-0 text-lg font-semibold tracking-tight text-foreground">
             {title ?? labels.defaultTitle}
           </h2>
           <span
@@ -509,11 +516,13 @@ const OnboardingReadyHeader = ({
             {allPassed ? labels.readyStatusBadge : labels.readinessWarningBadge}
           </span>
         </div>
-        <p className="m-0 text-xs text-muted-foreground">{subtitle ?? labels.defaultSubtitle}</p>
+        <p className="m-0 text-xs leading-relaxed text-muted-foreground">
+          {subtitle ?? labels.defaultSubtitle}
+        </p>
       </div>
-    </div>
-  </header>
-);
+    </header>
+  );
+};
 const ReadySummaryCardShell = ({
   sectionId,
   icon,
@@ -538,11 +547,11 @@ const ReadySummaryCardShell = ({
   >
     <div className="flex items-start justify-between gap-3">
       <div className="flex min-w-0 items-start gap-2.5">
-        <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-info">
+        <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary/75 text-foreground">
           {icon}
         </span>
         <div className="flex min-w-0 flex-col gap-0.5">
-          <h2 className="m-0 text-sm font-semibold text-foreground">{title}</h2>
+          <h2 className="m-0 text-xs font-semibold text-foreground">{title}</h2>
           <p className="m-0 text-[11px] text-muted-foreground">{description}</p>
         </div>
       </div>
@@ -557,7 +566,7 @@ const ReadySummaryCardShell = ({
         {labels.editAction}
       </button>
     </div>
-    <div className="flex flex-1 flex-col justify-between gap-2.5 border-t border-border pt-3">
+    <div className="flex flex-1 flex-col justify-between gap-2.5 border-t border-border/60 pt-3">
       {children}
     </div>
   </section>
@@ -577,8 +586,8 @@ const ReadyFieldTile = ({
   <div
     className={
       spanFull
-        ? "col-span-2 rounded-xl border border-border bg-background px-3 py-2"
-        : "rounded-xl border border-border bg-background px-3 py-2"
+        ? "col-span-2 rounded-lg bg-secondary/40 px-3 py-2"
+        : "rounded-lg bg-secondary/40 px-3 py-2"
     }
   >
     <dt className="text-[11px] text-muted-foreground">{label}</dt>
@@ -621,7 +630,7 @@ const ReadySourceListRow = ({
   ].filter(Boolean);
 
   return (
-    <li className="flex items-center justify-between gap-2 rounded-xl border border-border bg-background px-3 py-2 text-xs">
+    <li className="flex items-center justify-between gap-2 rounded-lg bg-secondary/40 px-3 py-2 text-xs">
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className="truncate font-medium text-foreground">{item.name}</span>
         <span className="text-[11px] text-muted-foreground">{metaParts.join(" · ")}</span>
@@ -693,10 +702,10 @@ const ReadyBrandCard = ({
       <p className="m-0 text-xs text-muted-foreground">{labels.brandEmptyHint}</p>
     ) : (
       <div className="flex flex-col gap-3">
-        <div className="flex items-center gap-3 rounded-xl border border-border bg-background p-3">
+        <div className="flex items-center gap-3 rounded-lg bg-secondary/40 p-3">
           <span
             aria-hidden="true"
-            className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary font-mono text-sm font-semibold text-primary-foreground"
+            className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary font-mono text-xs font-semibold text-primary-foreground"
           >
             {resolveReadyBrandMonogram(brand.name, brand.monogram)}
           </span>
@@ -745,7 +754,7 @@ const ReadyToneCard = ({
           <ReadyFieldTile label={labels.toneLengthField} value={tone.lengthLabel} />
         </dl>
         {tone.styleNote && (
-          <p className="m-0 rounded-xl border border-border bg-muted/40 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
+          <p className="m-0 rounded-lg bg-secondary/40 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
             {tone.styleNote}
           </p>
         )}
@@ -790,7 +799,7 @@ const ReadyHandoffCard = ({
               {handoff.triggers.map((trigger) => (
                 <span
                   key={trigger}
-                  className="rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-medium text-foreground"
+                  className="rounded-[5px] bg-secondary px-2 py-0.5 text-[11px] font-medium text-foreground"
                 >
                   {trigger}
                 </span>
@@ -824,7 +833,7 @@ const OnboardingReadySummaryGrid = ({
 }: OnboardingReadySummaryGridProps) => (
   <div
     data-slot="onboarding-ready-summary-grid"
-    className="grid grid-cols-1 gap-4 @[820px]:grid-cols-2"
+    className="grid grid-cols-1 gap-3.5 @[640px]:grid-cols-2"
   >
     <ReadySourcesCard
       sources={sources}
@@ -908,16 +917,16 @@ const OnboardingReadyCheckBar = ({
   const pill = resolveSummaryPill(stats, labels);
 
   return (
-    <section data-slot="onboarding-ready-check-bar" className={onboardingReadyCardClass}>
+    <section data-slot="onboarding-ready-check-bar" className="flex min-w-0 flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <ShieldCheck className="size-4 shrink-0 text-info" aria-hidden="true" />
-          <h2 className="m-0 text-sm font-semibold text-foreground">{labels.readinessBarTitle}</h2>
+          <ShieldCheck className="size-4 shrink-0 text-foreground" aria-hidden="true" />
+          <h2 className="m-0 text-xs font-semibold text-foreground">{labels.readinessBarTitle}</h2>
           <span className={onboardingReadyStatusPillVariants({ tone: pill.tone })}>
             {pill.text}
           </span>
         </div>
-        <span className="font-mono text-xs text-muted-foreground">
+        <span className="font-mono text-[11px] text-muted-foreground">
           {labels.readinessBarProgress(
             formatOnboardingReadyNumber(stats.passed, formatValue),
             formatOnboardingReadyNumber(stats.total, formatValue),
@@ -930,13 +939,13 @@ const OnboardingReadyCheckBar = ({
         aria-label={labels.readinessBarTitle}
         className="sr-only"
       />
-      <div aria-hidden="true" className="h-2 w-full overflow-hidden rounded-full bg-muted">
+      <div aria-hidden="true" className="h-1.5 w-full overflow-hidden rounded-full bg-secondary">
         <div
           style={{ width: `${stats.percent}%` }}
-          className="h-full rounded-full bg-primary transition-[width] duration-(--ui-duration-normal)"
+          className="h-full rounded-full bg-primary transition-[width] duration-(--ui-duration-normal) motion-reduce:transition-none"
         />
       </div>
-      <ul className="m-0 grid list-none grid-cols-1 gap-2 p-0 @[720px]:grid-cols-2">
+      <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {checks.map((item) => (
           <ReadyCheckRow key={item.id} item={item} labels={labels} onEditSection={onEditSection} />
         ))}
@@ -962,30 +971,30 @@ const OnboardingReadyLaunchFooter = ({
 }: OnboardingReadyLaunchFooterProps) => (
   <footer
     data-slot="onboarding-ready-footer"
-    className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-card px-4 py-3.5 @[640px]:px-6"
+    className="mt-auto flex flex-col gap-2.5 border-t border-border/60 pt-4"
   >
-    <button
-      type="button"
-      data-slot="onboarding-ready-back"
-      onClick={onBack}
-      className={onboardingReadySecondaryBtnClass}
-    >
-      <ArrowLeft className="size-3.5" aria-hidden="true" />
-      {labels.backAction}
-    </button>
-    <div className="flex flex-wrap items-center gap-3">
-      {launched && (
-        <output className="inline-flex items-center gap-1.5 rounded-full bg-success/12 px-3 py-1 text-xs font-medium text-success">
-          <CheckCircle2 className="size-3.5" aria-hidden="true" />
-          {labels.launchedAssistantHint}
-        </output>
-      )}
+    {launched && (
+      <output className="inline-flex w-fit items-center gap-1.5 rounded-[5px] bg-success/12 px-2.5 py-1 text-xs font-medium text-success">
+        <CheckCircle2 className="size-3.5" aria-hidden="true" />
+        {labels.launchedAssistantHint}
+      </output>
+    )}
+    <div className="flex flex-wrap items-center gap-2.5">
+      <button
+        type="button"
+        data-slot="onboarding-ready-back"
+        onClick={onBack}
+        className={onboardingReadySecondaryBtnClass}
+      >
+        <ArrowLeft className="size-3.5" aria-hidden="true" />
+        {labels.backAction}
+      </button>
       <button
         type="button"
         disabled={hasBlockingFailure}
         data-slot="onboarding-ready-launch"
         onClick={onLaunch}
-        className={onboardingReadyPrimaryBtnClass}
+        className={cn(onboardingReadyPrimaryBtnClass, "flex-1")}
       >
         <Rocket className="size-4" aria-hidden="true" />
         {labels.launchAssistantAction}
@@ -1024,7 +1033,7 @@ const useOnboardingReadyState = <TSource,>(props: OnboardingReadyScreenProps<TSo
   };
 };
 
-const OnboardingReadyContentScroll = <TSource,>({
+const OnboardingReadyPreviewPane = <TSource,>({
   state,
   formatValue,
   onEditSection,
@@ -1033,28 +1042,72 @@ const OnboardingReadyContentScroll = <TSource,>({
   formatValue?: (value: number) => string;
   onEditSection?: OnboardingReadyScreenProps<TSource>["onEditSection"];
 }) => (
-  <div
+  <section
+    data-slot="onboarding-ready-preview-pane"
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
     tabIndex={0}
-    className={onboardingReadyScrollClass}
+    className="box-border flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-secondary/35 p-5 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[880px]:p-8"
   >
-    <OnboardingReadySummaryGrid
-      sources={state.model.sources ?? []}
-      brand={state.model.brand}
-      tone={state.model.tone}
-      handoff={state.model.handoff}
-      labels={state.labels}
-      formatValue={formatValue}
-      onEditSection={onEditSection}
-    />
-    <OnboardingReadyCheckBar
-      checks={state.checks}
-      stats={state.stats}
-      labels={state.labels}
-      formatValue={formatValue}
-      onEditSection={onEditSection}
-    />
-  </div>
+    <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center">
+      <OnboardingReadySummaryGrid
+        sources={state.model.sources ?? []}
+        brand={state.model.brand}
+        tone={state.model.tone}
+        handoff={state.model.handoff}
+        labels={state.labels}
+        formatValue={formatValue}
+        onEditSection={onEditSection}
+      />
+    </div>
+  </section>
+);
+
+const OnboardingReadyLeftPane = <TSource,>({
+  state,
+  formatValue,
+  onEditSection,
+  onBack,
+}: {
+  state: ReturnType<typeof useOnboardingReadyState<TSource>>;
+  formatValue?: (value: number) => string;
+  onEditSection?: OnboardingReadyScreenProps<TSource>["onEditSection"];
+  onBack?: () => void;
+}) => (
+  <section
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+    tabIndex={0}
+    className={cn(
+      onboardingReadyScrollClass,
+      "border-b border-border/60 @[880px]:border-r @[880px]:border-b-0",
+    )}
+  >
+    <div className="mx-auto flex w-full max-w-[440px] flex-1 flex-col gap-5">
+      <OnboardingReadyHeader
+        title={state.model.title}
+        subtitle={state.model.subtitle}
+        stepNumber={state.model.stepNumber ?? 4}
+        totalSteps={state.model.totalSteps ?? 4}
+        steps={state.model.steps ?? []}
+        allPassed={state.stats.failed === 0 && state.stats.warnings === 0}
+        labels={state.labels}
+        formatValue={formatValue}
+      />
+      <OnboardingReadyCheckBar
+        checks={state.checks}
+        stats={state.stats}
+        labels={state.labels}
+        formatValue={formatValue}
+        onEditSection={onEditSection}
+      />
+      <OnboardingReadyLaunchFooter
+        hasBlockingFailure={state.stats.failed > 0}
+        launched={state.launched}
+        labels={state.labels}
+        onBack={onBack}
+        onLaunch={state.handleLaunch}
+      />
+    </div>
+  </section>
 );
 
 const OnboardingReadyBody = <TSource,>({
@@ -1068,28 +1121,17 @@ const OnboardingReadyBody = <TSource,>({
   onEditSection?: OnboardingReadyScreenProps<TSource>["onEditSection"];
   onBack?: () => void;
 }) => (
-  <div className="flex min-h-0 flex-1 flex-col">
-    <OnboardingReadyHeader
-      title={state.model.title}
-      subtitle={state.model.subtitle}
-      stepNumber={state.model.stepNumber ?? 4}
-      totalSteps={state.model.totalSteps ?? 4}
-      steps={state.model.steps ?? []}
-      allPassed={state.stats.failed === 0 && state.stats.warnings === 0}
-      labels={state.labels}
-      formatValue={formatValue}
-    />
-    <OnboardingReadyContentScroll
+  <div className="grid min-h-0 flex-1 grid-cols-1 bg-card @[880px]:grid-cols-[minmax(360px,46%)_minmax(0,1fr)]">
+    <OnboardingReadyLeftPane
       state={state}
       formatValue={formatValue}
       onEditSection={onEditSection}
-    />
-    <OnboardingReadyLaunchFooter
-      hasBlockingFailure={state.stats.failed > 0}
-      launched={state.launched}
-      labels={state.labels}
       onBack={onBack}
-      onLaunch={state.handleLaunch}
+    />
+    <OnboardingReadyPreviewPane
+      state={state}
+      formatValue={formatValue}
+      onEditSection={onEditSection}
     />
   </div>
 );
@@ -1116,7 +1158,7 @@ export const OnboardingReadyScreen = <TSource = OnboardingReadyScreenData,>(
         emptyState={props.emptyState}
         errorState={props.errorState}
         labels={state.labels}
-        className="flex min-h-full flex-1 flex-col"
+        className="flex min-h-0 flex-1 flex-col"
       >
         <OnboardingReadyBody
           state={state}

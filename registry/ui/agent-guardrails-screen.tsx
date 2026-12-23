@@ -31,8 +31,8 @@ export const agentGuardrailsRootVariants = cva(
   {
     variants: {
       inShell: {
-        false: "h-[780px] min-h-[640px] rounded-2xl border border-border shadow-xs",
-        true: "h-full min-h-[640px]",
+        false: "h-[780px] min-h-[640px] rounded-2xl shadow-[0_0_0_0.5px_var(--ui-border)]",
+        true: "h-full min-h-0 bg-card",
       },
     },
     defaultVariants: { inShell: false },
@@ -40,14 +40,14 @@ export const agentGuardrailsRootVariants = cva(
 );
 
 export const agentGuardrailsSeverityBadgeVariants = cva(
-  "inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium leading-none",
+  "inline-flex shrink-0 items-center gap-1 rounded-[5px] px-1.5 py-0.5 text-[10px] font-medium leading-none",
   {
     variants: {
       severity: {
         critical: "bg-destructive/12 text-destructive",
-        high: "bg-warning/14 text-warning",
+        high: "bg-warning/15 text-warning",
         medium: "bg-info/12 text-info",
-        low: "bg-muted text-muted-foreground",
+        low: "bg-secondary text-muted-foreground",
       },
     },
     defaultVariants: { severity: "medium" },
@@ -55,11 +55,11 @@ export const agentGuardrailsSeverityBadgeVariants = cva(
 );
 
 export const agentGuardrailsEventStatusVariants = cva(
-  "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10px] font-medium leading-none",
+  "inline-flex shrink-0 items-center rounded-[5px] px-1.5 py-0.5 text-[10px] font-medium leading-none",
   {
     variants: {
       status: {
-        needs_review: "bg-warning/14 text-warning",
+        needs_review: "bg-warning/15 text-warning",
         auto_blocked: "bg-destructive/12 text-destructive",
         approved: "bg-success/12 text-success",
         blocked: "bg-destructive/12 text-destructive",
@@ -70,18 +70,18 @@ export const agentGuardrailsEventStatusVariants = cva(
 );
 
 export const agentGuardrailsLaneMarkerVariants = cva(
-  "absolute top-1/2 box-border flex h-6 -translate-x-1/2 -translate-y-1/2 cursor-pointer appearance-none items-center gap-1 rounded-full border px-2 text-[10px] font-medium shadow-xs transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+  "absolute top-1/2 box-border flex h-5 -translate-x-1/2 -translate-y-1/2 cursor-pointer appearance-none items-center gap-1 rounded-[5px] border-0 px-1.5 text-[10px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       severity: {
-        critical: "border-destructive bg-destructive/12 text-destructive",
-        high: "border-warning bg-warning/14 text-warning",
-        medium: "border-info/30 bg-info/12 text-info",
-        low: "border-border bg-secondary text-foreground",
+        critical: "bg-destructive/12 text-destructive shadow-[0_0_0_0.5px_var(--ui-destructive)]",
+        high: "bg-warning/15 text-warning shadow-[0_0_0_0.5px_var(--ui-warning)]",
+        medium: "bg-info/12 text-info shadow-[0_0_0_0.5px_var(--ui-info)]",
+        low: "bg-secondary text-muted-foreground shadow-[0_0_0_0.5px_var(--ui-border)]",
       },
       selected: {
         false: "",
-        true: "z-10 ring-2 ring-ring",
+        true: "z-10 shadow-[0_0_0_1.5px_var(--ui-ring)]",
       },
     },
     defaultVariants: { severity: "medium", selected: false },
@@ -89,12 +89,12 @@ export const agentGuardrailsLaneMarkerVariants = cva(
 );
 
 export const agentGuardrailsEventRowVariants = cva(
-  "box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none",
+  "relative box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 border-0 border-b border-border/50 px-3 py-2 text-left text-xs transition-colors duration-(--ui-duration-fast) outline-none last:border-b-0 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       selected: {
-        false: "border-border bg-card hover:bg-accent/40",
-        true: "border-border bg-secondary/75 ring-1 ring-ring/45 ring-1 ring-ring",
+        false: "bg-card hover:bg-secondary/35",
+        true: "bg-secondary/55 before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-signal",
       },
     },
     defaultVariants: { selected: false },
@@ -102,12 +102,12 @@ export const agentGuardrailsEventRowVariants = cva(
 );
 
 export const agentGuardrailsSwitchTrackVariants = cva(
-  "relative box-border inline-flex h-5 w-9 shrink-0 cursor-pointer appearance-none items-center rounded-full border p-0.5 transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+  "relative box-border inline-flex h-4 w-7 shrink-0 cursor-pointer appearance-none items-center rounded-full border-0 p-0.5 transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       checked: {
-        true: "border-transparent bg-primary",
-        false: "border-border bg-muted",
+        true: "bg-primary",
+        false: "bg-secondary shadow-[0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { checked: false },
@@ -115,11 +115,11 @@ export const agentGuardrailsSwitchTrackVariants = cva(
 );
 
 export const agentGuardrailsSwitchThumbVariants = cva(
-  "pointer-events-none block size-3.5 rounded-full bg-background transition-transform duration-(--ui-duration-fast) motion-reduce:transition-none",
+  "pointer-events-none block size-3 rounded-full bg-background shadow-xs transition-transform duration-(--ui-duration-fast) motion-reduce:transition-none",
   {
     variants: {
       checked: {
-        true: "translate-x-4",
+        true: "translate-x-3",
         false: "translate-x-0",
       },
     },
@@ -128,12 +128,13 @@ export const agentGuardrailsSwitchThumbVariants = cva(
 );
 
 export const agentGuardrailsFilterChipVariants = cva(
-  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-lg border px-2.5 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-md border-0 px-2.5 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       active: {
-        false: "border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground",
-        true: "border-info/30 bg-info/12 text-info",
+        false:
+          "bg-card text-muted-foreground shadow-[0_0_0_0.5px_var(--ui-border)] hover:bg-secondary/60 hover:text-foreground",
+        true: "bg-info/12 text-info shadow-[0_0_0_0.5px_var(--ui-signal)]",
       },
     },
     defaultVariants: { active: false },
@@ -141,10 +142,10 @@ export const agentGuardrailsFilterChipVariants = cva(
 );
 
 export const agentGuardrailsApproveButtonClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-md border-0 bg-primary px-2.5 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
 
 export const agentGuardrailsBlockButtonClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-destructive bg-destructive/12 px-3 text-xs font-medium text-destructive transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/20 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-md border-0 bg-card px-2.5 text-xs font-medium text-destructive shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/12 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
 
 export const agentGuardrailsScrollAreaClass =
   "min-h-0 flex-1 overflow-auto outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
@@ -492,33 +493,33 @@ interface GuardrailsHeaderProps {
 const GuardrailsHeaderBar = (props: GuardrailsHeaderProps) => (
   <header
     data-slot="agent-guardrails-header"
-    className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-card px-4 py-3"
+    className="flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5"
   >
-    <div className="flex min-w-0 items-center gap-2.5">
-      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-secondary text-info">
-        <Shield className="size-4" aria-hidden="true" />
-      </span>
-      <div className="min-w-0">
-        <h2 className="m-0 truncate text-sm font-semibold text-foreground">{props.title}</h2>
-        {props.subtitle && (
-          <p className="m-0 truncate text-xs text-muted-foreground">{props.subtitle}</p>
-        )}
-      </div>
+    <div className="flex min-w-0 items-center gap-2">
+      <Shield className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <h2 className="m-0 truncate text-[13px] font-semibold tracking-tight text-foreground">
+        {props.title}
+      </h2>
+      {props.subtitle && (
+        <p className="m-0 hidden truncate text-[11px] text-muted-foreground @[760px]:block">
+          {props.subtitle}
+        </p>
+      )}
     </div>
     <div className="flex flex-wrap items-center gap-1.5">
-      <span className="inline-flex items-center gap-1 rounded-full bg-success/12 px-2 py-0.5 text-[11px] font-medium text-success">
+      <span className="inline-flex items-center gap-1 rounded-[5px] bg-success/12 px-1.5 py-0.5 font-mono text-[11px] font-medium text-success tabular-nums">
         <ShieldCheck className="size-3" aria-hidden="true" />
         {props.labels.activeRulesSummary(
           formatGuardrailNumber(props.activeRulesCount, props.formatValue),
           formatGuardrailNumber(props.totalRulesCount, props.formatValue),
         )}
       </span>
-      <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-medium text-foreground">
+      <span className="rounded-[5px] bg-secondary px-1.5 py-0.5 font-mono text-[11px] font-medium text-muted-foreground tabular-nums">
         {props.labels.interceptionsSummary(
           formatGuardrailNumber(props.eventsCount, props.formatValue),
         )}
       </span>
-      <span className="inline-flex items-center gap-1 rounded-full bg-warning/14 px-2 py-0.5 text-[11px] font-medium text-warning">
+      <span className="inline-flex items-center gap-1 rounded-[5px] bg-warning/15 px-1.5 py-0.5 font-mono text-[11px] font-medium text-warning tabular-nums">
         <ShieldAlert className="size-3" aria-hidden="true" />
         {props.labels.pendingReviewSummary(
           formatGuardrailNumber(props.pendingReviewCount, props.formatValue),
@@ -544,7 +545,7 @@ const GuardrailRuleCard = ({ rule, labels, formatValue, onToggleRule }: Guardrai
     data-slot="agent-guardrails-rule-card"
     data-rule-id={rule.id}
     data-enabled={rule.resolvedEnabled ? "true" : "false"}
-    className="flex min-w-0 flex-col justify-between gap-2 rounded-xl border border-border bg-card p-3"
+    className="flex min-w-0 flex-col justify-between gap-2 rounded-lg bg-card p-2.5 shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) hover:bg-secondary/30"
   >
     <div className="flex items-start justify-between gap-2">
       <div className="min-w-0 space-y-1">
@@ -570,14 +571,14 @@ const GuardrailRuleCard = ({ rule, labels, formatValue, onToggleRule }: Guardrai
         <span className={agentGuardrailsSwitchThumbVariants({ checked: rule.resolvedEnabled })} />
       </button>
     </div>
-    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2 text-[11px] text-muted-foreground">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/50 pt-1.5 text-[11px] text-muted-foreground">
       <div className="flex items-center gap-1.5">
-        <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-foreground">
+        <span className="rounded-[5px] bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
           {rule.category}
         </span>
         <span>{getGuardrailActionLabel(rule.action, labels)}</span>
       </div>
-      <span className="font-mono">
+      <span className="font-mono tabular-nums">
         {labels.ruleHitsLabel(formatGuardrailNumber(rule.hitCount, formatValue))}
       </span>
     </div>
@@ -602,15 +603,15 @@ const GuardrailsRulesSection = ({
   <section
     aria-label={regionLabel}
     data-slot="agent-guardrails-rules"
-    className="shrink-0 border-b border-border bg-background px-4 py-3"
+    className="shrink-0 border-b border-border/60 bg-card px-4 py-2.5"
   >
     <div className="mb-2 flex items-center justify-between gap-2">
       <h2 className="m-0 text-xs font-semibold text-foreground">{labels.rulesHeading}</h2>
-      <span className="font-mono text-[11px] text-muted-foreground">
+      <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
         {formatGuardrailNumber(rules.length, formatValue)}
       </span>
     </div>
-    <div className="grid grid-cols-1 gap-2.5 @[640px]:grid-cols-2 @[1020px]:grid-cols-4">
+    <div className="grid grid-cols-1 gap-2 @[640px]:grid-cols-2 @[1020px]:grid-cols-4">
       {rules.map((rule) => (
         <GuardrailRuleCard
           key={rule.id}
@@ -685,17 +686,17 @@ const GuardrailSwimlaneRow = (props: GuardrailSwimlaneRowProps) => (
   <div
     data-slot="agent-guardrails-swimlane"
     data-severity={props.severity}
-    className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-2 rounded-xl border border-border bg-card px-2.5 py-2"
+    className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-2 border-b border-border/50 bg-card py-2 last:border-b-0"
   >
     <div className="flex items-center justify-between gap-1.5">
       <span className={agentGuardrailsSeverityBadgeVariants({ severity: props.severity })}>
         {getGuardrailSeverityLabel(props.severity, props.labels)}
       </span>
-      <span className="font-mono text-[10px] text-muted-foreground">
+      <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
         {formatGuardrailNumber(props.events.length, props.formatValue)}
       </span>
     </div>
-    <div className="relative h-8 rounded-lg bg-muted">
+    <div className="relative h-7 rounded-md bg-secondary/50">
       {props.events.map((event) => {
         const leftPercent = resolveGuardrailEventPosition(event.offsetSec);
         const isSelected = event.id === props.selectedEventId;
@@ -758,7 +759,7 @@ const GuardrailEventRow = ({
       <span className={agentGuardrailsEventStatusVariants({ status: event.status })}>
         {getGuardrailEventStatusLabel(event.status, labels)}
       </span>
-      <span className="inline-flex items-center gap-1 font-mono text-[10px] text-muted-foreground">
+      <span className="inline-flex items-center gap-1 font-mono text-[10px] text-muted-foreground tabular-nums">
         <Clock className="size-3" aria-hidden="true" />
         {event.timestamp}
       </span>
@@ -772,11 +773,11 @@ const GuardrailsTimelineHeader = (
     "windowLabel" | "severityFilter" | "labels" | "onSeverityFilterChange"
   >,
 ) => (
-  <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-card px-4 py-2.5">
+  <div className="flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5">
     <div className="flex items-center gap-2">
-      <Activity className="size-3.5 text-info" aria-hidden="true" />
+      <Activity className="size-3.5 text-muted-foreground" aria-hidden="true" />
       <h2 className="m-0 text-xs font-semibold text-foreground">{props.labels.lanesHeading}</h2>
-      <span className="rounded-md bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+      <span className="rounded-[5px] bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground tabular-nums">
         {props.windowLabel}
       </span>
     </div>
@@ -794,14 +795,14 @@ const GuardrailsEventFeed = ({
   labels,
   onSelectEvent,
 }: Pick<GuardrailsLanesPaneProps, "events" | "selectedEventId" | "labels" | "onSelectEvent">) => (
-  <div className="space-y-2 pt-1">
+  <div className="space-y-1.5 pt-1">
     <h3 className="m-0 text-xs font-semibold text-foreground">{labels.eventListHeading}</h3>
     {events.length === 0 ? (
-      <p className="m-0 rounded-xl border border-dashed border-border bg-card px-4 py-6 text-center text-xs text-muted-foreground">
+      <p className="m-0 rounded-lg bg-secondary/35 px-4 py-6 text-center text-xs text-muted-foreground shadow-[0_0_0_0.5px_var(--ui-border)]">
         {labels.emptyEventsHint}
       </p>
     ) : (
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col border-t border-border/50 bg-card">
         {events.map((event) => (
           <GuardrailEventRow
             key={event.id}
@@ -820,7 +821,7 @@ const GuardrailsLanesPane = (props: GuardrailsLanesPaneProps) => (
   <section
     aria-label={props.regionLabel}
     data-slot="agent-guardrails-lanes"
-    className="flex min-h-0 flex-1 flex-col bg-background"
+    className="flex min-h-0 flex-1 flex-col bg-card"
   >
     <GuardrailsTimelineHeader
       windowLabel={props.windowLabel}
@@ -831,17 +832,17 @@ const GuardrailsLanesPane = (props: GuardrailsLanesPaneProps) => (
     <div
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
-      className={`${agentGuardrailsScrollAreaClass} flex flex-col gap-3 p-4`}
+      className={`${agentGuardrailsScrollAreaClass} flex flex-col gap-3 px-4 py-3`}
     >
-      <div className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-2 px-2.5">
+      <div className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-2">
         <span className="text-[10px] font-medium text-muted-foreground">{props.windowLabel}</span>
-        <div className="flex items-center justify-between font-mono text-[10px] text-muted-foreground">
+        <div className="flex items-center justify-between font-mono text-[10px] text-muted-foreground tabular-nums">
           {GUARDRAIL_TIMELINE_TICKS.map((tick) => (
             <span key={tick}>{tick}</span>
           ))}
         </div>
       </div>
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col border-y border-border/50 bg-card">
         {GUARDRAIL_SEVERITY_LANES.map((severity) => (
           <GuardrailSwimlaneRow
             key={severity}
@@ -872,24 +873,24 @@ const GuardrailMetaGrid = ({
   labels: AgentGuardrailsLabels;
   formatValue?: (value: number) => string;
 }) => (
-  <dl className="m-0 grid grid-cols-2 gap-2">
-    <div className="rounded-lg border border-border bg-background px-2.5 py-2">
+  <dl className="m-0 grid grid-cols-2 gap-x-3 gap-y-2 border-b border-border/50 pb-3">
+    <div className="min-w-0">
       <dt className="text-[10px] text-muted-foreground">{labels.ruleMetaLabel}</dt>
       <dd className="m-0 mt-0.5 truncate text-xs font-semibold text-foreground">
         {event.ruleName}
       </dd>
     </div>
-    <div className="rounded-lg border border-border bg-background px-2.5 py-2">
+    <div className="min-w-0">
       <dt className="text-[10px] text-muted-foreground">{labels.agentMetaLabel}</dt>
       <dd className="m-0 mt-0.5 truncate text-xs font-medium text-foreground">{event.agentName}</dd>
     </div>
-    <div className="rounded-lg border border-border bg-background px-2.5 py-2">
+    <div className="min-w-0">
       <dt className="text-[10px] text-muted-foreground">{labels.targetMetaLabel}</dt>
       <dd className="m-0 mt-0.5 truncate font-mono text-xs text-foreground">{event.target}</dd>
     </div>
-    <div className="rounded-lg border border-border bg-background px-2.5 py-2">
+    <div className="min-w-0">
       <dt className="text-[10px] text-muted-foreground">{labels.riskScoreLabel}</dt>
-      <dd className="m-0 mt-0.5 font-mono text-xs font-semibold text-foreground">
+      <dd className="m-0 mt-0.5 font-mono text-xs font-semibold text-foreground tabular-nums">
         {event.riskScore !== undefined
           ? `${formatGuardrailNumber(event.riskScore, formatValue)} / 100`
           : "—"}
@@ -906,7 +907,7 @@ const GuardrailContextCards = ({
   labels: AgentGuardrailsLabels;
 }) => (
   <>
-    <div className="rounded-xl border border-border bg-background p-3">
+    <div className="rounded-lg bg-secondary/45 p-2.5 shadow-[0_0_0_0.5px_var(--ui-border)]">
       <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
         <ShieldAlert className="size-3.5 text-warning" aria-hidden="true" />
         <span>{labels.reasonHeading}</span>
@@ -914,20 +915,20 @@ const GuardrailContextCards = ({
       <p className="mt-1.5 mb-0 text-xs leading-relaxed text-foreground">{event.reason}</p>
     </div>
     {event.matchedSnippet && (
-      <div className="rounded-xl border border-destructive bg-destructive/12 p-3">
+      <div className="rounded-lg bg-destructive/12 p-2.5 shadow-[0_0_0_0.5px_var(--ui-destructive)]">
         <p className="m-0 text-[11px] font-semibold text-destructive">
           {labels.matchedSnippetHeading}
         </p>
-        <pre className="mt-1.5 mb-0 overflow-x-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-card p-2 font-mono text-[11px] text-foreground">
+        <pre className="mt-1.5 mb-0 overflow-x-auto whitespace-pre-wrap break-words rounded-md bg-card p-2 font-mono text-[11px] text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]">
           {event.matchedSnippet}
         </pre>
       </div>
     )}
-    <div className="rounded-xl border border-border bg-background p-3">
+    <div className="rounded-lg bg-secondary/45 p-2.5 shadow-[0_0_0_0.5px_var(--ui-border)]">
       <p className="m-0 text-[11px] font-semibold text-muted-foreground">
         {labels.requestContextHeading}
       </p>
-      <pre className="mt-1.5 mb-0 overflow-x-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-card p-2.5 font-mono text-[11px] leading-relaxed text-foreground">
+      <pre className="mt-1.5 mb-0 overflow-x-auto whitespace-pre-wrap break-words rounded-md bg-card p-2.5 font-mono text-[11px] leading-relaxed text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]">
         {event.requestSnippet}
       </pre>
     </div>
@@ -943,7 +944,7 @@ const GuardrailDecisionSummary = ({
 }) => (
   <div
     data-slot="agent-guardrails-decision-summary"
-    className="shrink-0 border-t border-border bg-background px-3.5 py-2.5 text-xs"
+    className="shrink-0 border-t border-border/60 bg-card px-3.5 py-2.5 text-xs"
   >
     <div className="flex items-center justify-between gap-2">
       <span className="font-medium text-muted-foreground">{labels.decisionRecordedLabel}</span>
@@ -972,7 +973,7 @@ const GuardrailDecisionFooter = (props: GuardrailDecisionFooterProps) => {
   return (
     <div
       data-slot="agent-guardrails-review-actions"
-      className="shrink-0 space-y-2 border-t border-border bg-background px-3.5 py-3"
+      className="shrink-0 space-y-2 border-t border-border/60 bg-card px-3.5 py-2.5"
     >
       <input
         type="text"
@@ -980,7 +981,7 @@ const GuardrailDecisionFooter = (props: GuardrailDecisionFooterProps) => {
         onChange={(ev) => setNote(ev.target.value)}
         aria-label={props.labels.decisionNoteLabel}
         placeholder={props.labels.decisionNotePlaceholder}
-        className="box-border h-8 w-full rounded-lg border border-border bg-card px-2.5 text-xs text-foreground outline-none placeholder:text-muted-foreground focus:border-ring/50 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
+        className="box-border h-7 w-full rounded-md border-0 bg-card px-2.5 text-xs text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
       />
       <div className="flex items-center justify-end gap-2">
         <button
@@ -1028,7 +1029,7 @@ const GuardrailDetailBody = ({
     className={`${agentGuardrailsScrollAreaClass} flex flex-col gap-3 p-3.5`}
   >
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <span className="rounded bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+      <span className="rounded-[5px] bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground tabular-nums">
         {event.id} · {event.timestamp}
       </span>
       <span className={agentGuardrailsSeverityBadgeVariants({ severity: event.severity })}>
@@ -1045,9 +1046,9 @@ const GuardrailsDetailPane = (props: GuardrailsDetailPaneProps) => (
     aria-label={props.regionLabel}
     data-slot="agent-guardrails-detail"
     data-event-id={props.event?.id}
-    className="flex min-h-0 flex-col border-t border-border bg-card @[940px]:w-[360px] @[940px]:shrink-0 @[940px]:border-t-0 @[940px]:border-l"
+    className="flex min-h-0 flex-col border-t border-border/60 bg-card @[940px]:w-[360px] @[940px]:shrink-0 @[940px]:border-t-0 @[940px]:border-l"
   >
-    <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-3.5 py-2.5">
+    <div className="flex min-h-10 shrink-0 items-center justify-between gap-2 border-b border-border/60 bg-card px-3.5 py-1.5">
       <h2 className="m-0 truncate text-xs font-semibold text-foreground">
         {props.labels.detailHeading}
       </h2>
@@ -1284,7 +1285,7 @@ export const AgentGuardrailsScreen = <TSource = AgentGuardrailsData,>(
         emptyState={props.emptyState}
         errorState={props.errorState}
         labels={state.labels}
-        className="flex min-h-full flex-1 flex-col"
+        className="flex min-h-0 flex-1 flex-col"
       >
         <GuardrailsWorkspace
           uid={uid}

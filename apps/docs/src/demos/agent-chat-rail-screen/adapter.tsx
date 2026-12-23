@@ -1,6 +1,6 @@
 "use client";
 
-import { AgentChatRailScreen, type AgentChatRailData } from "@matt-ui/ui";
+import { AgentChatRailScreen, type AgentChatRailData } from "@matt-ui/screens";
 import { RAW_RESEARCH_DESK_PAYLOAD, type RawResearchDeskPayload } from "./data";
 
 const adaptResearchDesk = (raw: RawResearchDeskPayload): AgentChatRailData => ({

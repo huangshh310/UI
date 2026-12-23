@@ -1,7 +1,8 @@
 "use client";
 
 import { SegmentedControl } from "@matt-ui/motion";
-import { AiChatWorkflowScreen, type DataStatus } from "@matt-ui/ui";
+import { AiChatWorkflowScreen } from "@matt-ui/screens";
+import { type DataStatus } from "@matt-ui/ui";
 import { useState } from "react";
 import { WORKFLOW_SCREEN_SAMPLE_DATA } from "./data";
 

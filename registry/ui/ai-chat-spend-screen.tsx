@@ -25,22 +25,25 @@ import {
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
 import {
+  ArrowUp,
   ArrowUpRight,
   Check,
+  ChevronDown,
+  LayoutGrid,
+  Mic,
+  Plus,
   RotateCcw,
-  SendHorizontal,
-  SlidersHorizontal,
-  Sparkles,
+  ShieldCheck,
 } from "lucide-react";
 import { type ComponentProps, type FormEvent, useCallback, useId, useMemo, useState } from "react";
 
 export const spendScreenRootVariants = cva(
-  "@container box-border flex w-full min-w-0 flex-col overflow-hidden text-sm text-foreground antialiased",
+  "@container box-border flex w-full min-w-0 flex-col overflow-hidden bg-card text-sm text-foreground antialiased",
   {
     variants: {
       inShell: {
-        true: "h-full min-h-[600px] bg-card",
-        false: "h-[680px] min-h-[560px] rounded-2xl border border-border bg-card shadow-xs",
+        true: "h-full min-h-0",
+        false: "h-[740px] min-h-[580px] rounded-2xl border border-border shadow-xs",
       },
     },
     defaultVariants: { inShell: false },
@@ -48,7 +51,7 @@ export const spendScreenRootVariants = cva(
 );
 
 export const spendBudgetToneVariants = cva(
-  "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium tabular-nums",
+  "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium tabular-nums",
   {
     variants: {
       tone: {
@@ -66,34 +69,43 @@ export const spendSwitchTrackVariants = cva(
   {
     variants: {
       checked: {
-        true: "bg-primary",
-        false: "bg-muted",
+        true: "bg-signal",
+        false: "bg-secondary",
       },
     },
     defaultVariants: { checked: false },
   },
 );
 
+export const spendHairlineCardClass =
+  "rounded-xl bg-card shadow-[0_0_0_0.5px_var(--ui-border),0_1px_2px_rgba(0,0,0,0.025)]";
+
+export const spendComposerCardClass =
+  "rounded-2xl bg-card px-3.5 pt-2.5 pb-2 shadow-[0_0_0_0.5px_var(--ui-border),0_1px_3px_rgba(0,0,0,0.03)] transition-shadow duration-(--ui-duration-fast) focus-within:shadow-[0_0_0_1px_var(--ui-ring),0_2px_8px_rgba(0,0,0,0.04)]";
+
 export const spendScrollAreaClass =
-  "min-h-0 flex-1 overflow-y-auto px-4 py-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[720px]:px-5";
+  "min-h-0 flex-1 overflow-y-auto px-6 py-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const spendTabButtonClass =
-  "box-border inline-flex cursor-pointer appearance-none items-center rounded-lg border-0 bg-transparent px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring aria-selected:bg-card aria-selected:text-foreground aria-selected:shadow-2xs";
+  "box-border inline-flex cursor-pointer appearance-none items-center rounded-md border-0 bg-transparent px-2.5 py-1 text-[11.5px] font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring aria-selected:bg-card aria-selected:text-foreground aria-selected:shadow-[0_0_0_0.5px_var(--ui-border),0_1px_2px_rgba(0,0,0,0.04)]";
 
 export const spendSliderClass =
-  "h-1.5 w-full cursor-pointer appearance-none rounded-full bg-muted accent-primary outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "h-1.5 w-full cursor-pointer appearance-none rounded-full bg-secondary accent-signal outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const spendPrimaryButtonClass =
-  "box-border inline-flex h-9 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-xl border-0 bg-primary px-3.5 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex h-8 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3 text-[12px] font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const spendSecondaryButtonClass =
-  "box-border inline-flex h-9 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex h-8 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-card px-2.5 text-[12px] font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/70 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const spendChipButtonClass =
-  "box-border inline-flex cursor-pointer appearance-none items-center gap-1 rounded-full border border-border bg-background px-2.5 py-1 text-xs text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex cursor-pointer appearance-none items-center gap-1 rounded-lg border-0 bg-card px-2.5 py-1 text-[11.5px] text-muted-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/70 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const spendInputClass =
-  "box-border h-9 min-w-0 flex-1 rounded-xl border border-border shadow-xs bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border w-full min-w-0 border-0 bg-transparent py-1 text-[13px] text-foreground placeholder:text-muted-foreground outline-none";
+
+export const spendSendButtonClass =
+  "box-border inline-flex size-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-primary text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 /** 开销占比聚合维度 */
 export type SpendBreakdownDimension = "provider" | "model";
 
@@ -478,63 +490,31 @@ const stripSpendControlProps = (
   } = props;
   return domProps;
 };
-const SpendSummaryStrip = ({
-  result,
-  labels,
-  formatValue,
-}: {
-  result: SpendSimulationResult;
-  labels: AiChatSpendScreenLabels;
-  formatValue: (v: number) => string;
-}) => (
-  <div data-slot="spend-summary-strip" className="grid grid-cols-2 gap-2.5 @[620px]:grid-cols-4">
-    <div className="flex flex-col gap-1 rounded-xl border border-border bg-background p-3">
-      <span className="text-[11px] text-muted-foreground">{labels.baselineMetric}</span>
-      <span className="text-sm font-semibold text-foreground tabular-nums">
-        {formatValue(result.baselineMonthly)}
-      </span>
-    </div>
-    <div className="flex flex-col gap-1 rounded-xl border border-border bg-background p-3">
-      <span className="text-[11px] text-muted-foreground">{labels.projectedMetric}</span>
-      <span className="text-sm font-semibold text-info tabular-nums">
-        {formatValue(result.projectedMonthly)}
-      </span>
-    </div>
-    <div className="flex flex-col gap-1 rounded-xl border border-border bg-background p-3">
-      <span className="text-[11px] text-muted-foreground">{labels.monthlySavingsMetric}</span>
-      <div className="flex items-baseline gap-1.5 tabular-nums">
-        <span data-slot="spend-monthly-savings" className="text-sm font-semibold text-success">
-          {formatValue(result.monthlySavings)}
-        </span>
-        <span className="rounded-full bg-success/12 px-1.5 py-0.5 text-[10px] font-medium text-success">
-          -{result.savingsPercent.toFixed(1)}%
-        </span>
-      </div>
-    </div>
-    <div className="flex flex-col gap-1 rounded-xl border border-border bg-background p-3">
-      <span className="text-[11px] text-muted-foreground">{labels.annualSavingsMetric}</span>
-      <span className="text-sm font-semibold text-foreground tabular-nums">
-        {formatValue(result.annualSavings)}
-      </span>
-    </div>
-  </div>
-);
+const ALLOCATION_BAR_PALETTE = [
+  "bg-palette-amber",
+  "bg-palette-teal",
+  "bg-palette-blue",
+  "bg-palette-purple",
+] as const;
 
 const AllocationRow = ({
   item,
+  index,
   formatValue,
 }: {
   item: SpendAllocationItem;
+  index: number;
   formatValue: (v: number) => string;
 }) => {
   const pct = Math.min(100, Math.max(0, item.share));
+  const tone = ALLOCATION_BAR_PALETTE[index % ALLOCATION_BAR_PALETTE.length];
   return (
     <div className="flex flex-col gap-1.5">
-      <div className="flex items-center justify-between gap-2 text-xs">
+      <div className="flex items-center justify-between gap-2 text-[12px]">
         <div className="flex min-w-0 items-center gap-2">
           <span className="truncate font-medium text-foreground">{item.name}</span>
           {item.dimension === "model" && (
-            <span className="rounded-md bg-secondary px-1.5 py-0.5 text-[10px] text-muted-foreground">
+            <span className="rounded-md bg-secondary/80 px-1.5 py-0.5 text-[10px] text-muted-foreground">
               {item.provider}
             </span>
           )}
@@ -546,12 +526,17 @@ const AllocationRow = ({
         </div>
         <div className="flex shrink-0 items-center gap-2 tabular-nums">
           <span className="font-semibold text-foreground">{formatValue(item.spend)}</span>
-          <span className="w-10 text-right text-muted-foreground">{pct.toFixed(1)}%</span>
+          <span className="w-10 text-right text-[11px] text-muted-foreground">
+            {pct.toFixed(1)}%
+          </span>
         </div>
       </div>
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-secondary">
         <div
-          className="h-full rounded-full bg-primary transition-[width] duration-(--ui-duration-fast)"
+          className={cn(
+            "h-full rounded-full transition-[width] duration-(--ui-duration-fast)",
+            tone,
+          )}
           style={{ width: `${pct}%` }}
         />
       </div>
@@ -579,7 +564,7 @@ const SpendDimensionTabs = ({
   <div
     role="tablist"
     aria-label={labels.breakdownTabsLabel}
-    className="inline-flex items-center gap-0.5 rounded-lg bg-secondary p-0.5"
+    className="inline-flex items-center gap-0.5 rounded-lg bg-secondary/80 p-0.5"
   >
     <button
       type="button"
@@ -617,15 +602,15 @@ const SpendBreakdownCard = ({
   return (
     <div
       data-slot="spend-breakdown-card"
-      className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3.5"
+      className={`${spendHairlineCardClass} flex flex-col gap-3 p-4`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-xs font-semibold text-foreground">{labels.breakdownHeading}</h3>
+        <h3 className="m-0 text-[12px] font-semibold text-foreground">{labels.breakdownHeading}</h3>
         <SpendDimensionTabs dimension={dimension} labels={labels} onChange={onDimensionChange} />
       </div>
       <div className="flex flex-col gap-2.5">
-        {filtered.map((item) => (
-          <AllocationRow key={item.id} item={item} formatValue={formatValue} />
+        {filtered.map((item, index) => (
+          <AllocationRow key={item.id} item={item} index={index} formatValue={formatValue} />
         ))}
       </div>
     </div>
@@ -650,6 +635,7 @@ const SpendTrendTicks = ({
           y1={tick.y}
           y2={tick.y}
           stroke="var(--ui-border)"
+          strokeOpacity={0.6}
           strokeWidth={1}
         />
         <text
@@ -670,13 +656,12 @@ const SpendTrendDots = ({ points }: { points: SpendTrendGeo["points"] }) => (
   <>
     {points.map((pt) => (
       <g key={pt.id}>
-        <circle cx={pt.x} cy={pt.actualY} r={3} fill="var(--ui-primary)" />
         <circle
           cx={pt.x}
           cy={pt.optimizedY}
           r={3}
           fill="var(--ui-card)"
-          stroke="var(--ui-success)"
+          stroke="var(--ui-signal)"
           strokeWidth={2}
         />
         <text
@@ -710,21 +695,22 @@ const SpendTrendSvg = ({
     >
       <SpendTrendTicks ticks={geo.ticks} formatValue={formatValue} />
       {geo.savingsBand && (
-        <polygon points={geo.savingsBand} fill="var(--ui-success)" fillOpacity={0.14} />
+        <polygon points={geo.savingsBand} fill="var(--ui-signal)" fillOpacity={0.12} />
       )}
       <path
         d={geo.actualPath}
         fill="none"
-        stroke="var(--ui-primary)"
-        strokeWidth={2.2}
+        stroke="var(--ui-muted-foreground)"
+        strokeOpacity={0.65}
+        strokeWidth={1.6}
+        strokeDasharray="4 4"
         strokeLinecap="round"
       />
       <path
         d={geo.optimizedPath}
         fill="none"
-        stroke="var(--ui-success)"
-        strokeWidth={2.2}
-        strokeDasharray="5 4"
+        stroke="var(--ui-signal)"
+        strokeWidth={2.25}
         strokeLinecap="round"
       />
       <SpendTrendDots points={geo.points} />
@@ -749,20 +735,20 @@ const SpendTrendChart = ({
   return (
     <div
       data-slot="spend-trend-chart"
-      className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3.5"
+      className={`${spendHairlineCardClass} flex flex-col gap-3 p-4`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-xs font-semibold text-foreground">{labels.trendHeading}</h3>
+        <h3 className="m-0 text-[12px] font-semibold text-foreground">{labels.trendHeading}</h3>
         <div className="flex items-center gap-3.5 text-[11px] text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5">
-            <span aria-hidden="true" className="h-0.5 w-3.5 rounded-full bg-primary" />
-            {labels.actualSeries}
-          </span>
           <span className="inline-flex items-center gap-1.5">
             <span
               aria-hidden="true"
-              className="h-0.5 w-3.5 border-t border-dashed border-success"
+              className="h-0.5 w-3.5 border-t border-dashed border-muted-foreground/70"
             />
+            {labels.actualSeries}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span aria-hidden="true" className="h-0.5 w-3.5 rounded-full bg-signal" />
             {labels.optimizedSeries}
           </span>
         </div>
@@ -784,91 +770,151 @@ interface SliderControlRowProps {
   onChange: (next: number) => void;
 }
 
-const SpendLeverSliderRow = ({
-  id,
-  label,
-  hint,
-  value,
-  min,
-  max,
-  step = 5,
-  disabled,
-  savingText,
-  onChange,
-}: SliderControlRowProps) => (
-  <div className="flex flex-col gap-2 rounded-xl border border-border bg-card p-3">
-    <div className="flex items-center justify-between gap-2">
-      <label htmlFor={id} className="text-xs font-semibold text-foreground">
-        {label}
-      </label>
-      <span className="rounded-md bg-secondary px-2 py-0.5 text-xs font-semibold text-foreground tabular-nums">
-        {value}%
+const SpendLeverSliderRow = (p: SliderControlRowProps) => (
+  <div className="flex flex-col gap-2 px-4 py-3">
+    <div className="flex items-start justify-between gap-2">
+      <div className="min-w-0">
+        <label htmlFor={p.id} className="block text-[12.5px] font-medium text-foreground">
+          {p.label}
+        </label>
+        <span className="block text-[11px] text-muted-foreground">{p.hint}</span>
+      </div>
+      <span className="shrink-0 text-[12px] font-semibold text-success tabular-nums">
+        {p.savingText}
       </span>
     </div>
-    <input
-      id={id}
-      type="range"
-      min={min}
-      max={max}
-      step={step}
-      value={value}
-      disabled={disabled}
-      aria-valuetext={`${value}%`}
-      onChange={(event) => onChange(Number(event.target.value))}
-      className={spendSliderClass}
-    />
-    <div className="flex items-center justify-between gap-2 text-[11px]">
-      <span className="text-muted-foreground">{hint}</span>
-      <span className="shrink-0 font-medium text-success tabular-nums">{savingText}</span>
+    <div className="flex items-center gap-3">
+      <input
+        id={p.id}
+        type="range"
+        min={p.min}
+        max={p.max}
+        step={p.step ?? 5}
+        value={p.value}
+        disabled={p.disabled}
+        aria-valuetext={`${p.value}%`}
+        onChange={(event) => p.onChange(Number(event.target.value))}
+        className={spendSliderClass}
+      />
+      <span className="w-9 shrink-0 text-right text-[11.5px] font-medium text-muted-foreground tabular-nums">
+        {p.value}%
+      </span>
     </div>
   </div>
 );
 
-const BatchDiscountSection = ({
-  batchId,
-  levers,
-  savingText,
-  labels,
-  onUpdateLevers,
-}: {
+interface BatchDiscountSectionProps {
   batchId: string;
   levers: SpendOptimizationLevers;
   savingText: string;
   labels: AiChatSpendScreenLabels;
   onUpdateLevers: (patch: Partial<SpendOptimizationLevers>) => void;
+}
+
+const BatchSwitchButton = ({
+  checked,
+  label,
+  onToggle,
+}: {
+  checked: boolean;
+  label: string;
+  onToggle: () => void;
 }) => (
-  <>
-    <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-card px-3 py-2.5">
-      <span className="text-xs font-semibold text-foreground">{labels.batchSwitchLabel}</span>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={levers.batchEnabled}
-        aria-label={labels.batchSwitchLabel}
-        onClick={() => onUpdateLevers({ batchEnabled: !levers.batchEnabled })}
-        className={spendSwitchTrackVariants({ checked: levers.batchEnabled })}
-      >
-        <span
-          aria-hidden="true"
-          className={cn(
-            "size-4 rounded-full bg-card shadow-2xs transition-transform duration-(--ui-duration-fast)",
-            levers.batchEnabled ? "translate-x-4" : "translate-x-0",
-          )}
+  <button
+    type="button"
+    role="switch"
+    aria-checked={checked}
+    aria-label={label}
+    onClick={onToggle}
+    className={spendSwitchTrackVariants({ checked })}
+  >
+    <span
+      aria-hidden="true"
+      className={cn(
+        "size-4 rounded-full bg-card shadow-2xs transition-transform duration-(--ui-duration-fast)",
+        checked ? "translate-x-4" : "translate-x-0",
+      )}
+    />
+  </button>
+);
+
+const BatchDiscountSection = (p: BatchDiscountSectionProps) => (
+  <div className="flex flex-col gap-2.5 px-4 py-3">
+    <div className="flex items-center justify-between gap-2">
+      <div className="min-w-0">
+        <label htmlFor={p.batchId} className="block text-[12.5px] font-medium text-foreground">
+          {p.labels.batchSwitchLabel}
+        </label>
+        <span className="block text-[11px] text-muted-foreground">{p.labels.batchLeverHint}</span>
+      </div>
+      <div className="flex shrink-0 items-center gap-2.5">
+        <span className="text-[12px] font-semibold text-success tabular-nums">{p.savingText}</span>
+        <BatchSwitchButton
+          checked={p.levers.batchEnabled}
+          label={p.labels.batchSwitchLabel}
+          onToggle={() => p.onUpdateLevers({ batchEnabled: !p.levers.batchEnabled })}
         />
+      </div>
+    </div>
+    <div className="flex items-center gap-3">
+      <span className="shrink-0 text-[11px] text-muted-foreground">{p.labels.batchLeverLabel}</span>
+      <input
+        id={p.batchId}
+        type="range"
+        min={0}
+        max={60}
+        step={5}
+        value={p.levers.batchRatio}
+        disabled={!p.levers.batchEnabled}
+        aria-label={p.labels.batchLeverLabel}
+        aria-valuetext={`${p.levers.batchRatio}%`}
+        onChange={(event) => p.onUpdateLevers({ batchRatio: Number(event.target.value) })}
+        className={spendSliderClass}
+      />
+      <span className="w-9 shrink-0 text-right text-[11.5px] font-medium text-muted-foreground tabular-nums">
+        {p.levers.batchRatio}%
+      </span>
+    </div>
+  </div>
+);
+
+const SpendSandboxFooter = ({
+  result,
+  applied,
+  labels,
+  formatValue,
+  onReset,
+  onApply,
+}: Pick<
+  SpendSandboxPanelProps,
+  "result" | "applied" | "labels" | "formatValue" | "onReset" | "onApply"
+>) => (
+  <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+    <div className="flex items-center gap-2 text-[12px] text-muted-foreground tabular-nums">
+      <span>
+        {labels.projectedMetric}{" "}
+        <strong className="font-semibold text-foreground">
+          {formatValue(result.projectedMonthly)}
+        </strong>{" "}
+        / {formatValue(result.baselineMonthly)}
+      </span>
+      {applied && (
+        <span className="inline-flex items-center gap-1 rounded-full bg-success/12 px-2 py-0.5 text-[11px] font-medium text-success">
+          <Check aria-hidden="true" className="size-3" />
+          {labels.appliedBadge}
+        </span>
+      )}
+    </div>
+    <div className="flex items-center gap-1.5">
+      <button type="button" onClick={onReset} className={spendSecondaryButtonClass}>
+        <RotateCcw aria-hidden="true" className="size-3 text-muted-foreground" />
+        <span>{labels.resetAction}</span>
+      </button>
+      <button type="button" onClick={onApply} className={spendPrimaryButtonClass}>
+        <span>{labels.applyPlanAction}</span>
       </button>
     </div>
-    <SpendLeverSliderRow
-      id={batchId}
-      label={labels.batchLeverLabel}
-      hint={labels.batchLeverHint}
-      value={levers.batchRatio}
-      min={0}
-      max={60}
-      disabled={!levers.batchEnabled}
-      savingText={savingText}
-      onChange={(batchRatio) => onUpdateLevers({ batchRatio })}
-    />
-  </>
+  </div>
 );
 
 interface SpendSandboxPanelProps {
@@ -883,102 +929,108 @@ interface SpendSandboxPanelProps {
   onApply: () => void;
 }
 
-type SandboxLeversProps = Pick<
-  SpendSandboxPanelProps,
-  "levers" | "result" | "labels" | "formatValue" | "onUpdateLevers"
->;
-
-const SandboxLeversFieldset = ({
-  levers,
-  result,
-  labels,
-  formatValue,
-  onUpdateLevers,
-}: SandboxLeversProps) => {
+const SandboxLeversCard = (p: SpendSandboxPanelProps) => {
   const routingId = useId();
   const cacheId = useId();
   const batchId = useId();
-
   return (
-    <fieldset className="m-0 flex flex-col gap-3 border-0 p-0">
-      <legend className="sr-only">{labels.sandboxHeading}</legend>
-      <SpendLeverSliderRow
-        id={routingId}
-        label={labels.routingLeverLabel}
-        hint={labels.routingLeverHint}
-        value={levers.routingRatio}
-        min={0}
-        max={80}
-        savingText={`${labels.leverSavingsPrefix} ${formatValue(result.leverSavings.routing)}`}
-        onChange={(routingRatio) => onUpdateLevers({ routingRatio })}
-      />
-      <SpendLeverSliderRow
-        id={cacheId}
-        label={labels.cacheLeverLabel}
-        hint={labels.cacheLeverHint}
-        value={levers.cacheHitRate}
-        min={0}
-        max={90}
-        savingText={`${labels.leverSavingsPrefix} ${formatValue(result.leverSavings.cache)}`}
-        onChange={(cacheHitRate) => onUpdateLevers({ cacheHitRate })}
-      />
-      <BatchDiscountSection
-        batchId={batchId}
-        levers={levers}
-        savingText={`${labels.leverSavingsPrefix} ${formatValue(result.leverSavings.batch)}`}
-        labels={labels}
-        onUpdateLevers={onUpdateLevers}
-      />
-    </fieldset>
+    <div className={`${spendHairlineCardClass} divide-y divide-border/60 overflow-hidden`}>
+      <fieldset className="m-0 divide-y divide-border/60 border-0 p-0">
+        <legend className="sr-only">{p.labels.sandboxHeading}</legend>
+        <SpendLeverSliderRow
+          id={routingId}
+          label={p.labels.routingLeverLabel}
+          hint={p.labels.routingLeverHint}
+          value={p.levers.routingRatio}
+          min={0}
+          max={80}
+          savingText={`-${p.formatValue(p.result.leverSavings.routing)}`}
+          onChange={(routingRatio) => p.onUpdateLevers({ routingRatio })}
+        />
+        <SpendLeverSliderRow
+          id={cacheId}
+          label={p.labels.cacheLeverLabel}
+          hint={p.labels.cacheLeverHint}
+          value={p.levers.cacheHitRate}
+          min={0}
+          max={90}
+          savingText={`-${p.formatValue(p.result.leverSavings.cache)}`}
+          onChange={(cacheHitRate) => p.onUpdateLevers({ cacheHitRate })}
+        />
+        <BatchDiscountSection
+          batchId={batchId}
+          levers={p.levers}
+          savingText={`-${p.formatValue(p.result.leverSavings.batch)}`}
+          labels={p.labels}
+          onUpdateLevers={p.onUpdateLevers}
+        />
+      </fieldset>
+    </div>
   );
 };
 
 const SpendSandboxPanel = (p: SpendSandboxPanelProps) => (
-  <aside
+  <section
     aria-label={`${p.labels.sandboxRegion} (${p.uid})`}
     data-slot="spend-sandbox-panel"
-    className="flex min-h-0 flex-col border-t border-border bg-background @[860px]:border-t-0 @[860px]:border-l"
+    className="flex flex-col gap-3"
   >
-    <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
-      <div className="flex items-center gap-2">
-        <SlidersHorizontal aria-hidden="true" className="size-4 text-info" />
-        <div>
-          <h3 className="text-xs font-semibold text-foreground">{p.labels.sandboxHeading}</h3>
-          <p className="text-[11px] text-muted-foreground">{p.labels.sandboxSubtitle}</p>
-        </div>
-      </div>
-      {p.applied && (
-        <span className="inline-flex items-center gap-1 rounded-full bg-success/12 px-2 py-0.5 text-[11px] font-medium text-success">
-          <Check aria-hidden="true" className="size-3" />
-          {p.labels.appliedBadge}
-        </span>
-      )}
-    </div>
-    <div
-      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-      tabIndex={0}
-      className={spendScrollAreaClass}
-    >
-      <SandboxLeversFieldset
-        levers={p.levers}
-        result={p.result}
-        labels={p.labels}
-        formatValue={p.formatValue}
-        onUpdateLevers={p.onUpdateLevers}
-      />
-    </div>
-    <div className="flex items-center justify-between gap-2 border-t border-border bg-card px-4 py-3">
-      <button type="button" onClick={p.onReset} className={spendSecondaryButtonClass}>
-        <RotateCcw aria-hidden="true" className="size-3.5 text-muted-foreground" />
-        <span>{p.labels.resetAction}</span>
-      </button>
-      <button type="button" onClick={p.onApply} className={spendPrimaryButtonClass}>
-        <Check aria-hidden="true" className="size-3.5" />
-        <span>{p.labels.applyPlanAction}</span>
-      </button>
-    </div>
-  </aside>
+    <SandboxLeversCard {...p} />
+    <SpendSandboxFooter
+      result={p.result}
+      applied={p.applied}
+      labels={p.labels}
+      formatValue={p.formatValue}
+      onReset={p.onReset}
+      onApply={p.onApply}
+    />
+  </section>
 );
+const SpendSummaryStrip = ({
+  result,
+  labels,
+  formatValue,
+}: {
+  result: SpendSimulationResult;
+  labels: AiChatSpendScreenLabels;
+  formatValue: (v: number) => string;
+}) => (
+  <div data-slot="spend-summary-strip" className="grid grid-cols-2 gap-2.5 @[620px]:grid-cols-4">
+    <div className={`${spendHairlineCardClass} flex flex-col gap-1 p-3`}>
+      <span className="text-[11px] text-muted-foreground">{labels.baselineMetric}</span>
+      <span className="text-[16px] font-semibold tracking-tight text-foreground tabular-nums">
+        {formatValue(result.baselineMonthly)}
+      </span>
+    </div>
+    <div className={`${spendHairlineCardClass} flex flex-col gap-1 p-3`}>
+      <span className="text-[11px] text-muted-foreground">{labels.projectedMetric}</span>
+      <span className="text-[16px] font-semibold tracking-tight text-signal tabular-nums">
+        {formatValue(result.projectedMonthly)}
+      </span>
+    </div>
+    <div className={`${spendHairlineCardClass} flex flex-col gap-1 p-3`}>
+      <span className="text-[11px] text-muted-foreground">{labels.monthlySavingsMetric}</span>
+      <div className="flex items-baseline gap-1.5 tabular-nums">
+        <span
+          data-slot="spend-monthly-savings"
+          className="text-[16px] font-semibold tracking-tight text-success"
+        >
+          {formatValue(result.monthlySavings)}
+        </span>
+        <span className="rounded-full bg-success/12 px-1.5 py-0.5 text-[10px] font-medium text-success">
+          -{result.savingsPercent.toFixed(1)}%
+        </span>
+      </div>
+    </div>
+    <div className={`${spendHairlineCardClass} flex flex-col gap-1 p-3`}>
+      <span className="text-[11px] text-muted-foreground">{labels.annualSavingsMetric}</span>
+      <span className="text-[16px] font-semibold tracking-tight text-foreground tabular-nums">
+        {formatValue(result.annualSavings)}
+      </span>
+    </div>
+  </div>
+);
+
 interface SpendHeaderBarProps {
   title: string;
   subtitle?: string;
@@ -991,7 +1043,6 @@ interface SpendHeaderBarProps {
 
 const SpendHeaderBar = ({
   title,
-  subtitle,
   billingPeriod,
   monthlyBudget,
   projectedMonthly,
@@ -1009,20 +1060,17 @@ const SpendHeaderBar = ({
   return (
     <header
       data-slot="spend-screen-header"
-      className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-4 py-3 @[720px]:px-5"
+      className="flex h-12 shrink-0 items-center justify-between gap-3 px-5"
     >
-      <div className="min-w-0">
-        <div className="flex items-center gap-2">
-          <h2 className="truncate text-sm font-semibold text-foreground">{title}</h2>
-          {billingPeriod && (
-            <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-              {billingPeriod}
-            </span>
-          )}
-        </div>
-        {subtitle && <p className="mt-0.5 truncate text-xs text-muted-foreground">{subtitle}</p>}
+      <div className="flex min-w-0 items-center gap-2">
+        <h2 className="m-0 truncate text-[13px] font-medium text-foreground">{title}</h2>
+        {billingPeriod && (
+          <span className="rounded-md bg-secondary/80 px-1.5 py-0.5 text-[10.5px] font-medium text-muted-foreground">
+            {billingPeriod}
+          </span>
+        )}
       </div>
-      <div className="flex items-center gap-2 text-xs tabular-nums">
+      <div className="flex shrink-0 items-center gap-2 text-[11.5px] tabular-nums">
         <span className="text-muted-foreground">
           {labels.budgetLabel} {formatValue(monthlyBudget)}
         </span>
@@ -1039,32 +1087,26 @@ const SpendMessageList = ({
   messages: readonly SpendChatMessage[];
   labels: AiChatSpendScreenLabels;
 }) => (
-  <div data-slot="spend-message-list" className="flex flex-col gap-3.5">
+  <div data-slot="spend-message-list" className="flex flex-col gap-4">
     {messages.map((message) =>
       message.role === "user" ? (
         <div key={message.id} className="flex justify-end">
-          <div className="max-w-[85%] rounded-2xl bg-secondary px-3.5 py-2 text-xs leading-relaxed text-foreground">
-            <div className="mb-0.5 flex items-center justify-end gap-1.5 text-[10px] text-muted-foreground">
-              <span>{labels.userRole}</span>
-              {message.timestamp && <span>{message.timestamp}</span>}
-            </div>
-            <p>{message.content}</p>
+          <div className="max-w-[78%] rounded-2xl bg-secondary px-3.5 py-2 text-[13px] leading-relaxed text-foreground">
+            <p className="m-0">{message.content}</p>
           </div>
         </div>
       ) : (
         <article key={message.id} className="flex flex-col gap-2">
-          <div className="flex items-center gap-1.5 text-xs">
-            <span className="inline-flex size-5 items-center justify-center rounded-md bg-primary text-primary-foreground">
-              <Sparkles aria-hidden="true" className="size-3" />
-            </span>
-            <span className="font-semibold text-foreground">{labels.plannerRole}</span>
+          <div className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
+            <LayoutGrid aria-hidden="true" className="size-3.5 text-signal" />
+            <span className="font-medium text-foreground">{labels.plannerRole}</span>
             {message.timestamp && (
-              <span className="text-muted-foreground">{message.timestamp}</span>
+              <span className="text-[11px] tabular-nums">{message.timestamp}</span>
             )}
           </div>
-          <p className="text-xs leading-relaxed text-foreground">{message.content}</p>
+          <p className="m-0 text-[13px] leading-[1.65] text-foreground">{message.content}</p>
           {message.highlights && message.highlights.length > 0 && (
-            <ul className="flex list-disc flex-col gap-1 pl-4 text-xs text-muted-foreground">
+            <ul className="m-0 flex list-disc flex-col gap-1 pl-4 text-[12px] leading-relaxed text-muted-foreground">
               {message.highlights.map((line) => (
                 <li key={line}>{line}</li>
               ))}
@@ -1082,6 +1124,49 @@ interface SpendPromptComposerProps {
   onSubmitPrompt: (prompt: string) => void;
 }
 
+const SpendComposerToolbar = ({
+  canSubmit,
+  sendLabel,
+}: {
+  canSubmit: boolean;
+  sendLabel: string;
+}) => (
+  <div className="mt-1.5 flex items-center justify-between gap-2">
+    <div className="flex items-center gap-1">
+      <span
+        className="inline-flex size-7 items-center justify-center text-muted-foreground"
+        aria-hidden="true"
+      >
+        <Plus className="size-3.5" />
+      </span>
+      <span className="inline-flex h-7 items-center gap-1 px-1.5 text-[11.5px] text-muted-foreground">
+        <ShieldCheck className="size-3.5" aria-hidden="true" />
+        <span>请求审批</span>
+      </span>
+    </div>
+    <div className="flex items-center gap-1.5">
+      <span className="inline-flex items-center gap-1 px-1.5 text-[11.5px] text-muted-foreground">
+        <span>Auto</span>
+        <ChevronDown className="size-3" aria-hidden="true" />
+      </span>
+      <span
+        className="inline-flex size-7 items-center justify-center text-muted-foreground"
+        aria-hidden="true"
+      >
+        <Mic className="size-3.5" />
+      </span>
+      <button
+        type="submit"
+        disabled={!canSubmit}
+        aria-label={sendLabel}
+        className={spendSendButtonClass}
+      >
+        <ArrowUp aria-hidden="true" className="size-3.5" />
+      </button>
+    </div>
+  </div>
+);
+
 const SpendPromptComposer = ({ followUps, labels, onSubmitPrompt }: SpendPromptComposerProps) => {
   const [draft, setDraft] = useState("");
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -1093,36 +1178,35 @@ const SpendPromptComposer = ({ followUps, labels, onSubmitPrompt }: SpendPromptC
   };
 
   return (
-    <div data-slot="spend-prompt-composer" className="border-t border-border bg-card px-4 py-2.5">
-      {followUps.length > 0 && (
-        <div className="mb-2 flex flex-wrap gap-1.5">
-          {followUps.map((item) => (
-            <button
-              key={item}
-              type="button"
-              onClick={() => onSubmitPrompt(item)}
-              className={spendChipButtonClass}
-            >
-              <span>{item}</span>
-              <ArrowUpRight aria-hidden="true" className="size-3 text-muted-foreground" />
-            </button>
-          ))}
-        </div>
-      )}
-      <form onSubmit={handleSubmit} className="flex items-center gap-2">
-        <input
-          type="text"
-          aria-label={labels.composerLabel}
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          placeholder={labels.composerPlaceholder}
-          className={spendInputClass}
-        />
-        <button type="submit" disabled={!draft.trim()} className={spendPrimaryButtonClass}>
-          <SendHorizontal aria-hidden="true" className="size-3.5" />
-          <span>{labels.sendAction}</span>
-        </button>
-      </form>
+    <div data-slot="spend-prompt-composer" className="shrink-0 bg-card px-6 pt-1 pb-4">
+      <div className="mx-auto flex w-full max-w-[700px] flex-col gap-2">
+        {followUps.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {followUps.map((item) => (
+              <button
+                key={item}
+                type="button"
+                onClick={() => onSubmitPrompt(item)}
+                className={spendChipButtonClass}
+              >
+                <span>{item}</span>
+                <ArrowUpRight aria-hidden="true" className="size-3 text-muted-foreground" />
+              </button>
+            ))}
+          </div>
+        )}
+        <form onSubmit={handleSubmit} className={spendComposerCardClass}>
+          <input
+            type="text"
+            aria-label={labels.composerLabel}
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            placeholder={labels.composerPlaceholder}
+            className={spendInputClass}
+          />
+          <SpendComposerToolbar canSubmit={Boolean(draft.trim())} sendLabel={labels.sendAction} />
+        </form>
+      </div>
     </div>
   );
 };
@@ -1224,43 +1308,47 @@ const useSpendActions = (props: AiChatSpendScreenBaseProps, s: SpendDerivedState
   },
 });
 
-const SpendThreadColumn = ({
+const SpendThreadBody = ({
   s,
   uid,
   formatValue,
-  onSend,
+  actions,
 }: {
   s: SpendDerivedState;
   uid: string;
   formatValue: (v: number) => string;
-  onSend: (prompt: string) => void;
+  actions: ReturnType<typeof useSpendActions>;
 }) => (
-  <div className="flex min-h-0 flex-col">
-    <section
-      aria-label={`${s.labels.threadRegion} (${uid})`}
-      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-      tabIndex={0}
-      className={spendScrollAreaClass}
-    >
-      <div className="flex flex-col gap-4">
-        <SpendSummaryStrip result={s.result} labels={s.labels} formatValue={formatValue} />
-        <SpendMessageList messages={s.allMessages} labels={s.labels} />
-        <SpendBreakdownCard
-          allocations={s.model.allocations}
-          dimension={s.dimension}
-          labels={s.labels}
-          formatValue={formatValue}
-          onDimensionChange={s.setDimension}
-        />
-        <SpendTrendChart result={s.result} labels={s.labels} formatValue={formatValue} />
-      </div>
-    </section>
-    <SpendPromptComposer
-      followUps={s.model.followUps ?? []}
-      labels={s.labels}
-      onSubmitPrompt={onSend}
-    />
-  </div>
+  <section
+    aria-label={`${s.labels.threadRegion} (${uid})`}
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+    tabIndex={0}
+    className={spendScrollAreaClass}
+  >
+    <div className="mx-auto flex w-full max-w-[700px] flex-col gap-4">
+      <SpendMessageList messages={s.allMessages} labels={s.labels} />
+      <SpendSummaryStrip result={s.result} labels={s.labels} formatValue={formatValue} />
+      <SpendSandboxPanel
+        uid={uid}
+        levers={s.levers}
+        result={s.result}
+        applied={s.applied}
+        labels={s.labels}
+        formatValue={formatValue}
+        onUpdateLevers={actions.updateLevers}
+        onReset={actions.handleReset}
+        onApply={actions.handleApply}
+      />
+      <SpendTrendChart result={s.result} labels={s.labels} formatValue={formatValue} />
+      <SpendBreakdownCard
+        allocations={s.model.allocations}
+        dimension={s.dimension}
+        labels={s.labels}
+        formatValue={formatValue}
+        onDimensionChange={s.setDimension}
+      />
+    </div>
+  </section>
 );
 
 const SpendScreenSurface = ({ props, s, uid, inShell, formatValue }: SpendSurfaceProps) => {
@@ -1286,25 +1374,12 @@ const SpendScreenSurface = ({ props, s, uid, inShell, formatValue }: SpendSurfac
           labels={s.labels}
           formatValue={formatValue}
         />
-        <div className="grid min-h-0 flex-1 grid-cols-1 @[860px]:grid-cols-[minmax(0,1.25fr)_minmax(290px,0.85fr)]">
-          <SpendThreadColumn
-            s={s}
-            uid={uid}
-            formatValue={formatValue}
-            onSend={actions.handleSend}
-          />
-          <SpendSandboxPanel
-            uid={uid}
-            levers={s.levers}
-            result={s.result}
-            applied={s.applied}
-            labels={s.labels}
-            formatValue={formatValue}
-            onUpdateLevers={actions.updateLevers}
-            onReset={actions.handleReset}
-            onApply={actions.handleApply}
-          />
-        </div>
+        <SpendThreadBody s={s} uid={uid} formatValue={formatValue} actions={actions} />
+        <SpendPromptComposer
+          followUps={s.model.followUps ?? []}
+          labels={s.labels}
+          onSubmitPrompt={actions.handleSend}
+        />
       </DataState>
     </div>
   );
@@ -1331,7 +1406,13 @@ export const AiChatSpendScreen = <TSource = AiChatSpendScreenData,>(
       className={cn("w-full min-w-0", props.className)}
     >
       {props.shell ? (
-        <AppShell frame={props.shell} data={props.shellData} showWorkspace={false} header={false}>
+        <AppShell
+          frame={props.shell}
+          data={props.shellData}
+          defaultSidebarCollapsed
+          showWorkspace={false}
+          header={false}
+        >
           {body}
         </AppShell>
       ) : (

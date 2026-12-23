@@ -1,6 +1,6 @@
 "use client";
 
-import { AgentChatProgressScreen, type AgentChatProgressData } from "@matt-ui/ui";
+import { AgentChatProgressScreen, type AgentChatProgressData } from "@matt-ui/screens";
 import { RAW_PIPELINE_STATUS, type RawPipelineStatus } from "./data";
 
 const adaptPipeline = (raw: RawPipelineStatus): AgentChatProgressData => ({

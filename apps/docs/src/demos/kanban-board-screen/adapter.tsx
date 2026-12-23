@@ -1,6 +1,6 @@
 "use client";
 
-import { KanbanBoardScreen, type KanbanBoardData } from "@matt-ui/ui";
+import { KanbanBoardScreen, type KanbanBoardData } from "@matt-ui/screens";
 import { RAW_SPRINT_FEED, type RawSprintFeed } from "./data";
 
 const adaptSprintFeed = (raw: RawSprintFeed): KanbanBoardData => ({

@@ -1,6 +1,6 @@
 "use client";
 
-import { SettingsGeneralScreen, type SettingsGeneralScreenData } from "@matt-ui/ui";
+import { SettingsGeneralScreen, type SettingsGeneralScreenData } from "@matt-ui/screens";
 import { RAW_WORKSPACE_GENERAL_PAYLOAD, type RawWorkspaceGeneralPayload } from "./data";
 
 const adaptWorkspaceGeneral = (raw: RawWorkspaceGeneralPayload): SettingsGeneralScreenData => ({

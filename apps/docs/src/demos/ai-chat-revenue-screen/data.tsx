@@ -1,7 +1,7 @@
 /**
  * AiChatRevenueScreen 展示站示例数据。
  */
-import type { AiChatRevenueScreenData } from "@matt-ui/ui";
+import type { AiChatRevenueScreenData } from "@matt-ui/screens";
 import { APP_SHELL_SAMPLE_DATA } from "../app-shell-inset/data";
 
 export { APP_SHELL_SAMPLE_DATA };

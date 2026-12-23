@@ -225,4 +225,3 @@ export * from "./components/reasoning-summary/index.js";
 export * from "./components/repo-map/index.js";
 export * from "./components/selection-actions/index.js";
 export * from "./components/waterfall/index.js";
-export * from "./screen-exports.js";

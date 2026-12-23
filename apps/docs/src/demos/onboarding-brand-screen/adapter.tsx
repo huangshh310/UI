@@ -1,6 +1,6 @@
 "use client";
 
-import { OnboardingBrandScreen, type OnboardingBrandScreenData } from "@matt-ui/ui";
+import { OnboardingBrandScreen, type OnboardingBrandScreenData } from "@matt-ui/screens";
 import { RAW_BRAND_EXTRACTION_PAYLOAD, type RawBrandExtractionPayload } from "./data";
 
 const adaptBrandExtraction = (raw: RawBrandExtractionPayload): OnboardingBrandScreenData => ({

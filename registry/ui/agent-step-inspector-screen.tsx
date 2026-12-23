@@ -43,8 +43,8 @@ export const agentStepInspectorRootVariants = cva(
   {
     variants: {
       inShell: {
-        false: "h-[760px] min-h-[620px] rounded-2xl border border-border shadow-xs",
-        true: "h-full min-h-[620px]",
+        false: "h-[760px] min-h-[620px] rounded-2xl shadow-[0_0_0_0.5px_var(--ui-border)]",
+        true: "h-full min-h-0 bg-card",
       },
     },
     defaultVariants: { inShell: false },
@@ -52,13 +52,13 @@ export const agentStepInspectorRootVariants = cva(
 );
 
 export const agentStepStatusBadgeVariants = cva(
-  "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium leading-none",
+  "inline-flex shrink-0 items-center gap-1 rounded-[5px] px-1.5 py-0.5 text-[10.5px] font-medium leading-none",
   {
     variants: {
       status: {
         running: "bg-info/12 text-info",
         completed: "bg-success/12 text-success",
-        partial_failed: "bg-warning/14 text-warning",
+        partial_failed: "bg-warning/15 text-warning",
         failed: "bg-destructive/12 text-destructive",
       },
     },
@@ -67,7 +67,7 @@ export const agentStepStatusBadgeVariants = cva(
 );
 
 export const agentStepItemStatusBadgeVariants = cva(
-  "inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium leading-none",
+  "inline-flex shrink-0 items-center gap-1 rounded-[5px] px-1.5 py-0.5 text-[10px] font-medium leading-none",
   {
     variants: {
       status: {
@@ -81,48 +81,59 @@ export const agentStepItemStatusBadgeVariants = cva(
 );
 
 export const agentStepItemCardVariants = cva(
-  "box-border flex flex-col gap-2.5 rounded-xl border p-3 transition-colors duration-(--ui-duration-fast) motion-reduce:transition-none",
+  "relative box-border flex w-full flex-col gap-1.5 border-0 border-b border-border/50 px-3.5 py-2.5 text-left transition-colors duration-(--ui-duration-fast) last:border-b-0 motion-reduce:transition-none",
   {
     variants: {
       status: {
-        passed: "border-border bg-card",
-        failed: "border-destructive bg-destructive/12",
-        retried: "border-border bg-secondary/75 ring-1 ring-ring/45",
+        passed: "bg-card hover:bg-secondary/35",
+        failed: "bg-card hover:bg-destructive/[0.04]",
+        retried: "bg-card hover:bg-secondary/35",
+      },
+      selected: {
+        false: "",
+        true: "bg-signal/[0.04] hover:bg-signal/[0.06]",
       },
     },
-    defaultVariants: { status: "passed" },
+    defaultVariants: { status: "passed", selected: false },
   },
 );
 
 export const agentStepFilterChipVariants = cva(
-  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-lg border px-2.5 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-lg border-0 px-2.5 text-[11.5px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       active: {
-        false: "border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground",
-        true: "border-info/30 bg-info/12 text-info",
+        false:
+          "bg-card text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] hover:bg-secondary/60",
+        true: "bg-primary text-primary-foreground",
       },
     },
     defaultVariants: { active: false },
   },
 );
 
-export const agentStepSuccessRateVariants = cva("font-mono text-xs font-semibold leading-none", {
-  variants: {
-    tone: {
-      high: "text-success",
-      medium: "text-warning",
-      low: "text-destructive",
+export const agentStepSuccessRateVariants = cva(
+  "font-mono text-[11.5px] font-semibold leading-none tabular-nums",
+  {
+    variants: {
+      tone: {
+        high: "text-success",
+        medium: "text-warning",
+        low: "text-destructive",
+      },
     },
+    defaultVariants: { tone: "high" },
   },
-  defaultVariants: { tone: "high" },
-});
+);
 
 export const agentStepPrimaryButtonClass =
-  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-2.5 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-2.5 text-[11.5px] font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
 
 export const agentStepSecondaryButtonClass =
-  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-card px-2.5 text-[11.5px] font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
+
+export const agentStepCodeBlockClass =
+  "m-0 overflow-x-auto whitespace-pre-wrap break-words rounded-lg bg-secondary/45 p-2.5 font-mono text-[11px] leading-relaxed text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]";
 
 export const agentStepScrollAreaClass =
   "min-h-0 flex-1 overflow-auto outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
@@ -432,34 +443,32 @@ const StepTitleSection = (
     "runId" | "stepId" | "stepName" | "description" | "status" | "labels"
   >,
 ) => (
-  <div className="flex min-w-0 items-center gap-2.5">
-    <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-secondary text-info">
-      <Layers className="size-4" aria-hidden="true" />
-    </span>
-    <div className="min-w-0">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="m-0 truncate text-sm font-semibold text-foreground">{props.stepName}</h2>
-        {props.stepId && (
-          <span className="rounded-md bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-            {props.stepId}
-          </span>
-        )}
-        {props.runId && (
-          <span className="rounded-md bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-            {props.runId}
-          </span>
-        )}
-        <span
-          data-slot="agent-step-status-badge"
-          className={agentStepStatusBadgeVariants({ status: props.status })}
-        >
-          {getStepStatusLabel(props.status, props.labels)}
-        </span>
-      </div>
-      {props.description && (
-        <p className="m-0 truncate text-xs text-muted-foreground">{props.description}</p>
-      )}
+  <div className="flex min-w-0 flex-wrap items-center gap-2">
+    <div className="flex min-w-0 items-center gap-1.5 rounded-md bg-card px-2 py-0.5 shadow-[0_0_0_0.5px_var(--ui-border)]">
+      <Layers className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <h2 className="m-0 truncate text-[12.5px] font-semibold text-foreground">{props.stepName}</h2>
     </div>
+    {props.stepId && (
+      <span className="rounded-[5px] bg-secondary/75 px-1.5 py-0.5 font-mono text-[10.5px] text-muted-foreground tabular-nums">
+        {props.stepId}
+      </span>
+    )}
+    {props.runId && (
+      <span className="rounded-[5px] bg-secondary/75 px-1.5 py-0.5 font-mono text-[10.5px] text-muted-foreground tabular-nums">
+        {props.runId}
+      </span>
+    )}
+    <span
+      data-slot="agent-step-status-badge"
+      className={agentStepStatusBadgeVariants({ status: props.status })}
+    >
+      {getStepStatusLabel(props.status, props.labels)}
+    </span>
+    {props.description && (
+      <p className="m-0 hidden truncate text-[11px] text-muted-foreground @[920px]:inline">
+        {props.description}
+      </p>
+    )}
   </div>
 );
 
@@ -469,21 +478,21 @@ const StepMetricsStrip = (
     "model" | "durationMs" | "successRate" | "passedCount" | "totalCount" | "labels" | "formatValue"
   >,
 ) => (
-  <dl data-slot="agent-step-meta-strip" className="m-0 flex flex-wrap items-center gap-2">
-    <div className="flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1.5">
-      <Cpu className="size-3.5 text-muted-foreground" aria-hidden="true" />
+  <dl data-slot="agent-step-meta-strip" className="m-0 flex flex-wrap items-center gap-1.5">
+    <div className="inline-flex h-7 items-center gap-1.5 rounded-md bg-card px-2 shadow-[0_0_0_0.5px_var(--ui-border)]">
+      <Cpu className="size-3 text-muted-foreground" aria-hidden="true" />
       <dt className="text-[11px] text-muted-foreground">{props.labels.modelMetricLabel}</dt>
-      <dd className="m-0 font-mono text-xs font-medium text-foreground">{props.model}</dd>
+      <dd className="m-0 font-mono text-[11.5px] font-medium text-foreground">{props.model}</dd>
     </div>
-    <div className="flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1.5">
-      <Clock className="size-3.5 text-muted-foreground" aria-hidden="true" />
+    <div className="inline-flex h-7 items-center gap-1.5 rounded-md bg-card px-2 shadow-[0_0_0_0.5px_var(--ui-border)]">
+      <Clock className="size-3 text-muted-foreground" aria-hidden="true" />
       <dt className="text-[11px] text-muted-foreground">{props.labels.durationMetricLabel}</dt>
-      <dd className="m-0 font-mono text-xs font-medium text-foreground">
+      <dd className="m-0 font-mono text-[11.5px] font-medium text-foreground tabular-nums">
         {props.labels.durationLabel(formatStepNumber(props.durationMs, props.formatValue))}
       </dd>
     </div>
-    <div className="flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1.5">
-      <CheckCircle2 className="size-3.5 text-muted-foreground" aria-hidden="true" />
+    <div className="inline-flex h-7 items-center gap-1.5 rounded-md bg-card px-2 shadow-[0_0_0_0.5px_var(--ui-border)]">
+      <CheckCircle2 className="size-3 text-muted-foreground" aria-hidden="true" />
       <dt className="text-[11px] text-muted-foreground">{props.labels.successRateMetricLabel}</dt>
       <dd
         data-slot="agent-step-success-rate"
@@ -491,7 +500,7 @@ const StepMetricsStrip = (
       >
         {formatStepNumber(props.successRate, props.formatValue)}%
       </dd>
-      <span className="text-[11px] text-muted-foreground">
+      <span className="font-mono text-[10.5px] text-muted-foreground tabular-nums">
         (
         {props.labels.recordsSummary(
           formatStepNumber(props.passedCount, props.formatValue),
@@ -506,7 +515,7 @@ const StepMetricsStrip = (
 const StepHeaderBar = (props: StepHeaderBarProps) => (
   <header
     data-slot="agent-step-header"
-    className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-4 py-3"
+    className="flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5"
   >
     <StepTitleSection
       runId={props.runId}
@@ -540,8 +549,10 @@ const StepPayloadHeader = ({
   kind,
   heading,
   payload,
-}: Pick<StepPayloadPaneProps, "kind" | "heading" | "payload">) => (
-  <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-3.5 py-2.5">
+  labels,
+  formatValue,
+}: Pick<StepPayloadPaneProps, "kind" | "heading" | "payload" | "labels" | "formatValue">) => (
+  <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5">
     <div className="flex min-w-0 items-center gap-1.5">
       {kind === "input" ? (
         <ArrowDownToLine className="size-3.5 shrink-0 text-info" aria-hidden="true" />
@@ -549,74 +560,58 @@ const StepPayloadHeader = ({
         <ArrowUpFromLine className="size-3.5 shrink-0 text-success" aria-hidden="true" />
       )}
       <h2 className="m-0 truncate text-xs font-semibold text-foreground">{heading}</h2>
+      <span className="truncate text-[11px] text-muted-foreground">· {payload.title}</span>
     </div>
-    <span className="shrink-0 rounded-md bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-      {payload.format}
-    </span>
-  </div>
-);
-
-const StepPayloadSummaryCard = ({
-  payload,
-  labels,
-  formatValue,
-}: Pick<StepPayloadPaneProps, "payload" | "labels" | "formatValue">) => (
-  <div className="rounded-xl border border-border bg-background p-3">
-    <p className="m-0 text-xs font-semibold text-foreground">{payload.title}</p>
-    <div className="mt-1.5 flex flex-wrap items-center gap-2 font-mono text-[11px] text-muted-foreground">
+    <div className="flex shrink-0 items-center gap-1.5 font-mono text-[10.5px] text-muted-foreground tabular-nums">
+      <span className="rounded-[5px] bg-secondary/75 px-1.5 py-0.5 text-foreground">
+        {payload.format}
+      </span>
       <span>{labels.recordCountLabel(formatStepNumber(payload.recordCount, formatValue))}</span>
       {payload.tokens !== undefined && (
         <span>· {labels.tokensLabel(formatStepNumber(payload.tokens, formatValue))}</span>
       )}
     </div>
-    {payload.summaryFields.length > 0 && (
-      <dl className="mt-2.5 mb-0 flex flex-col gap-1.5 border-t border-border pt-2.5">
-        {payload.summaryFields.map((field) => (
-          <div key={field.key} className="flex items-center justify-between gap-2 text-xs">
-            <dt className="truncate text-muted-foreground">{field.key}</dt>
-            <dd className="m-0 shrink-0 font-mono font-medium text-foreground">{field.value}</dd>
-          </div>
-        ))}
-      </dl>
-    )}
   </div>
 );
 
-const StepPayloadPane = (props: StepPayloadPaneProps) => {
-  const borderClass =
-    props.kind === "input"
-      ? "border-b border-border @[720px]:border-r @[720px]:border-b-0"
-      : "border-t border-border @[720px]:border-t-0 @[720px]:border-l";
-
+const StepPayloadSummaryFields = ({ payload }: Pick<StepPayloadPaneProps, "payload">) => {
+  if (payload.summaryFields.length === 0) return null;
   return (
-    <section
-      aria-label={props.regionLabel}
-      data-slot={`agent-step-${props.kind}-pane`}
-      className={`flex min-h-0 flex-col bg-card ${borderClass}`}
-    >
-      <StepPayloadHeader kind={props.kind} heading={props.heading} payload={props.payload} />
-      <div
-        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-        tabIndex={0}
-        className={`${agentStepScrollAreaClass} flex flex-col gap-3 p-3.5`}
-      >
-        <StepPayloadSummaryCard
-          payload={props.payload}
-          labels={props.labels}
-          formatValue={props.formatValue}
-        />
-        <div className="rounded-xl border border-border bg-background p-3">
-          <p className="m-0 text-[11px] font-semibold text-muted-foreground">
-            {props.labels.rawPreviewHeading}
-          </p>
-          <pre className="mt-2 mb-0 overflow-x-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-card p-2.5 font-mono text-[11px] leading-relaxed text-foreground">
-            {props.payload.rawPreview}
-          </pre>
+    <dl className="m-0 flex flex-col divide-y divide-border/50 border-t border-border/50">
+      {payload.summaryFields.map((field) => (
+        <div key={field.key} className="flex items-center justify-between gap-2 py-1.5 text-xs">
+          <dt className="truncate text-muted-foreground">{field.key}</dt>
+          <dd className="m-0 shrink-0 font-mono text-[11.5px] font-medium text-foreground tabular-nums">
+            {field.value}
+          </dd>
         </div>
-      </div>
-    </section>
+      ))}
+    </dl>
   );
 };
+
+const StepPayloadPane = (props: StepPayloadPaneProps) => (
+  <section
+    aria-label={props.regionLabel}
+    data-slot={`agent-step-${props.kind}-pane`}
+    className="flex flex-col border-b border-border/60 bg-card px-4 py-3.5 last:border-b-0"
+  >
+    <StepPayloadHeader
+      kind={props.kind}
+      heading={props.heading}
+      payload={props.payload}
+      labels={props.labels}
+      formatValue={props.formatValue}
+    />
+    <StepPayloadSummaryFields payload={props.payload} />
+    <div className="mt-2.5 flex flex-col gap-1.5">
+      <p className="m-0 text-[11px] font-medium text-muted-foreground">
+        {props.labels.rawPreviewHeading}
+      </p>
+      <pre className={agentStepCodeBlockClass}>{props.payload.rawPreview}</pre>
+    </div>
+  </section>
+);
 interface StepWhyPanelProps {
   item: AgentStepItem;
   labels: AgentStepInspectorLabels;
@@ -628,43 +623,46 @@ const StepWhyPanel = ({ item, labels }: StepWhyPanelProps) => {
     <div
       data-slot="agent-step-why-panel"
       data-item-id={item.id}
-      className="space-y-2 rounded-xl border border-warning bg-warning/14 p-3 text-xs"
+      className="flex flex-col divide-y divide-border/50 rounded-xl bg-card text-xs shadow-[0_0_0_0.5px_var(--ui-border)]"
     >
-      <div className="flex items-center gap-1.5 font-semibold text-warning">
-        <Sparkles className="size-3.5 shrink-0" aria-hidden="true" />
-        <span>{labels.whyPanelTitle}</span>
+      <div className="flex flex-col gap-1.5 px-3 py-2.5">
+        <div className="flex items-center gap-1.5 text-[11.5px] font-semibold text-warning">
+          <Sparkles className="size-3.5 shrink-0" aria-hidden="true" />
+          <span>{labels.whyPanelTitle}</span>
+        </div>
+        <p className="m-0 leading-relaxed text-foreground">
+          {explanation?.summary ?? labels.defaultWhySummary}
+        </p>
       </div>
-      <p className="m-0 leading-relaxed text-foreground">
-        {explanation?.summary ?? labels.defaultWhySummary}
-      </p>
-      <div className="rounded-lg border border-border bg-card p-2.5">
-        <p className="m-0 text-[11px] font-semibold text-muted-foreground">
+      <div className="flex flex-col gap-1 px-3 py-2.5">
+        <p className="m-0 text-[11px] font-medium text-muted-foreground">
           {labels.whyRootCauseLabel}
         </p>
-        <p className="mt-1 mb-0 text-xs text-foreground">
+        <p className="m-0 text-xs text-foreground">
           {explanation?.rootCause ?? item.errorReason ?? labels.defaultWhySummary}
         </p>
       </div>
       {explanation && explanation.evidence.length > 0 && (
-        <div className="rounded-lg border border-border bg-card p-2.5">
-          <p className="m-0 text-[11px] font-semibold text-muted-foreground">
+        <div className="flex flex-col gap-1.5 px-3 py-2.5">
+          <p className="m-0 text-[11px] font-medium text-muted-foreground">
             {labels.whyEvidenceLabel}
           </p>
-          <ul className="mt-1 mb-0 flex list-none flex-col gap-1 p-0 font-mono text-[11px] text-foreground">
+          <ul className="m-0 flex list-none flex-col gap-1 rounded-lg bg-secondary/45 p-2.5 font-mono text-[11px] leading-relaxed text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]">
             {explanation.evidence.map((line) => (
               <li key={line}>{line}</li>
             ))}
           </ul>
         </div>
       )}
-      <p className="m-0 rounded-lg border border-border bg-card px-2.5 py-1.5 text-[11px] text-foreground">
+      <p className="m-0 px-3 py-2 text-[11.5px] text-foreground">
         <span className="font-semibold text-info">{labels.whySuggestedFixLabel}：</span>
         {explanation?.suggestedFix ?? labels.defaultWhyFix}
       </p>
     </div>
   );
 };
-interface StepItemCardProps {
+
+interface StepItemInspectorSectionProps {
   item: AgentStepItem;
   isRetried: boolean;
   isWhyOpen: boolean;
@@ -674,64 +672,6 @@ interface StepItemCardProps {
   onRerunItem: (item: AgentStepItem) => void;
 }
 
-const StepItemHeader = ({
-  item,
-  effectiveStatus,
-  labels,
-  formatValue,
-}: {
-  item: AgentStepItem;
-  effectiveStatus: "passed" | "failed" | "retried";
-  labels: AgentStepInspectorLabels;
-  formatValue?: (value: number) => string;
-}) => {
-  const statusText =
-    effectiveStatus === "retried"
-      ? labels.itemRetried
-      : effectiveStatus === "passed"
-        ? labels.itemPassed
-        : labels.itemFailed;
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <div className="flex min-w-0 items-center gap-2">
-        {effectiveStatus === "failed" ? (
-          <AlertTriangle className="size-3.5 shrink-0 text-destructive" aria-hidden="true" />
-        ) : (
-          <CheckCircle2 className="size-3.5 shrink-0 text-success" aria-hidden="true" />
-        )}
-        <span className="truncate text-xs font-semibold text-foreground">{item.label}</span>
-        <span className={agentStepItemStatusBadgeVariants({ status: effectiveStatus })}>
-          {statusText}
-        </span>
-      </div>
-      <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
-        {labels.durationLabel(formatStepNumber(item.durationMs, formatValue))}
-      </span>
-    </div>
-  );
-};
-
-const StepItemTransformGrid = ({ item, labels }: Pick<StepItemCardProps, "item" | "labels">) => (
-  <div className="grid grid-cols-1 gap-2 @[520px]:grid-cols-2">
-    <div className="rounded-lg border border-border bg-background p-2">
-      <p className="m-0 text-[10px] font-medium text-muted-foreground">
-        {labels.inputSnippetLabel}
-      </p>
-      <p className="mt-1 mb-0 break-words font-mono text-[11px] text-foreground">
-        {item.inputPreview}
-      </p>
-    </div>
-    <div className="rounded-lg border border-border bg-background p-2">
-      <p className="m-0 text-[10px] font-medium text-muted-foreground">
-        {labels.transformedOutputLabel}
-      </p>
-      <p className="mt-1 mb-0 break-words font-mono text-[11px] text-foreground">
-        {item.transformedOutput}
-      </p>
-    </div>
-  </div>
-);
-
 const StepItemFailureActions = ({
   item,
   isRetried,
@@ -740,10 +680,10 @@ const StepItemFailureActions = ({
   onAskWhy,
   onRerunItem,
 }: Pick<
-  StepItemCardProps,
+  StepItemInspectorSectionProps,
   "item" | "isRetried" | "isWhyOpen" | "labels" | "onAskWhy" | "onRerunItem"
 >) => (
-  <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+  <div className="flex shrink-0 flex-wrap items-center gap-1.5">
     <button
       type="button"
       aria-expanded={isWhyOpen}
@@ -766,25 +706,82 @@ const StepItemFailureActions = ({
   </div>
 );
 
-const StepItemCard = (props: StepItemCardProps) => {
+const resolveInspectorStatusText = (
+  status: "passed" | "failed" | "retried",
+  labels: AgentStepInspectorLabels,
+): string => {
+  if (status === "retried") return labels.itemRetried;
+  return status === "passed" ? labels.itemPassed : labels.itemFailed;
+};
+
+const StepItemDetailHeader = (
+  props: StepItemInspectorSectionProps & { effectiveStatus: "passed" | "failed" | "retried" },
+) => (
+  <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="flex min-w-0 items-center gap-2">
+      {props.effectiveStatus === "failed" ? (
+        <AlertTriangle className="size-3.5 shrink-0 text-destructive" aria-hidden="true" />
+      ) : (
+        <CheckCircle2 className="size-3.5 shrink-0 text-success" aria-hidden="true" />
+      )}
+      <span className="rounded-[5px] bg-secondary/75 px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-foreground">
+        {props.item.id}
+      </span>
+      <span className={agentStepItemStatusBadgeVariants({ status: props.effectiveStatus })}>
+        {resolveInspectorStatusText(props.effectiveStatus, props.labels)}
+      </span>
+      <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+        {props.labels.durationLabel(formatStepNumber(props.item.durationMs, props.formatValue))}
+      </span>
+    </div>
+    {props.item.status === "failed" && (
+      <StepItemFailureActions
+        item={props.item}
+        isRetried={props.isRetried}
+        isWhyOpen={props.isWhyOpen}
+        labels={props.labels}
+        onAskWhy={props.onAskWhy}
+        onRerunItem={props.onRerunItem}
+      />
+    )}
+  </div>
+);
+
+const StepItemTransformGrid = ({
+  item,
+  labels,
+}: Pick<StepItemInspectorSectionProps, "item" | "labels">) => (
+  <div className="grid grid-cols-1 gap-3 @[600px]:grid-cols-2">
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <p className="m-0 text-[11px] font-medium text-muted-foreground">
+        {labels.inputSnippetLabel}
+      </p>
+      <pre className={agentStepCodeBlockClass}>{item.inputPreview}</pre>
+    </div>
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <p className="m-0 text-[11px] font-medium text-muted-foreground">
+        {labels.transformedOutputLabel}
+      </p>
+      <pre className={agentStepCodeBlockClass}>{item.transformedOutput}</pre>
+    </div>
+  </div>
+);
+
+const StepItemInspectorSection = (props: StepItemInspectorSectionProps) => {
   const effectiveStatus = props.isRetried ? "retried" : props.item.status;
   const showErrorControls = props.item.status === "failed";
+
   return (
-    <article
-      data-slot="agent-step-item-card"
+    <div
+      data-slot="agent-step-item-detail"
       data-item-id={props.item.id}
       data-status={effectiveStatus}
-      className={agentStepItemCardVariants({ status: effectiveStatus })}
+      className="flex flex-col gap-3 border-b border-border/60 bg-card px-4 py-3.5"
     >
-      <StepItemHeader
-        item={props.item}
-        effectiveStatus={effectiveStatus}
-        labels={props.labels}
-        formatValue={props.formatValue}
-      />
+      <StepItemDetailHeader {...props} effectiveStatus={effectiveStatus} />
       <StepItemTransformGrid item={props.item} labels={props.labels} />
       {showErrorControls && props.item.errorReason && (
-        <div className="rounded-lg border border-destructive bg-card px-2.5 py-2 text-xs">
+        <div className="rounded-lg bg-destructive/10 px-3 py-2 text-xs ring-1 ring-inset ring-destructive/25">
           <span className="font-semibold text-destructive">
             {props.labels.errorReasonLabel}
             {props.item.errorCode ? ` (${props.item.errorCode})` : ""}：
@@ -792,20 +789,73 @@ const StepItemCard = (props: StepItemCardProps) => {
           <span className="text-foreground">{props.item.errorReason}</span>
         </div>
       )}
-      {showErrorControls && (
-        <StepItemFailureActions
-          item={props.item}
-          isRetried={props.isRetried}
-          isWhyOpen={props.isWhyOpen}
-          labels={props.labels}
-          onAskWhy={props.onAskWhy}
-          onRerunItem={props.onRerunItem}
-        />
-      )}
       {showErrorControls && props.isWhyOpen && (
         <StepWhyPanel item={props.item} labels={props.labels} />
       )}
-    </article>
+    </div>
+  );
+};
+interface StepItemRowProps {
+  item: AgentStepItem;
+  selected: boolean;
+  isRetried: boolean;
+  labels: AgentStepInspectorLabels;
+  formatValue?: (value: number) => string;
+  onSelectItem: (itemId: string) => void;
+}
+
+const resolveStepItemStatusText = (
+  status: "passed" | "failed" | "retried",
+  labels: AgentStepInspectorLabels,
+): string => {
+  if (status === "retried") return labels.itemRetried;
+  return status === "passed" ? labels.itemPassed : labels.itemFailed;
+};
+
+const StepItemRow = (props: StepItemRowProps) => {
+  const { item, selected, isRetried, labels, formatValue, onSelectItem } = props;
+  const effectiveStatus = isRetried ? "retried" : item.status;
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      data-slot="agent-step-item-card"
+      data-item-id={item.id}
+      data-status={effectiveStatus}
+      data-selected={selected ? "true" : "false"}
+      onClick={() => onSelectItem(item.id)}
+      className={`${agentStepItemCardVariants({ status: effectiveStatus, selected })} cursor-pointer appearance-none outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring`}
+    >
+      {selected && (
+        <span
+          aria-hidden="true"
+          data-slot="agent-step-selected-indicator"
+          className="pointer-events-none absolute inset-y-0 left-0 w-0.5 bg-signal"
+        />
+      )}
+      <span className="flex w-full min-w-0 items-center justify-between gap-2">
+        <span className="flex min-w-0 items-center gap-1.5">
+          {effectiveStatus === "failed" ? (
+            <AlertTriangle className="size-3.5 shrink-0 text-destructive" aria-hidden="true" />
+          ) : (
+            <CheckCircle2 className="size-3.5 shrink-0 text-success" aria-hidden="true" />
+          )}
+          <span className="truncate text-xs font-medium text-foreground">{item.label}</span>
+        </span>
+        <span className={agentStepItemStatusBadgeVariants({ status: effectiveStatus })}>
+          {resolveStepItemStatusText(effectiveStatus, labels)}
+        </span>
+      </span>
+      <span className="flex w-full items-center justify-between gap-2 pl-5 font-mono text-[10.5px] text-muted-foreground tabular-nums">
+        <span className="truncate">
+          {item.id}
+          {effectiveStatus === "failed" && item.errorCode ? ` · ${item.errorCode}` : ""}
+        </span>
+        <span className="shrink-0">
+          {labels.durationLabel(formatStepNumber(item.durationMs, formatValue))}
+        </span>
+      </span>
+    </button>
   );
 };
 
@@ -816,13 +866,12 @@ interface StepItemsPaneProps {
   passedCount: number;
   failedCount: number;
   filter: AgentStepItemFilter;
-  activeWhyItemId: string | null;
+  selectedItemId: string | null;
   retriedIds: ReadonlySet<string>;
   labels: AgentStepInspectorLabels;
   formatValue?: (value: number) => string;
   onFilterChange: (filter: AgentStepItemFilter) => void;
-  onAskWhy: (item: AgentStepItem) => void;
-  onRerunItem: (item: AgentStepItem) => void;
+  onSelectItem: (itemId: string) => void;
 }
 
 const StepItemsToolbar = (
@@ -837,9 +886,9 @@ const StepItemsToolbar = (
     | "onFilterChange"
   >,
 ) => (
-  <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border px-3.5 py-2.5">
+  <div className="flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-3.5 py-1.5">
     <div className="flex items-center gap-1.5">
-      <ListTree className="size-3.5 text-info" aria-hidden="true" />
+      <ListTree className="size-3.5 text-muted-foreground" aria-hidden="true" />
       <h2 className="m-0 text-xs font-semibold text-foreground">{props.labels.itemsHeading}</h2>
     </div>
     <fieldset className="m-0 flex flex-wrap items-center gap-1 border-0 p-0">
@@ -876,7 +925,7 @@ const StepItemsPane = (props: StepItemsPaneProps) => (
   <section
     aria-label={props.regionLabel}
     data-slot="agent-step-items-pane"
-    className="flex min-h-0 flex-col bg-background"
+    className="flex min-h-0 flex-col border-b border-border/60 bg-card @[760px]:w-[320px] @[760px]:shrink-0 @[760px]:border-r @[760px]:border-b-0 @[1024px]:w-[356px]"
   >
     <StepItemsToolbar
       totalCount={props.totalCount}
@@ -890,23 +939,22 @@ const StepItemsPane = (props: StepItemsPaneProps) => (
     <div
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
-      className={`${agentStepScrollAreaClass} flex flex-col gap-2.5 p-3.5`}
+      className={`${agentStepScrollAreaClass} flex flex-col bg-card`}
     >
       {props.items.length === 0 ? (
-        <p className="m-0 rounded-xl border border-dashed border-border bg-card px-4 py-8 text-center text-xs text-muted-foreground">
+        <p className="m-0 px-4 py-8 text-center text-xs text-muted-foreground">
           {props.labels.emptyItemsHint}
         </p>
       ) : (
         props.items.map((item) => (
-          <StepItemCard
+          <StepItemRow
             key={item.id}
             item={item}
+            selected={props.selectedItemId === item.id}
             isRetried={props.retriedIds.has(item.id)}
-            isWhyOpen={props.activeWhyItemId === item.id}
             labels={props.labels}
             formatValue={props.formatValue}
-            onAskWhy={props.onAskWhy}
-            onRerunItem={props.onRerunItem}
+            onSelectItem={props.onSelectItem}
           />
         ))
       )}
@@ -921,6 +969,23 @@ const EMPTY_STEP_DATA: AgentStepInspectorData = {
   input: { title: "", format: "JSON", recordCount: 0, summaryFields: [], rawPreview: "" },
   items: [],
   output: { title: "", format: "JSON", recordCount: 0, summaryFields: [], rawPreview: "" },
+};
+
+const resolveSelectedStepItem = (
+  visibleItems: readonly AgentStepItem[],
+  selectedItemId: string | null,
+  activeWhyItemId: string | null,
+): AgentStepItem | null => {
+  if (visibleItems.length === 0) return null;
+  if (activeWhyItemId) {
+    const whyItem = visibleItems.find((item) => item.id === activeWhyItemId);
+    if (whyItem) return whyItem;
+  }
+  if (selectedItemId) {
+    const matched = visibleItems.find((item) => item.id === selectedItemId);
+    if (matched) return matched;
+  }
+  return visibleItems.find((item) => item.status === "failed") ?? visibleItems[0] ?? null;
 };
 
 const useStepInspectorState = <TSource,>(props: AgentStepInspectorScreenProps<TSource>) => {
@@ -940,6 +1005,7 @@ const useStepInspectorState = <TSource,>(props: AgentStepInspectorScreenProps<TS
     props.defaultActiveWhyItemId ?? null,
     props.onActiveWhyItemChange,
   );
+  const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [retriedIds, setRetriedIds] = useState<ReadonlySet<string>>(() => new Set());
   const metrics = useMemo(
     () => computeStepMetrics(model.items, model.successRate, retriedIds),
@@ -949,6 +1015,7 @@ const useStepInspectorState = <TSource,>(props: AgentStepInspectorScreenProps<TS
     () => filterStepItems(model.items, itemFilter, retriedIds),
     [model.items, itemFilter, retriedIds],
   );
+  const selectedItem = resolveSelectedStepItem(visibleItems, selectedItemId, activeWhyItemId);
 
   return {
     model,
@@ -958,6 +1025,8 @@ const useStepInspectorState = <TSource,>(props: AgentStepInspectorScreenProps<TS
     setItemFilter,
     activeWhyItemId,
     setActiveWhyItemId,
+    selectedItem,
+    setSelectedItemId,
     retriedIds,
     setRetriedIds,
     metrics,
@@ -973,7 +1042,56 @@ interface StepWorkspaceProps {
   onRerunItem?: (item: AgentStepItem) => void;
 }
 
-const StepThreePaneBody = (props: StepWorkspaceProps) => {
+const StepRightInspectorPane = ({
+  uid,
+  state,
+  formatValue,
+  onAskWhy,
+  onRerunItem,
+}: {
+  uid: string;
+  state: ReturnType<typeof useStepInspectorState>;
+  formatValue?: (value: number) => string;
+  onAskWhy: (item: AgentStepItem) => void;
+  onRerunItem: (item: AgentStepItem) => void;
+}) => (
+  <div
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+    tabIndex={0}
+    data-slot="agent-step-inspector-pane"
+    className={`${agentStepScrollAreaClass} flex min-w-0 flex-col bg-card`}
+  >
+    {state.selectedItem && (
+      <StepItemInspectorSection
+        item={state.selectedItem}
+        isRetried={state.retriedIds.has(state.selectedItem.id)}
+        isWhyOpen={state.activeWhyItemId === state.selectedItem.id}
+        labels={state.labels}
+        formatValue={formatValue}
+        onAskWhy={onAskWhy}
+        onRerunItem={onRerunItem}
+      />
+    )}
+    <StepPayloadPane
+      kind="input"
+      regionLabel={`${state.labels.inputRegionLabel} (${uid})`}
+      heading={state.labels.inputHeading}
+      payload={state.model.input}
+      labels={state.labels}
+      formatValue={formatValue}
+    />
+    <StepPayloadPane
+      kind="output"
+      regionLabel={`${state.labels.outputRegionLabel} (${uid})`}
+      heading={state.labels.outputHeading}
+      payload={state.model.output}
+      labels={state.labels}
+      formatValue={formatValue}
+    />
+  </div>
+);
+
+const StepInspectorBody = (props: StepWorkspaceProps) => {
   const { state, uid, formatValue } = props;
   const handleAskWhy = (item: AgentStepItem) => {
     const nextId = state.activeWhyItemId === item.id ? null : item.id;
@@ -986,15 +1104,7 @@ const StepThreePaneBody = (props: StepWorkspaceProps) => {
   };
 
   return (
-    <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden @[720px]:grid-cols-[260px_minmax(0,1fr)_272px]">
-      <StepPayloadPane
-        kind="input"
-        regionLabel={`${state.labels.inputRegionLabel} (${uid})`}
-        heading={state.labels.inputHeading}
-        payload={state.model.input}
-        labels={state.labels}
-        formatValue={formatValue}
-      />
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-card @[760px]:flex-row">
       <StepItemsPane
         regionLabel={`${state.labels.itemsRegionLabel} (${uid})`}
         items={state.visibleItems}
@@ -1002,21 +1112,19 @@ const StepThreePaneBody = (props: StepWorkspaceProps) => {
         passedCount={state.metrics.passedCount}
         failedCount={state.metrics.failedCount}
         filter={state.itemFilter}
-        activeWhyItemId={state.activeWhyItemId}
+        selectedItemId={state.selectedItem?.id ?? null}
         retriedIds={state.retriedIds}
         labels={state.labels}
         formatValue={formatValue}
         onFilterChange={state.setItemFilter}
+        onSelectItem={state.setSelectedItemId}
+      />
+      <StepRightInspectorPane
+        uid={uid}
+        state={state}
+        formatValue={formatValue}
         onAskWhy={handleAskWhy}
         onRerunItem={handleRerun}
-      />
-      <StepPayloadPane
-        kind="output"
-        regionLabel={`${state.labels.outputRegionLabel} (${uid})`}
-        heading={state.labels.outputHeading}
-        payload={state.model.output}
-        labels={state.labels}
-        formatValue={formatValue}
       />
     </div>
   );
@@ -1038,7 +1146,7 @@ const StepInspectorWorkspace = (props: StepWorkspaceProps) => (
       labels={props.state.labels}
       formatValue={props.formatValue}
     />
-    <StepThreePaneBody {...props} />
+    <StepInspectorBody {...props} />
   </>
 );
 
@@ -1087,7 +1195,7 @@ export const AgentStepInspectorScreen = <TSource = AgentStepInspectorData,>(
         emptyState={props.emptyState}
         errorState={props.errorState}
         labels={state.labels}
-        className="flex min-h-full flex-1 flex-col"
+        className="flex min-h-0 flex-1 flex-col"
       >
         <StepInspectorWorkspace
           uid={uid}

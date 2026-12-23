@@ -12,6 +12,7 @@
 /* 直接跟踪工作区产物，避免开发服务忽略 node_modules 下的变更。 */
 @source "../../../packages/ui/dist";
 @source "../../../packages/motion/dist";
+@source "../../../packages/screens/dist";
 
 :root {
   /* 纯净中性灰白表面阶梯：画布 #f5f5f5 → 面板 #ffffff → 舞台 #fafafa，去蓝紫偏色 */

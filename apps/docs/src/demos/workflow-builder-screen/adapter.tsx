@@ -1,6 +1,6 @@
 "use client";
 
-import { WorkflowBuilderScreen, type WorkflowBuilderData } from "@matt-ui/ui";
+import { WorkflowBuilderScreen, type WorkflowBuilderData } from "@matt-ui/screens";
 import { RAW_FLOW_BLUEPRINT, type RawFlowBlueprint } from "./data";
 
 const adaptFlowBlueprint = (raw: RawFlowBlueprint): WorkflowBuilderData => ({

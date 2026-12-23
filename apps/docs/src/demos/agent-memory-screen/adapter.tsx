@@ -1,6 +1,6 @@
 "use client";
 
-import { AgentMemoryScreen, type AgentMemoryScreenData } from "@matt-ui/ui";
+import { AgentMemoryScreen, type AgentMemoryScreenData } from "@matt-ui/screens";
 import { RAW_MEMORY_STORE_PAYLOAD, type RawMemoryStorePayload } from "./data";
 
 const adaptMemoryStore = (raw: RawMemoryStorePayload): AgentMemoryScreenData => ({

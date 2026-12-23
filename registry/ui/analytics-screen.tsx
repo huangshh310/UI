@@ -21,6 +21,7 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
+  BarChart3,
   Calendar,
   Download,
   TrendingDown,
@@ -29,12 +30,13 @@ import {
 import { type ComponentProps, useCallback, useId, useMemo, useState } from "react";
 
 export const analyticsRootVariants = cva(
-  "@container relative box-border flex w-full min-w-0 flex-col bg-background text-sm text-foreground antialiased",
+  "@container relative box-border flex w-full min-w-0 flex-col bg-card text-sm text-foreground antialiased",
   {
     variants: {
       inShell: {
-        true: "min-h-full bg-card",
-        false: "min-h-[680px] overflow-hidden rounded-2xl border border-border",
+        true: "h-full min-h-0 bg-card",
+        false:
+          "min-h-[680px] overflow-hidden rounded-2xl bg-card shadow-[0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { inShell: false },
@@ -42,13 +44,13 @@ export const analyticsRootVariants = cva(
 );
 
 export const analyticsDeltaBadgeVariants = cva(
-  "inline-flex shrink-0 items-center gap-0.5 rounded-full px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums",
+  "inline-flex shrink-0 items-center gap-0.5 rounded-[5px] px-1.5 py-0.5 font-mono text-[10.5px] font-medium leading-none tabular-nums",
   {
     variants: {
       direction: {
         up: "bg-success/12 text-success",
         down: "bg-destructive/12 text-destructive",
-        flat: "bg-muted text-muted-foreground",
+        flat: "bg-secondary text-muted-foreground",
       },
     },
     defaultVariants: { direction: "flat" },
@@ -56,12 +58,13 @@ export const analyticsDeltaBadgeVariants = cva(
 );
 
 export const analyticsChannelBtnVariants = cva(
-  "box-border flex w-full cursor-pointer appearance-none flex-col gap-2 rounded-xl border p-3 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border flex w-full cursor-pointer appearance-none flex-col gap-2 rounded-lg border-0 p-3 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       selected: {
-        true: "border-border bg-secondary text-foreground shadow-xs",
-        false: "border-border bg-background text-foreground hover:bg-accent",
+        true: "bg-secondary/75 text-foreground shadow-[0_0_0_1px_var(--ui-ring)]",
+        false:
+          "bg-card text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] hover:bg-secondary/45",
       },
     },
     defaultVariants: { selected: false },
@@ -69,7 +72,7 @@ export const analyticsChannelBtnVariants = cva(
 );
 
 export const analyticsSegmentToneVariants = cva(
-  "shrink-0 transition-[width] duration-(--ui-duration-fast)",
+  "shrink-0 transition-[width] duration-(--ui-duration-fast) motion-reduce:transition-none",
   {
     variants: {
       tone: {
@@ -84,12 +87,12 @@ export const analyticsSegmentToneVariants = cva(
 );
 
 export const analyticsProductRowVariants = cva(
-  "border-b border-border transition-colors duration-(--ui-duration-fast) last:border-b-0",
+  "border-b border-border/50 transition-colors duration-(--ui-duration-fast) last:border-b-0 motion-reduce:transition-none",
   {
     variants: {
       selected: {
-        true: "bg-secondary",
-        false: "bg-transparent hover:bg-accent",
+        true: "bg-secondary/75",
+        false: "bg-transparent even:bg-secondary/35 hover:bg-secondary/55",
       },
     },
     defaultVariants: { selected: false },
@@ -97,13 +100,13 @@ export const analyticsProductRowVariants = cva(
 );
 
 export const analyticsTrendPillVariants = cva(
-  "box-border cursor-pointer appearance-none rounded-md border px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
+  "box-border cursor-pointer appearance-none rounded-md border-0 px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       active: {
-        true: "border-transparent bg-primary text-primary-foreground shadow-xs",
+        true: "bg-primary text-primary-foreground",
         false:
-          "border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground",
+          "bg-card text-muted-foreground shadow-[0_0_0_0.5px_var(--ui-border)] hover:bg-secondary/60 hover:text-foreground",
       },
     },
     defaultVariants: { active: false },
@@ -111,22 +114,22 @@ export const analyticsTrendPillVariants = cva(
 );
 
 export const analyticsHeaderClass =
-  "box-border flex flex-col gap-4 border-b border-border bg-card px-4 py-4 @[640px]:px-6 @[640px]:py-5";
+  "sticky top-0 z-(--ui-z-sticky) box-border flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-1.5";
 
 export const analyticsScrollClass =
-  "flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:p-6";
+  "flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto bg-card p-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:p-5";
 
 export const analyticsCardClass =
-  "box-border flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-4 @[640px]:p-5";
+  "box-border flex min-w-0 flex-col gap-3.5 rounded-xl bg-card p-4 shadow-[0_0_0_0.5px_var(--ui-border)]";
 
 export const analyticsSelectClass =
-  "box-border h-9 min-w-[132px] cursor-pointer rounded-lg border border-border shadow-xs bg-background px-2.5 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border h-7 min-w-[116px] cursor-pointer rounded-md border-0 bg-card px-2 text-xs font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 
 export const analyticsPrimaryBtnClass =
-  "box-border inline-flex h-9 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3.5 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-md border-0 bg-primary px-2.5 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 
 export const analyticsGhostBtnClass =
-  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-md border border-border bg-background px-2 text-[11px] font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-md border-0 bg-card px-2 text-[11px] font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 export type AnalyticsBreakdownTone = "primary" | "success" | "warning" | "muted";
 export type AnalyticsProductSortKey = "revenue" | "units" | "conversionRate" | "growthPercent";
 export type AnalyticsSortDirection = "asc" | "desc";
@@ -485,7 +488,7 @@ const AnalyticsPeriodSelect = ({
         htmlFor={periodId}
         className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground"
       >
-        <Calendar className="size-3.5 shrink-0" aria-hidden="true" />
+        <Calendar className="size-3 shrink-0" aria-hidden="true" />
         <span>{label}</span>
       </label>
       <select
@@ -515,25 +518,50 @@ const AnalyticsKpiCard = ({
   return (
     <article
       data-slot="analytics-kpi-card"
-      className="box-border flex min-w-0 flex-col gap-2 rounded-xl border border-border bg-background p-3.5"
+      className="box-border flex min-w-0 flex-col gap-2 rounded-xl bg-card p-3.5 shadow-[0_0_0_0.5px_var(--ui-border)]"
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="truncate text-xs font-medium text-muted-foreground">{item.label}</span>
+        <span className="truncate text-[11.5px] font-medium text-muted-foreground">
+          {item.label}
+        </span>
         <span className={analyticsDeltaBadgeVariants({ direction })}>
-          {direction === "up" && <TrendingUp className="size-3" aria-hidden="true" />}
-          {direction === "down" && <TrendingDown className="size-3" aria-hidden="true" />}
+          {direction === "up" && <TrendingUp className="size-2.5" aria-hidden="true" />}
+          {direction === "down" && <TrendingDown className="size-2.5" aria-hidden="true" />}
           {formatAnalyticsDelta(item.deltaPercent)}
         </span>
       </div>
       <div className="flex items-baseline justify-between gap-2">
-        <span className="font-mono text-xl font-semibold text-foreground tabular-nums">
+        <span className="font-mono text-2xl font-semibold tracking-tight text-foreground tabular-nums">
           {formatAnalyticsKpiValue(item, formatValue)}
         </span>
         {item.comparisonLabel && (
-          <span className="truncate text-[11px] text-muted-foreground">{item.comparisonLabel}</span>
+          <span className="truncate font-mono text-[10.5px] text-muted-foreground tabular-nums">
+            {item.comparisonLabel}
+          </span>
         )}
       </div>
     </article>
+  );
+};
+
+interface AnalyticsKpiGridProps {
+  kpis: readonly AnalyticsKpiItem[];
+  sectionLabel: string;
+  formatValue?: (val: number) => string;
+}
+
+const AnalyticsKpiGrid = ({ kpis, sectionLabel, formatValue }: AnalyticsKpiGridProps) => {
+  if (kpis.length === 0) return null;
+  return (
+    <section
+      aria-label={sectionLabel}
+      data-slot="analytics-kpi-grid"
+      className="grid grid-cols-1 gap-3 @[560px]:grid-cols-2 @[960px]:grid-cols-4"
+    >
+      {kpis.map((item) => (
+        <AnalyticsKpiCard key={item.id} item={item} formatValue={formatValue} />
+      ))}
+    </section>
   );
 };
 
@@ -542,49 +570,41 @@ interface AnalyticsHeaderProps {
   subtitle?: string;
   periods: readonly AnalyticsPeriodOption[];
   selectedPeriod: string;
-  kpis: readonly AnalyticsKpiItem[];
   labels: AnalyticsScreenLabels;
-  formatValue?: (val: number) => string;
   onPeriodChange: (periodId: string) => void;
   onExportReport: () => void;
 }
 
 const AnalyticsHeader = (props: AnalyticsHeaderProps) => (
   <header data-slot="analytics-header" className={analyticsHeaderClass}>
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div className="flex min-w-0 flex-col gap-1">
-        <h2 className="m-0 text-lg font-semibold text-foreground">
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <div className="flex min-w-0 items-center gap-1.5 rounded-md bg-card px-2 py-0.5 shadow-[0_0_0_0.5px_var(--ui-border)]">
+        <BarChart3 className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <h2 className="m-0 truncate text-[12px] font-semibold text-foreground">
           {props.title ?? props.labels.defaultTitle}
         </h2>
-        <p className="m-0 text-xs text-muted-foreground">
-          {props.subtitle ?? props.labels.defaultSubtitle}
-        </p>
       </div>
-      <div className="flex flex-wrap items-center gap-2.5">
-        <AnalyticsPeriodSelect
-          periods={props.periods}
-          selectedPeriod={props.selectedPeriod}
-          label={props.labels.periodFilterLabel}
-          onPeriodChange={props.onPeriodChange}
-        />
-        <button
-          type="button"
-          data-slot="analytics-export-btn"
-          onClick={props.onExportReport}
-          className={analyticsPrimaryBtnClass}
-        >
-          <Download className="size-3.5" aria-hidden="true" />
-          {props.labels.exportReportAction}
-        </button>
-      </div>
+      <p className="m-0 hidden truncate text-[11px] text-muted-foreground @[920px]:inline">
+        {props.subtitle ?? props.labels.defaultSubtitle}
+      </p>
     </div>
-    {props.kpis.length > 0 && (
-      <section className="grid grid-cols-1 gap-3 @[580px]:grid-cols-2 @[980px]:grid-cols-4">
-        {props.kpis.map((item) => (
-          <AnalyticsKpiCard key={item.id} item={item} formatValue={props.formatValue} />
-        ))}
-      </section>
-    )}
+    <div className="flex shrink-0 flex-wrap items-center gap-2">
+      <AnalyticsPeriodSelect
+        periods={props.periods}
+        selectedPeriod={props.selectedPeriod}
+        label={props.labels.periodFilterLabel}
+        onPeriodChange={props.onPeriodChange}
+      />
+      <button
+        type="button"
+        data-slot="analytics-export-btn"
+        onClick={props.onExportReport}
+        className={analyticsPrimaryBtnClass}
+      >
+        <Download className="size-3.5" aria-hidden="true" />
+        {props.labels.exportReportAction}
+      </button>
+    </div>
   </header>
 );
 const BREAKDOWN_TONES: readonly AnalyticsBreakdownTone[] = [
@@ -605,9 +625,9 @@ const AnalyticsChannelRowMetrics = ({
 }) => {
   const direction = resolveAnalyticsDirection(deltaPercent);
   return (
-    <div className="flex items-center gap-2 tabular-nums">
-      <span className="font-mono text-xs font-semibold text-foreground">{formattedRevenue}</span>
-      <span className="font-mono text-[11px] text-muted-foreground">{shareText}</span>
+    <div className="flex items-center gap-2 font-mono tabular-nums">
+      <span className="text-xs font-semibold text-foreground">{formattedRevenue}</span>
+      <span className="text-[11px] text-muted-foreground">{shareText}</span>
       <span className={analyticsDeltaBadgeVariants({ direction })}>
         {direction === "up" && <TrendingUp className="size-2.5" aria-hidden="true" />}
         {direction === "down" && <TrendingDown className="size-2.5" aria-hidden="true" />}
@@ -658,10 +678,10 @@ const AnalyticsChannelRow = (props: AnalyticsChannelRowProps) => {
           deltaPercent={props.channel.deltaPercent}
         />
       </div>
-      <div aria-hidden="true" className="h-2 w-full overflow-hidden rounded-full bg-muted">
+      <div aria-hidden="true" className="h-1.5 w-full overflow-hidden rounded-full bg-secondary">
         <div
           style={{ width: `${widthPct}%` }}
-          className="h-full rounded-full bg-primary transition-[width] duration-(--ui-duration-fast)"
+          className="h-full rounded-full bg-primary transition-[width] duration-(--ui-duration-fast) motion-reduce:transition-none"
         />
       </div>
     </button>
@@ -681,7 +701,7 @@ const AnalyticsChannelPanel = (props: {
     <section data-slot="analytics-channels-panel" className={analyticsCardClass}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex flex-col gap-0.5">
-          <h2 className="m-0 text-sm font-semibold text-foreground">
+          <h2 className="m-0 text-[13px] font-semibold text-foreground">
             {props.labels.channelsHeading}
           </h2>
           <p className="m-0 text-[11px] text-muted-foreground">{props.labels.channelsSubtitle}</p>
@@ -721,11 +741,11 @@ const AnalyticsBreakdownRow = ({
   const direction =
     segment.deltaPercent !== undefined ? resolveAnalyticsDirection(segment.deltaPercent) : null;
   return (
-    <li className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-background px-3 py-2.5">
+    <li className="flex flex-wrap items-center justify-between gap-2 border-b border-border/50 px-2.5 py-2 even:bg-secondary/35 last:border-b-0">
       <div className="flex items-center gap-2">
         <span
           aria-hidden="true"
-          className={cn("size-2.5 rounded-full", analyticsSegmentToneVariants({ tone }))}
+          className={cn("size-2 rounded-full", analyticsSegmentToneVariants({ tone }))}
         />
         <span className="text-xs font-medium text-foreground">{segment.label}</span>
       </div>
@@ -755,12 +775,12 @@ const AnalyticsBreakdownPanel = ({
 }) => (
   <section data-slot="analytics-breakdown-panel" className={analyticsCardClass}>
     <div className="flex flex-col gap-0.5">
-      <h2 className="m-0 text-sm font-semibold text-foreground">{labels.breakdownHeading}</h2>
+      <h2 className="m-0 text-[13px] font-semibold text-foreground">{labels.breakdownHeading}</h2>
       <p className="m-0 text-[11px] text-muted-foreground">{labels.breakdownSubtitle}</p>
     </div>
     <figure
       aria-label={labels.breakdownBarAriaLabel}
-      className="m-0 flex h-3.5 w-full overflow-hidden rounded-full bg-muted"
+      className="m-0 flex h-2.5 w-full overflow-hidden rounded-full bg-secondary"
     >
       {breakdown.map((segment, index) => {
         const tone = segment.tone ?? BREAKDOWN_TONES[index % BREAKDOWN_TONES.length] ?? "primary";
@@ -776,7 +796,7 @@ const AnalyticsBreakdownPanel = ({
         );
       })}
     </figure>
-    <ul className="m-0 flex list-none flex-col gap-2 p-0">
+    <ul className="m-0 flex list-none flex-col overflow-hidden rounded-lg p-0 shadow-[0_0_0_0.5px_var(--ui-border)]">
       {breakdown.map((segment, index) => (
         <AnalyticsBreakdownRow
           key={segment.id}
@@ -800,7 +820,7 @@ interface AnalyticsChannelsBreakdownProps {
 }
 
 const AnalyticsChannelsBreakdown = (props: AnalyticsChannelsBreakdownProps) => (
-  <div className="grid grid-cols-1 gap-5 @[880px]:grid-cols-2">
+  <div className="grid grid-cols-1 gap-4 @[880px]:grid-cols-2">
     <AnalyticsChannelPanel
       channels={props.channels}
       selectedChannelId={props.selectedChannelId}
@@ -835,12 +855,12 @@ const AnalyticsSortHeader = ({
     <th
       scope="col"
       aria-sort={ariaSort}
-      className="px-3 py-2.5 text-right text-[11px] font-medium text-muted-foreground"
+      className="px-2.5 py-2 text-right text-[11px] font-medium text-muted-foreground"
     >
       <button
         type="button"
         onClick={() => onSort(colKey)}
-        className="box-border inline-flex cursor-pointer appearance-none items-center gap-1 rounded border-0 bg-transparent p-0 text-[11px] font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="box-border inline-flex cursor-pointer appearance-none items-center gap-1 rounded border-0 bg-transparent p-0 text-[11px] font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
       >
         <span>{label}</span>
         {!isActive && <ArrowUpDown className="size-3" aria-hidden="true" />}
@@ -868,20 +888,20 @@ const AnalyticsProductNameCell = ({
   ariaLabel: string;
   onSelect: (product: AnalyticsProductItem) => void;
 }) => (
-  <td className="px-3 py-2.5">
+  <td className="px-2.5 py-2">
     <button
       type="button"
       aria-pressed={selected}
       aria-label={ariaLabel}
       onClick={() => onSelect(product)}
-      className="box-border flex w-full cursor-pointer appearance-none items-center gap-2.5 rounded border-0 bg-transparent p-0 text-left outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="box-border flex w-full cursor-pointer appearance-none items-center gap-2 rounded border-0 bg-transparent p-0 text-left outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
-      <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-md bg-muted font-mono text-[11px] font-semibold text-muted-foreground tabular-nums">
+      <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-[5px] bg-secondary font-mono text-[10.5px] font-semibold text-muted-foreground tabular-nums">
         {rank}
       </span>
       <span className="flex min-w-0 flex-col">
-        <span className="truncate text-xs font-semibold text-foreground">{product.name}</span>
-        <span className="truncate text-[11px] text-muted-foreground">{product.category}</span>
+        <span className="truncate text-xs font-medium text-foreground">{product.name}</span>
+        <span className="truncate text-[10.5px] text-muted-foreground">{product.category}</span>
       </span>
     </button>
   </td>
@@ -909,16 +929,16 @@ const AnalyticsProductRow = (props: {
         ariaLabel={props.labels.selectProductAriaLabel(props.product.name)}
         onSelect={props.onSelect}
       />
-      <td className="px-3 py-2.5 text-right font-mono text-xs font-semibold text-foreground tabular-nums">
+      <td className="px-2.5 py-2 text-right font-mono text-xs font-semibold text-foreground tabular-nums">
         {formatAnalyticsCurrency(props.product.revenue, props.formatValue)}
       </td>
-      <td className="px-3 py-2.5 text-right font-mono text-xs text-foreground tabular-nums">
+      <td className="px-2.5 py-2 text-right font-mono text-xs text-foreground tabular-nums">
         {new Intl.NumberFormat().format(props.product.units)}
       </td>
-      <td className="px-3 py-2.5 text-right font-mono text-xs text-muted-foreground tabular-nums">
+      <td className="px-2.5 py-2 text-right font-mono text-xs text-muted-foreground tabular-nums">
         {props.product.conversionRate.toFixed(1)}%
       </td>
-      <td className="px-3 py-2.5 text-right">
+      <td className="px-2.5 py-2 text-right">
         <span className={analyticsDeltaBadgeVariants({ direction })}>
           {direction === "up" && <TrendingUp className="size-2.5" aria-hidden="true" />}
           {direction === "down" && <TrendingDown className="size-2.5" aria-hidden="true" />}
@@ -942,9 +962,9 @@ const AnalyticsProductsTableHeader = ({
 }) => (
   <div className="flex flex-wrap items-center justify-between gap-2">
     <div className="flex flex-wrap items-center gap-2">
-      <h2 className="m-0 text-sm font-semibold text-foreground">{labels.productsHeading}</h2>
+      <h2 className="m-0 text-[13px] font-semibold text-foreground">{labels.productsHeading}</h2>
       {activeChannelName && (
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-medium text-foreground">
+        <span className="inline-flex items-center rounded-[5px] bg-secondary px-1.5 py-0.5 text-[10.5px] font-medium text-foreground">
           {labels.productsFilteredBadge(activeChannelName)}
         </span>
       )}
@@ -955,7 +975,7 @@ const AnalyticsProductsTableHeader = ({
           {labels.allChannelsAction}
         </button>
       )}
-      <span className="font-mono text-xs text-muted-foreground">
+      <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
         {labels.productsCountSummary(String(count))}
       </span>
     </div>
@@ -981,8 +1001,8 @@ const AnalyticsProductsThead = ({
   ];
   return (
     <thead>
-      <tr className="border-b border-border bg-card">
-        <th scope="col" className="px-3 py-2.5 text-[11px] font-medium text-muted-foreground">
+      <tr className="border-b border-border/60 bg-card">
+        <th scope="col" className="px-2.5 py-2 text-[11px] font-medium text-muted-foreground">
           {labels.productColName}
         </th>
         {columns.map((col) => (
@@ -1013,9 +1033,9 @@ const AnalyticsProductsGrid = (props: {
   <div
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
     tabIndex={0}
-    className="overflow-x-auto rounded-xl border border-border bg-background outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
+    className="min-w-0 flex-1 overflow-x-auto outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
   >
-    <table className="w-full min-w-[540px] border-collapse text-left">
+    <table className="w-full border-collapse text-left">
       <AnalyticsProductsThead
         sortKey={props.sortKey}
         sortDirection={props.sortDirection}
@@ -1061,7 +1081,7 @@ const AnalyticsProductsTable = (props: AnalyticsProductsTableProps) => (
       onClearChannel={props.onClearChannel}
     />
     {props.products.length === 0 ? (
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-background p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-secondary/35 p-3.5">
         <p className="m-0 text-xs text-muted-foreground">{props.labels.productsEmptyFilterHint}</p>
         {props.activeChannelName && (
           <button type="button" onClick={props.onClearChannel} className={analyticsGhostBtnClass}>
@@ -1099,6 +1119,7 @@ const AnalyticsTrendTicks = ({
           y1={tick.y}
           y2={tick.y}
           stroke="var(--ui-border)"
+          strokeOpacity={0.65}
           strokeWidth={1}
         />
         <text
@@ -1130,7 +1151,7 @@ const AnalyticsTrendNodes = ({
           <circle
             cx={coord.x}
             cy={coord.y}
-            r={focused ? 5 : 3.5}
+            r={focused ? 4.5 : 3}
             fill={focused ? "var(--ui-primary)" : "var(--ui-card)"}
             stroke="var(--ui-primary)"
             strokeWidth={2}
@@ -1174,13 +1195,14 @@ const AnalyticsTrendSvg = ({
       className="h-52 w-full overflow-visible"
     >
       <AnalyticsTrendTicks ticks={geo.ticks} formatValue={formatValue} />
-      {geo.areaPath && <path d={geo.areaPath} fill="var(--ui-primary)" fillOpacity={0.08} />}
+      {geo.areaPath && <path d={geo.areaPath} fill="var(--ui-primary)" fillOpacity={0.07} />}
       {geo.previousPath && (
         <path
           d={geo.previousPath}
           fill="none"
           stroke="var(--ui-muted-foreground)"
-          strokeWidth={1.75}
+          strokeOpacity={0.7}
+          strokeWidth={1.5}
           strokeDasharray="4 4"
         />
       )}
@@ -1189,7 +1211,7 @@ const AnalyticsTrendSvg = ({
           d={geo.currentPath}
           fill="none"
           stroke="var(--ui-primary)"
-          strokeWidth={2.25}
+          strokeWidth={2}
           strokeLinecap="round"
           strokeLinejoin="round"
         />
@@ -1210,15 +1232,15 @@ const AnalyticsTrendFocusBadge = ({
 }) => {
   const delta = computeAnalyticsPointDelta(activePoint.revenue, activePoint.previousRevenue);
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-lg bg-secondary px-2.5 py-1 text-xs tabular-nums">
-      <span className="text-muted-foreground">
+    <div className="flex flex-wrap items-center gap-2 rounded-md bg-secondary/55 px-2 py-1 font-mono text-[11px] tabular-nums">
+      <span className="font-sans text-muted-foreground">
         {labels.focusedWeekPrefix} {activePoint.week}
       </span>
-      <span className="font-mono font-semibold text-foreground">
+      <span className="font-semibold text-foreground">
         {formatAnalyticsCurrency(activePoint.revenue, formatValue)}
       </span>
       {activePoint.previousRevenue !== undefined && (
-        <span className="font-mono text-muted-foreground">
+        <span className="text-muted-foreground">
           / {formatAnalyticsCurrency(activePoint.previousRevenue, formatValue)}
         </span>
       )}
@@ -1245,7 +1267,7 @@ const AnalyticsTrendSummaryBar = ({
   formatValue?: (val: number) => string;
 }) => (
   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-    <div className="flex items-center gap-4 text-muted-foreground">
+    <div className="flex items-center gap-3.5 text-[11.5px] text-muted-foreground">
       <span className="inline-flex items-center gap-1.5">
         <span aria-hidden="true" className="h-0.5 w-3.5 rounded-full bg-primary" />
         {labels.currentSeriesLabel}
@@ -1287,7 +1309,7 @@ const AnalyticsWeeklyTrendChart = ({
   return (
     <section data-slot="analytics-weekly-trend" className={analyticsCardClass}>
       <div className="flex flex-col gap-0.5">
-        <h2 className="m-0 text-sm font-semibold text-foreground">{labels.trendHeading}</h2>
+        <h2 className="m-0 text-[13px] font-semibold text-foreground">{labels.trendHeading}</h2>
         <p className="m-0 text-[11px] text-muted-foreground">{labels.trendSubtitle}</p>
       </div>
       <AnalyticsTrendSummaryBar
@@ -1440,6 +1462,45 @@ const useAnalyticsState = <TSource,>(props: AnalyticsScreenProps<TSource>) => {
   };
 };
 
+const AnalyticsPrimaryRow = <TSource,>({
+  state,
+  formatValue,
+}: {
+  state: ReturnType<typeof useAnalyticsState<TSource>>;
+  formatValue?: (val: number) => string;
+}) => {
+  const hasTrend = state.model.weeklyTrend.length > 0;
+  return (
+    <div
+      className={
+        hasTrend
+          ? "grid grid-cols-1 gap-4 @[960px]:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]"
+          : "grid grid-cols-1 gap-4"
+      }
+    >
+      {hasTrend && (
+        <AnalyticsWeeklyTrendChart
+          series={state.model.weeklyTrend}
+          labels={state.labels}
+          formatValue={formatValue}
+        />
+      )}
+      <AnalyticsProductsTable
+        products={state.visibleProducts}
+        activeChannelName={state.activeChannelName}
+        selectedProductId={state.selectedProductId}
+        sortKey={state.sortKey}
+        sortDirection={state.sortDirection}
+        labels={state.labels}
+        formatValue={formatValue}
+        onSort={state.handleSort}
+        onSelectProduct={state.handleSelectProduct}
+        onClearChannel={state.handleClearChannel}
+      />
+    </div>
+  );
+};
+
 const AnalyticsContentSections = <TSource,>({
   state,
   formatValue,
@@ -1452,6 +1513,12 @@ const AnalyticsContentSections = <TSource,>({
     tabIndex={0}
     className={analyticsScrollClass}
   >
+    <AnalyticsKpiGrid
+      kpis={state.model.kpis}
+      sectionLabel={state.labels.kpiSectionLabel}
+      formatValue={formatValue}
+    />
+    <AnalyticsPrimaryRow state={state} formatValue={formatValue} />
     <AnalyticsChannelsBreakdown
       channels={state.model.channels}
       breakdown={state.model.breakdown}
@@ -1461,25 +1528,6 @@ const AnalyticsContentSections = <TSource,>({
       onToggleChannel={state.handleToggleChannel}
       onClearChannel={state.handleClearChannel}
     />
-    <AnalyticsProductsTable
-      products={state.visibleProducts}
-      activeChannelName={state.activeChannelName}
-      selectedProductId={state.selectedProductId}
-      sortKey={state.sortKey}
-      sortDirection={state.sortDirection}
-      labels={state.labels}
-      formatValue={formatValue}
-      onSort={state.handleSort}
-      onSelectProduct={state.handleSelectProduct}
-      onClearChannel={state.handleClearChannel}
-    />
-    {state.model.weeklyTrend.length > 0 && (
-      <AnalyticsWeeklyTrendChart
-        series={state.model.weeklyTrend}
-        labels={state.labels}
-        formatValue={formatValue}
-      />
-    )}
   </div>
 );
 
@@ -1496,9 +1544,7 @@ const AnalyticsBody = <TSource,>({
       subtitle={state.model.subtitle}
       periods={state.periods}
       selectedPeriod={state.selectedPeriod}
-      kpis={state.model.kpis}
       labels={state.labels}
-      formatValue={formatValue}
       onPeriodChange={state.setSelectedPeriod}
       onExportReport={state.handleExportReport}
     />
@@ -1528,7 +1574,7 @@ export const AnalyticsScreen = <TSource = AnalyticsScreenData,>(
         emptyState={props.emptyState}
         errorState={props.errorState}
         labels={state.labels}
-        className="flex min-h-full flex-1 flex-col"
+        className="flex min-h-0 flex-1 flex-col"
       >
         <AnalyticsBody state={state} formatValue={props.formatValue} />
       </DataState>

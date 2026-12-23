@@ -21,12 +21,13 @@ import { ArrowLeft, ArrowRight, Bot, MessageSquare, Plus, Sparkles, Tag, X } fro
 import { type ComponentProps, useCallback, useId, useMemo, useState } from "react";
 
 export const onboardingBrandRootVariants = cva(
-  "@container relative box-border flex w-full min-w-0 flex-col bg-background text-sm text-foreground antialiased",
+  "@container relative box-border flex w-full min-w-0 flex-col bg-card text-sm text-foreground antialiased",
   {
     variants: {
       inShell: {
-        true: "min-h-full bg-card",
-        false: "min-h-[640px] overflow-hidden rounded-2xl border border-border",
+        true: "h-full min-h-0 bg-card",
+        false:
+          "min-h-[640px] overflow-hidden rounded-2xl bg-card shadow-[0_0_0_0.5px_var(--ui-border)]",
       },
     },
     defaultVariants: { inShell: false },
@@ -34,25 +35,25 @@ export const onboardingBrandRootVariants = cva(
 );
 
 export const onboardingBrandInputClass =
-  "box-border h-9 w-full min-w-0 rounded-lg border border-border shadow-xs bg-background px-3 text-xs text-foreground transition-colors duration-(--ui-duration-fast) outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border h-9 w-full min-w-0 rounded-lg border-0 bg-card px-3 text-xs text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-shadow duration-(--ui-duration-fast) outline-none placeholder:text-muted-foreground focus:shadow-[0_0_0_1px_var(--ui-ring)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 
 export const onboardingBrandTextareaClass =
-  "box-border w-full min-w-0 resize-y rounded-lg border border-border shadow-xs bg-background px-3 py-2 text-xs text-foreground transition-colors duration-(--ui-duration-fast) outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border w-full min-w-0 resize-y rounded-lg border-0 bg-card px-3 py-2 text-xs text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-shadow duration-(--ui-duration-fast) outline-none placeholder:text-muted-foreground focus:shadow-[0_0_0_1px_var(--ui-ring)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 
 export const onboardingBrandPrimaryBtnClass =
-  "box-border inline-flex h-9 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3.5 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex h-10 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-4 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 
 export const onboardingBrandSecondaryBtnClass =
-  "box-border inline-flex h-9 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex h-9 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-card px-3 text-xs font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 
 export const onboardingBrandAdoptBtnClass =
-  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-full border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-[5px] border-0 bg-card px-2 text-xs font-medium text-foreground shadow-[0_0_0_0.5px_var(--ui-border)] transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 
 export const onboardingBrandChipClass =
-  "box-border inline-flex max-w-full items-center gap-1.5 rounded-full border border-border bg-secondary px-2.5 py-1 text-xs font-medium text-secondary-foreground";
+  "box-border inline-flex max-w-full items-center gap-1.5 rounded-[5px] bg-secondary/75 px-2 py-1 text-xs font-medium text-foreground";
 
 export const onboardingBrandPreviewCardClass =
-  "box-border flex w-full max-w-md flex-col gap-4 rounded-2xl border border-border bg-card p-5";
+  "box-border flex w-full max-w-md flex-col gap-4 rounded-xl bg-card p-5 shadow-[0_0_0_0.5px_var(--ui-border),0_1px_2px_rgba(0,0,0,0.03)]";
 export interface OnboardingBrandValue {
   companyName: string;
   aliases: string[];
@@ -166,6 +167,16 @@ const isOnboardingBrandDataEmpty = (data?: OnboardingBrandScreenData): boolean =
 const formatBrandNumber = (value: number, formatter?: (num: number) => string): string =>
   formatter ? formatter(value) : new Intl.NumberFormat().format(value);
 
+const resolveBrandStepProgress = (stepBadge?: string): number => {
+  if (!stepBadge || stepBadge.length > 80) return 100;
+  const match = /(\d+)\s*\/\s*(\d+)/.exec(stepBadge);
+  if (!match) return 100;
+  const current = Number(match[1]);
+  const total = Number(match[2]);
+  if (!total || current <= 0) return 100;
+  return Math.min(100, Math.max(8, Math.round((current / total) * 100)));
+};
+
 const normalizeBrandAliases = (aliases?: readonly string[]): string[] => {
   const result: string[] = [];
   const seen = new Set<string>();
@@ -260,7 +271,7 @@ const BrandAliasChips = ({
             type="button"
             aria-label={labels.removeAliasLabel(alias)}
             onClick={() => onRemove(alias)}
-            className="box-border inline-flex size-4 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-full border-0 bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
+            className="box-border inline-flex size-4 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-[4px] border-0 bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-card hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring motion-reduce:transition-none"
           >
             <X className="size-3" aria-hidden="true" />
           </button>
@@ -318,7 +329,7 @@ const BrandRecommendedAliases = ({
   return (
     <div
       data-slot="onboarding-brand-recommended"
-      className="flex flex-col gap-2 rounded-xl border border-border bg-muted p-3"
+      className="flex flex-col gap-2 rounded-xl bg-secondary/45 p-3 shadow-[0_0_0_0.5px_var(--ui-border)]"
     >
       <div className="flex flex-wrap items-center justify-between gap-1.5">
         <span className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground">
@@ -402,15 +413,31 @@ const BrandFormHeader = ({
   title?: string;
   subtitle?: string;
   labels: OnboardingBrandScreenLabels;
-}) => (
-  <header className="flex flex-col gap-1.5">
-    <span className="w-fit rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-medium text-secondary-foreground">
-      {stepBadge ?? labels.defaultStepBadge}
-    </span>
-    <h2 className="m-0 text-lg font-semibold text-foreground">{title ?? labels.defaultTitle}</h2>
-    {subtitle && <p className="m-0 text-xs text-muted-foreground">{subtitle}</p>}
-  </header>
-);
+}) => {
+  const badgeText = stepBadge ?? labels.defaultStepBadge;
+  const progress = resolveBrandStepProgress(badgeText);
+  return (
+    <header className="flex flex-col gap-3">
+      <div aria-hidden="true" className="h-[3px] w-full overflow-hidden rounded-full bg-secondary">
+        <div
+          style={{ width: `${progress}%` }}
+          className="h-full rounded-full bg-primary transition-[width] duration-(--ui-duration-normal) motion-reduce:transition-none"
+        />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <span className="w-fit rounded-[5px] bg-secondary px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+          {badgeText}
+        </span>
+        <h2 className="m-0 text-lg font-semibold tracking-tight text-foreground">
+          {title ?? labels.defaultTitle}
+        </h2>
+        {subtitle && (
+          <p className="m-0 text-xs leading-relaxed text-muted-foreground">{subtitle}</p>
+        )}
+      </div>
+    </header>
+  );
+};
 
 const BrandCompanyField = ({
   companyName,
@@ -486,12 +513,20 @@ const BrandFormFooter = ({
   onBack?: () => void;
   onContinue: () => void;
 }) => (
-  <footer className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
-    <button type="button" onClick={onBack} className={onboardingBrandSecondaryBtnClass}>
+  <footer className="mt-auto flex flex-wrap items-center gap-2.5 border-t border-border/60 pt-4">
+    <button
+      type="button"
+      onClick={onBack}
+      className={cn(onboardingBrandSecondaryBtnClass, "h-10 px-3.5")}
+    >
       <ArrowLeft className="size-3.5" aria-hidden="true" />
       <span>{labels.backAction}</span>
     </button>
-    <button type="button" onClick={onContinue} className={onboardingBrandPrimaryBtnClass}>
+    <button
+      type="button"
+      onClick={onContinue}
+      className={cn(onboardingBrandPrimaryBtnClass, "flex-1")}
+    >
       <span>{labels.continueAction}</span>
       <ArrowRight className="size-3.5" aria-hidden="true" />
     </button>
@@ -522,43 +557,47 @@ interface OnboardingBrandFormPaneProps {
 const OnboardingBrandFormPane = (p: OnboardingBrandFormPaneProps) => (
   <section
     data-slot="onboarding-brand-form-pane"
-    className="box-border flex min-w-0 flex-col gap-5 border-b border-border bg-card p-5 @[880px]:border-r @[880px]:border-b-0 @[880px]:p-6"
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+    tabIndex={0}
+    className="box-border flex min-h-0 min-w-0 flex-col overflow-y-auto border-b border-border/60 bg-card p-5 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[880px]:border-r @[880px]:border-b-0 @[880px]:p-8"
   >
-    <BrandFormHeader
-      stepBadge={p.stepBadge}
-      title={p.title}
-      subtitle={p.subtitle}
-      labels={p.labels}
-    />
-    <BrandCompanyField
-      companyName={p.brand.companyName}
-      nameError={p.nameError}
-      labels={p.labels}
-      onCompanyNameChange={p.onCompanyNameChange}
-    />
-    <div className="flex flex-col gap-2.5">
-      <BrandAliasInputRow
-        aliasInput={p.aliasInput}
-        aliasError={p.aliasError}
+    <div className="mx-auto flex w-full max-w-[440px] flex-1 flex-col gap-5">
+      <BrandFormHeader
+        stepBadge={p.stepBadge}
+        title={p.title}
+        subtitle={p.subtitle}
         labels={p.labels}
-        onAliasInputChange={p.onAliasInputChange}
-        onAddAlias={p.onAddAlias}
       />
-      <BrandAliasChips aliases={p.brand.aliases} labels={p.labels} onRemove={p.onRemoveAlias} />
-      <BrandRecommendedAliases
-        recommendedAliases={p.recommendedAliases}
-        currentAliases={p.brand.aliases}
-        sourceDomain={p.sourceDomain}
+      <BrandCompanyField
+        companyName={p.brand.companyName}
+        nameError={p.nameError}
         labels={p.labels}
-        onAdopt={p.onAdoptAlias}
+        onCompanyNameChange={p.onCompanyNameChange}
       />
+      <div className="flex flex-col gap-2.5">
+        <BrandAliasInputRow
+          aliasInput={p.aliasInput}
+          aliasError={p.aliasError}
+          labels={p.labels}
+          onAliasInputChange={p.onAliasInputChange}
+          onAddAlias={p.onAddAlias}
+        />
+        <BrandAliasChips aliases={p.brand.aliases} labels={p.labels} onRemove={p.onRemoveAlias} />
+        <BrandRecommendedAliases
+          recommendedAliases={p.recommendedAliases}
+          currentAliases={p.brand.aliases}
+          sourceDomain={p.sourceDomain}
+          labels={p.labels}
+          onAdopt={p.onAdoptAlias}
+        />
+      </div>
+      <BrandGreetingField
+        greeting={p.brand.greeting ?? ""}
+        labels={p.labels}
+        onGreetingChange={p.onGreetingChange}
+      />
+      <BrandFormFooter labels={p.labels} onBack={p.onBack} onContinue={p.onContinue} />
     </div>
-    <BrandGreetingField
-      greeting={p.brand.greeting ?? ""}
-      labels={p.labels}
-      onGreetingChange={p.onGreetingChange}
-    />
-    <BrandFormFooter labels={p.labels} onBack={p.onBack} onContinue={p.onContinue} />
   </section>
 );
 interface OnboardingBrandPreviewPaneProps {
@@ -581,7 +620,7 @@ const BrandPreviewIdentity = ({
     <span
       data-slot="onboarding-brand-monogram"
       aria-hidden="true"
-      className="inline-flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary font-mono text-base font-semibold text-primary-foreground"
+      className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary font-mono text-sm font-semibold text-primary-foreground"
     >
       {deriveBrandMonogram(brand)}
     </span>
@@ -608,7 +647,7 @@ const BrandPreviewAliases = ({
   labels: OnboardingBrandScreenLabels;
   formatValue?: (value: number) => string;
 }) => (
-  <div className="flex flex-col gap-2 border-t border-border pt-3.5">
+  <div className="flex flex-col gap-2 border-t border-border/60 pt-3.5">
     <div className="flex items-center justify-between gap-2">
       <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
         <Tag className="size-3" aria-hidden="true" />
@@ -625,7 +664,7 @@ const BrandPreviewAliases = ({
         {aliases.map((alias) => (
           <span
             key={alias}
-            className="rounded-md bg-secondary px-2 py-0.5 text-[11px] font-medium text-secondary-foreground"
+            className="rounded-[5px] bg-secondary/75 px-2 py-0.5 text-[11px] font-medium text-foreground"
           >
             {alias}
           </span>
@@ -644,14 +683,14 @@ const BrandPreviewGreeting = ({
   promptText: string;
   labels: OnboardingBrandScreenLabels;
 }) => (
-  <div className="flex flex-col gap-2 border-t border-border pt-3.5">
+  <div className="flex flex-col gap-2 border-t border-border/60 pt-3.5">
     <div
       data-slot="onboarding-brand-preview-greeting"
-      className="rounded-xl border border-border bg-background px-3.5 py-3 text-xs leading-relaxed text-foreground"
+      className="rounded-xl bg-secondary/35 px-3.5 py-3 text-xs leading-relaxed text-foreground shadow-[0_0_0_0.5px_var(--ui-border)]"
     >
       {greetingText}
     </div>
-    <div className="flex items-start gap-2 rounded-xl bg-muted px-3 py-2 text-[11px] text-muted-foreground">
+    <div className="flex items-start gap-2 rounded-xl bg-secondary/50 px-3 py-2 text-[11px] text-muted-foreground">
       <MessageSquare className="mt-0.5 size-3.5 shrink-0 text-info" aria-hidden="true" />
       <div className="min-w-0">
         <span className="font-medium text-foreground">{labels.previewSampleHeading}：</span>
@@ -677,14 +716,14 @@ const OnboardingBrandPreviewPane = ({
     <section
       data-slot="onboarding-brand-preview-pane"
       aria-label={`${labels.previewBadge} (${regionId})`}
-      className="box-border flex min-h-0 min-w-0 flex-1 flex-col items-center justify-center gap-4 bg-muted p-5 @[880px]:p-8"
+      className="box-border flex min-h-0 min-w-0 flex-1 flex-col items-center justify-center gap-4 bg-secondary/35 p-5 @[880px]:p-8"
     >
       <article
         data-slot="onboarding-brand-preview-card"
         className={onboardingBrandPreviewCardClass}
       >
         <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-success/12 px-2.5 py-0.5 text-[11px] font-medium text-success">
+          <span className="inline-flex items-center gap-1.5 rounded-[5px] bg-success/12 px-2 py-0.5 text-[11px] font-medium text-success">
             <Bot className="size-3" aria-hidden="true" />
             <span>{labels.previewBadge}</span>
           </span>
@@ -798,7 +837,7 @@ const OnboardingBrandBody = <TSource,>({
   onBack?: () => void;
   formatValue?: (value: number) => string;
 }) => (
-  <div className="grid min-h-0 flex-1 grid-cols-1 @[880px]:grid-cols-[minmax(320px,46%)_minmax(0,1fr)]">
+  <div className="grid min-h-0 flex-1 grid-cols-1 bg-card @[880px]:grid-cols-[minmax(360px,48%)_minmax(0,1fr)]">
     <OnboardingBrandFormPane
       stepBadge={state.model.stepBadge}
       title={state.model.title}
@@ -856,7 +895,7 @@ export const OnboardingBrandScreen = <TSource = OnboardingBrandScreenData,>(
         emptyState={props.emptyState}
         errorState={props.errorState}
         labels={s.labels}
-        className="flex min-h-full flex-1 flex-col"
+        className="flex min-h-0 flex-1 flex-col"
       >
         <OnboardingBrandBody state={s} onBack={props.onBack} formatValue={props.formatValue} />
       </DataState>

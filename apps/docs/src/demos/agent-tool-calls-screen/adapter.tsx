@@ -1,6 +1,6 @@
 "use client";
 
-import { AgentToolCallsScreen, type AgentToolCallsData } from "@matt-ui/ui";
+import { AgentToolCallsScreen, type AgentToolCallsData } from "@matt-ui/screens";
 import { RAW_TOOL_TELEMETRY_PAYLOAD, type RawToolTelemetryPayload } from "./data";
 
 const adaptToolTelemetry = (raw: RawToolTelemetryPayload): AgentToolCallsData => ({

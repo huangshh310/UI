@@ -1,7 +1,8 @@
 "use client";
 
 import { SegmentedControl } from "@matt-ui/motion";
-import { SettingsProfileScreen, type DataStatus } from "@matt-ui/ui";
+import { SettingsProfileScreen } from "@matt-ui/screens";
+import { type DataStatus } from "@matt-ui/ui";
 import { useState } from "react";
 import { SETTINGS_PROFILE_SAMPLE_DATA } from "./data";
 

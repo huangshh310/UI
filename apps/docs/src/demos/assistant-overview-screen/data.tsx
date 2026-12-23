@@ -1,13 +1,12 @@
-import type { AssistantOverviewScreenData } from "@matt-ui/ui";
+import type { AssistantOverviewScreenData } from "@matt-ui/screens";
 import { APP_SHELL_SAMPLE_DATA } from "../app-shell-inset/data";
 
 export const ASSISTANT_OVERVIEW_SHELL_DATA = APP_SHELL_SAMPLE_DATA;
 
 export const ASSISTANT_OVERVIEW_SAMPLE_DATA: AssistantOverviewScreenData = {
-  title: "助手工作台总览",
-  subtitle: "追踪日常对话活跃度、额度消耗、近期会话与 AI 生成产物。",
-  periodLabel: "2026 年 12 月 · 近 14 天",
-  quickPromptPlaceholder: "直接发起新对话，例如：汇总本周交付的接口变更…",
+  title: "Nova Studio",
+  periodLabel: "2月 – 11月",
+  quickPromptPlaceholder: "帮我构思方案、分析数据或 @ 引用工作区文档…",
   quickModes: [
     { id: "chat", label: "快速问答" },
     { id: "research", label: "深度调研" },
@@ -30,50 +29,41 @@ export const ASSISTANT_OVERVIEW_SAMPLE_DATA: AssistantOverviewScreenData = {
     { date: "2026-12-22", label: "12/22", count: 38, tokens: 103400 },
   ],
   quota: {
-    label: "月度额度与 Token 使用率",
-    used: 1560000,
-    limit: 2000000,
-    unit: "Tokens",
-    resetText: "将于 2027-01-01 自动重置",
-    breakdown: [
-      { id: "chat-token", label: "标准对话 Token", used: 980000, limit: 1200000 },
-      { id: "reason-token", label: "深度推理 Token", used: 420000, limit: 550000 },
-      { id: "sandbox-runs", label: "代码沙箱调用", used: 160, limit: 250, unit: "次" },
-    ],
+    label: "额度使用",
+    used: 1284,
+    limit: 2000,
+    unit: "额度",
+    resetText: "1月1日重置",
   },
   recentChats: [
     {
       id: "chat-q4-kpi",
       title: "Q4 留存指标波动归因与实验复盘",
-      summary: "已对比 11 月新客队列数据，定位到引导流程第三步流失上升。",
       project: "增长分析",
       messageCount: 18,
-      updatedAt: "12 分钟前",
+      updatedAt: "2 小时前",
       pinned: true,
     },
     {
       id: "chat-billing-idempotency",
       title: "账单回调幂等键重构方案",
-      summary: "输出了数据库唯一索引迁移脚本与异常重试状态机图。",
       project: "核心研发",
       messageCount: 11,
-      updatedAt: "2 小时前",
+      updatedAt: "昨天",
     },
     {
       id: "chat-design-tokens",
       title: "暗色主题次级表面对比度核验",
-      summary: "核对了 24 组前景与背景配对，全部满足 4.5:1 以上要求。",
       project: "设计系统",
       messageCount: 9,
-      updatedAt: "昨天 18:40",
+      updatedAt: "3 天前",
     },
     {
       id: "chat-onboarding-copy",
       title: "新成员入职操作手册精简版",
-      summary: "合并旧版 4 篇长文档，压缩为可执行的 10 步检查清单。",
       project: "团队协作",
       messageCount: 6,
-      updatedAt: "2 天前",
+      updatedAt: "4 天前",
     },
   ],
   generatedFiles: [
@@ -82,24 +72,21 @@ export const ASSISTANT_OVERVIEW_SAMPLE_DATA: AssistantOverviewScreenData = {
       name: "q4-retention-analysis.md",
       kind: "doc",
       size: "42 KB",
-      createdAt: "今天 10:15",
-      sourceChat: "Q4 留存指标波动归因与实验复盘",
-    },
-    {
-      id: "file-idempotency-sql",
-      name: "0042_billing_idempotency.sql",
-      kind: "code",
-      size: "6.4 KB",
-      createdAt: "今天 08:50",
-      sourceChat: "账单回调幂等键重构方案",
+      createdAt: "1 小时前",
     },
     {
       id: "file-compute-budget",
-      name: "q1-compute-forecast.xlsx",
+      name: "budget-by-channel.csv",
       kind: "sheet",
       size: "128 KB",
-      createdAt: "昨天 16:20",
-      sourceChat: "下季度模型分流预算测算",
+      createdAt: "昨天",
+    },
+    {
+      id: "file-pricing-sheet",
+      name: "competitor-pricing.csv",
+      kind: "sheet",
+      size: "64 KB",
+      createdAt: "周二",
     },
     {
       id: "file-review-deck",
@@ -107,21 +94,11 @@ export const ASSISTANT_OVERVIEW_SAMPLE_DATA: AssistantOverviewScreenData = {
       kind: "slide",
       size: "2.1 MB",
       createdAt: "3 天前",
-      sourceChat: "年度架构评审汇报提纲",
     },
   ],
   monthlyComparisons: [
-    { id: "cmp-chats", label: "累计对话次数", current: 412, previous: 318, unit: "次" },
-    { id: "cmp-files", label: "AI 生成交付文件", current: 64, previous: 47, unit: "份" },
-    {
-      id: "cmp-latency",
-      label: "平均首字响应耗时",
-      current: 680,
-      previous: 840,
-      unit: "ms",
-      higherIsBetter: false,
-    },
-    { id: "cmp-tokens", label: "有效上下文复用率", current: 74, previous: 58, unit: "%" },
+    { id: "cmp-chats", label: "对话", current: 36, previous: 24 },
+    { id: "cmp-files", label: "生成文件", current: 14, previous: 17 },
   ],
 };
 
