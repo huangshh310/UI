@@ -1,0 +1,8 @@
+{
+  "name": "agent-task-card",
+  "title": "Agent Task Card",
+  "description": "智能体分叉任务卡片：折叠态为双行摘要与进度条，展开后通过动态分叉 SVG 轨道呈现子任务实时活动流、重试分支与智能体胶囊。",
+  "categories": ["ai"],
+  "kind": "data",
+  "registryDependencies": []
+}

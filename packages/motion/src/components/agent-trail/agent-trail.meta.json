@@ -1,0 +1,8 @@
+{
+  "name": "agent-trail",
+  "title": "Agent Trail",
+  "description": "智能体执行轨迹卡片：串联已完成步骤耗时、运行中 S 弯子步骤分支与流光脉冲、超 6 项折叠窗口及虚线门禁审批抽屉。",
+  "categories": ["ai"],
+  "kind": "data",
+  "registryDependencies": []
+}

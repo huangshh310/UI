@@ -3,6 +3,10 @@ import { AGENT_ISLAND_DOC } from "./agent-island.doc";
 import { AGENT_MONITOR_DOC } from "./agent-monitor.doc";
 import { AGENT_ROUTER_DOC } from "./agent-router.doc";
 import { AGENT_SWIMLANE_CARD_DOC } from "./agent-swimlane-card.doc";
+import { AGENT_TASK_CARD_DOC } from "./agent-task-card.doc";
+import { AGENT_TASK_QUEUE_DOC } from "./agent-task-queue.doc";
+import { AGENT_TRAIL_DOC } from "./agent-trail.doc";
+import { AI_ANSWER_DOC } from "./ai-answer.doc";
 import { CACHE_FLOW_DOC } from "./cache-flow.doc";
 import { MCP_INSTALL_DOC } from "./mcp-install.doc";
 import { ROOT_CAUSE_TREE_DOC } from "./root-cause-tree.doc";
@@ -34,6 +38,10 @@ export const AGENTS_TAIL_DOCS: ComponentDoc[] = [
   AGENT_MONITOR_DOC,
   AGENT_ROUTER_DOC,
   AGENT_SWIMLANE_CARD_DOC,
+  AGENT_TASK_CARD_DOC,
+  AGENT_TASK_QUEUE_DOC,
+  AGENT_TRAIL_DOC,
+  AI_ANSWER_DOC,
   CACHE_FLOW_DOC,
   MCP_INSTALL_DOC,
   ROOT_CAUSE_TREE_DOC,

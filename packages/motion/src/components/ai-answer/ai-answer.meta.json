@@ -1,0 +1,8 @@
+{
+  "name": "ai-answer",
+  "title": "AI Answer",
+  "description": "检索增强 AI 回答卡片：展示提问标题、顶部参考来源卡片行与溢出计数、阶段状态流光提示、流式结构化正文与可悬停双向高亮内联引用芯片、相关追问列表及底栏反馈抽屉。",
+  "categories": ["ai"],
+  "kind": "data",
+  "registryDependencies": []
+}

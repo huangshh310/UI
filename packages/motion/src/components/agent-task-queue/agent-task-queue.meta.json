@@ -1,0 +1,8 @@
+{
+  "name": "agent-task-queue",
+  "title": "Agent Task Queue",
+  "description": "单智能体任务叠卡队列：收起态以三层叠卡展示当前执行任务与等待余量，展开后支持悬停暂停、优先插队与移除排队任务。",
+  "categories": ["ai"],
+  "kind": "data",
+  "registryDependencies": []
+}
