@@ -1,0 +1,8 @@
+{
+  "name": "testimonial-wall",
+  "type": "registry:block",
+  "title": "Testimonial Wall",
+  "description": "多列垂直反向无缝滚动客户评价墙区块：支持容器宽度自适应 3/2/1 列、悬停缓停与其余卡片柔化降暗、鼠标拖拽擦洗与惯性滑行、认证徽章及减弱动效静态回退。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

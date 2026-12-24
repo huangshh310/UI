@@ -1,0 +1,8 @@
+{
+  "name": "task-board",
+  "type": "registry:block",
+  "title": "Task Board",
+  "description": "多列迭代任务看板区块：支持拖拽跨列排序、列内行内新建、实时搜索、多标签筛选、紧凑模式切换及可编辑右侧任务详情抽屉。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

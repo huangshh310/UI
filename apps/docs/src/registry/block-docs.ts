@@ -15,12 +15,18 @@ import { LOGO_MARQUEE_DOC } from "./logo-marquee.doc";
 import { METRICS_DASHBOARD_DOC } from "./metrics-dashboard.doc";
 import { ONBOARDING_WIZARD_BLOCK_DOC } from "./onboarding-wizard-block.doc";
 import { PRICING_BLOCK_DOC } from "./pricing-block.doc";
+import { PRICING_PLANS_DOC } from "./pricing-plans.doc";
+import { TASK_BOARD_DOC } from "./task-board.doc";
+import { TESTIMONIAL_WALL_DOC } from "./testimonial-wall.doc";
 import type { ComponentDoc } from "./registry.types";
 import { SETTINGS_BLOCK_DOC } from "./settings-block.doc";
 import { STATS_OVERVIEW_BLOCK_DOC } from "./stats-overview-block.doc";
 import { TEAM_MEMBERS_BLOCK_DOC } from "./team-members-block.doc";
 
 export const CORE_BLOCK_DOCS: ComponentDoc[] = [
+  TESTIMONIAL_WALL_DOC,
+  TASK_BOARD_DOC,
+  PRICING_PLANS_DOC,
   METRICS_DASHBOARD_DOC,
   LOGO_MARQUEE_DOC,
   INVOICE_CREDIT_DOC,

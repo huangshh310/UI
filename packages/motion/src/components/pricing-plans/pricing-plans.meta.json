@@ -1,0 +1,8 @@
+{
+  "name": "pricing-plans",
+  "type": "registry:block",
+  "title": "Pricing Plans",
+  "description": "多档位订阅定价方案区块：包含月付/年付自适应滑块与自动折扣徽章、逐位滚动价格、核心限额清单、可独立折叠的原生集成与功能对比列表。",
+  "categories": ["blocks"],
+  "kind": "data"
+}
