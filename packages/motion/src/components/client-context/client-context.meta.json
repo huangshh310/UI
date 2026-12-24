@@ -1,0 +1,8 @@
+{
+  "name": "client-context",
+  "type": "registry:block",
+  "title": "Client Context",
+  "description": "客户上下文工作区区块：集成客户切换与新建、四维实时 KPI 走势卡片、共享上下文时间线（支持 @ 报告提及、附件、搜索与类型筛选）、报告摘要、财务明细与同步设置。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

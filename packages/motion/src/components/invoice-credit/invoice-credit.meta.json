@@ -1,0 +1,8 @@
+{
+  "name": "invoice-credit",
+  "type": "registry:block",
+  "title": "Invoice & Credit Note",
+  "description": "发票与贷项通知单双纸张叠层交互区块：支持平滑切页、分组明细核算、逐行勾选与贷记金额边界校验、税额重算、签发锁定与重新编辑。",
+  "categories": ["blocks"],
+  "kind": "data"
+}
