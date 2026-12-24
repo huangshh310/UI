@@ -1,0 +1,8 @@
+{
+  "name": "logo-marquee",
+  "type": "registry:block",
+  "title": "Logo Marquee",
+  "description": "无缝循环品牌墙跑马灯区块：支持单双行反向巡航、悬停与聚焦平滑缓停、拖拽擦洗与惯性滑行、单品升彩高亮及减弱动效静态回退。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

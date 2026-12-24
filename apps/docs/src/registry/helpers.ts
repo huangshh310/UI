@@ -21,6 +21,8 @@ export const TEMPLATE_SLUGS: ReadonlySet<string> = new Set([
 
 /** 核心组合业务区块（置顶展示于 /blocks 的「核心组合」分组） */
 export const SECTION_BLOCK_SLUGS: ReadonlySet<string> = new Set([
+  "metrics-dashboard",
+  "logo-marquee",
   "invoice-credit",
   "client-context",
   "hero-bento-block",

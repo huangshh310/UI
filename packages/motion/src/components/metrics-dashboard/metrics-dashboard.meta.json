@@ -1,0 +1,8 @@
+{
+  "name": "metrics-dashboard",
+  "type": "registry:block",
+  "title": "Metrics Dashboard",
+  "description": "业务指标概览仪表盘区块：包含周期分段切换、四列联动 KPI 指标卡、面积图与柱状图双模趋势图、上一周期对比叠加、键盘十字准星提示及热销与渠道双列占比明细。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

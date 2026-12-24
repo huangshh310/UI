@@ -11,6 +11,8 @@ import { DASHBOARD_SHELL_BLOCK_DOC } from "./dashboard-shell-block.doc";
 import { FILE_MANAGER_BLOCK_DOC } from "./file-manager-block.doc";
 import { HERO_BENTO_BLOCK_DOC } from "./hero-bento-block.doc";
 import { INVOICE_CREDIT_DOC } from "./invoice-credit.doc";
+import { LOGO_MARQUEE_DOC } from "./logo-marquee.doc";
+import { METRICS_DASHBOARD_DOC } from "./metrics-dashboard.doc";
 import { ONBOARDING_WIZARD_BLOCK_DOC } from "./onboarding-wizard-block.doc";
 import { PRICING_BLOCK_DOC } from "./pricing-block.doc";
 import type { ComponentDoc } from "./registry.types";
@@ -19,6 +21,8 @@ import { STATS_OVERVIEW_BLOCK_DOC } from "./stats-overview-block.doc";
 import { TEAM_MEMBERS_BLOCK_DOC } from "./team-members-block.doc";
 
 export const CORE_BLOCK_DOCS: ComponentDoc[] = [
+  METRICS_DASHBOARD_DOC,
+  LOGO_MARQUEE_DOC,
   INVOICE_CREDIT_DOC,
   CLIENT_CONTEXT_DOC,
   AUTH_BLOCK_DOC,
