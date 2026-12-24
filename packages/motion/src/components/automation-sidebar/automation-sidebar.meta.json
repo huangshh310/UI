@@ -1,0 +1,8 @@
+{
+  "name": "automation-sidebar",
+  "type": "registry:block",
+  "title": "Automation Sidebar",
+  "description": "自动化工作流侧边导航栏区块：集成工作区切换与版本胶囊、272px/56px 窄轨折叠、新建工作流主按钮与搜索触发器、实时运行脉冲导航、双应用重叠图标与最近 8 次运行状态条的置顶工作流列表、月度任务额度进度卡及底部人员栏。",
+  "categories": ["blocks", "navigation"],
+  "kind": "data"
+}

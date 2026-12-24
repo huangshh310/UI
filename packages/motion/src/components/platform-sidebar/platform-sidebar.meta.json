@@ -1,0 +1,8 @@
+{
+  "name": "platform-sidebar",
+  "type": "registry:block",
+  "title": "Platform Sidebar",
+  "description": "AI 平台侧边导航栏区块：顶部集成工作区切换、未读通知红点与搜索折叠工具栏，内置带滑动白底胶囊的「主页 / 智能问答」双视图切换器、主业务计数导航、渐变方块与部署状态指示的多环境列表、月度 GPU 算力环形进度卡及底部账户栏。",
+  "categories": ["blocks", "ai"],
+  "kind": "data"
+}

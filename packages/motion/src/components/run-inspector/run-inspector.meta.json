@@ -1,0 +1,8 @@
+{
+  "name": "run-inspector",
+  "type": "registry:block",
+  "title": "Run Inspector",
+  "description": "多智能体运行观测器区块：顶部汇总任务标题、运行中智能体数量与六维指标卡，主体以双层拓扑树串联编排智能体、旁路监督智能体与子智能体卡片，每张卡片内置迷你调用时间瀑布条、溢出展开与点击即开的内联报错/入参详情抽屉。",
+  "categories": ["blocks", "ai"],
+  "kind": "data"
+}

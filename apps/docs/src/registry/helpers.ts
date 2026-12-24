@@ -21,6 +21,16 @@ export const TEMPLATE_SLUGS: ReadonlySet<string> = new Set([
 
 /** 核心组合业务区块（置顶展示于 /blocks 的「核心组合」分组） */
 export const SECTION_BLOCK_SLUGS: ReadonlySet<string> = new Set([
+  "workflow-monitor",
+  "support-sidebar",
+  "run-inspector",
+  "research-sidebar",
+  "platform-sidebar",
+  "kpi-board",
+  "automation-sidebar",
+  "app-directory",
+  "agent-overview",
+  "agent-ops-sidebar",
   "testimonial-wall",
   "task-board",
   "pricing-plans",

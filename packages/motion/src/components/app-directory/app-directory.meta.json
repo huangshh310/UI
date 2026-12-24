@@ -1,0 +1,8 @@
+{
+  "name": "app-directory",
+  "type": "registry:block",
+  "title": "App Directory",
+  "description": "应用集成目录区块：包含左侧响应式分类导航与静态计数、全文搜索与连接状态单选筛选菜单、三列应用卡片网格、官方认证徽章、连接中/已连接/悬停断开四态按钮及发现更多引导卡片。",
+  "categories": ["blocks", "navigation"],
+  "kind": "data"
+}

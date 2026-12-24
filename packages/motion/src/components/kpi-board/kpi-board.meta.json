@@ -1,0 +1,8 @@
+{
+  "name": "kpi-board",
+  "type": "registry:block",
+  "title": "KPI Board",
+  "description": "核心经营指标看板区块：顶部集成时间周期切换器，首行三张带迷你面积图与正反向涨跌徽章的趋势指标卡，次行支持细分维度过滤的双序列对比总览图与单品聚焦卡片，切换周期时全部数值平滑滚动过渡。",
+  "categories": ["blocks", "charts"],
+  "kind": "data"
+}

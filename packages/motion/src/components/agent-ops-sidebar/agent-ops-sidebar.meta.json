@@ -1,0 +1,8 @@
+{
+  "name": "agent-ops-sidebar",
+  "type": "registry:block",
+  "title": "Agent Ops Sidebar",
+  "description": "智能体运维侧边导航栏区块：包含工作区切换与折叠窄轨模式、快捷检索与审批计数导航、置顶智能体 3×3 像素状态标与工具链卡片、独立启停开关、24 小时运行与重试柱状图及底部运维人员栏。",
+  "categories": ["blocks", "ai"],
+  "kind": "data"
+}

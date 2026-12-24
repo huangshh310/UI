@@ -1,0 +1,8 @@
+{
+  "name": "workflow-monitor",
+  "type": "registry:block",
+  "title": "Workflow Monitor",
+  "description": "智能体浏览器工作流监控区块：上半区内置实时浏览器操作视口、3×3 像素活跃标、虚拟操作光标与「接管控制 / 交还智能体」一键切换；下半区串联秒级页面访问时间轴、动作相位圆点、动态图例及点击即开的相位明细浮层卡片。",
+  "categories": ["blocks", "ai"],
+  "kind": "data"
+}

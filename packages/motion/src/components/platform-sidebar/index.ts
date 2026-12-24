@@ -1,0 +1,22 @@
+export { PlatformSidebar } from "./platform-sidebar.js";
+export type {
+  PlatformActiveMeta,
+  PlatformFooterLink,
+  PlatformGpuUsage,
+  PlatformModeOption,
+  PlatformNavIcon,
+  PlatformNavItem,
+  PlatformNotifications,
+  PlatformSidebarBaseProps,
+  PlatformSidebarData,
+  PlatformSidebarLabels,
+  PlatformSidebarProps,
+  PlatformSidebarSurface,
+  PlatformSpaceGradient,
+  PlatformSpaceIcon,
+  PlatformSpaceItem,
+  PlatformSpacesGroup,
+  PlatformSpaceStatus,
+  PlatformUser,
+  PlatformWorkspace,
+} from "./platform-sidebar.types.js";

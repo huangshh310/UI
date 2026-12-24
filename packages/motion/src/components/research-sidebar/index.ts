@@ -1,0 +1,22 @@
+export { ResearchSidebar } from "./research-sidebar.js";
+export type {
+  ResearchActiveMeta,
+  ResearchBrand,
+  ResearchHistoryGroup,
+  ResearchHistoryItem,
+  ResearchItemAction,
+  ResearchModelOption,
+  ResearchNavIcon,
+  ResearchNavItem,
+  ResearchNotebookGroup,
+  ResearchPrimaryAction,
+  ResearchSidebarBaseProps,
+  ResearchSidebarData,
+  ResearchSidebarLabels,
+  ResearchSidebarProps,
+  ResearchSidebarSurface,
+  ResearchSourceApp,
+  ResearchSourcesSummary,
+  ResearchSourceTone,
+  ResearchUser,
+} from "./research-sidebar.types.js";

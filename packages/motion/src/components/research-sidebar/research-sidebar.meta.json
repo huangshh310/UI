@@ -1,0 +1,8 @@
+{
+  "name": "research-sidebar",
+  "type": "registry:block",
+  "title": "Research Sidebar",
+  "description": "研究型知识库侧边导航栏区块：集成品牌栏与 272px/56px 窄轨折叠、带 3×3 闪烁像素标的新建研究简报按钮、资料源与课题主导航、带 L 型连接线的一级展开课题目录树、最近研究历史列表、已连接资料源与模型/深度研究开关底卡及人员栏。",
+  "categories": ["blocks", "ai"],
+  "kind": "data"
+}

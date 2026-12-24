@@ -1,0 +1,8 @@
+{
+  "name": "support-sidebar",
+  "type": "registry:block",
+  "title": "Support Sidebar",
+  "description": "人机协同客服收件箱侧边栏区块：白底浮起圆角卡片结构，集成 272px/56px 窄轨折叠、收件箱与智能体草稿像素标队列、带 L 型连接线的一级可折叠视图树、品牌渠道磁贴、团队在线状态头像、首次响应 SLA 三段比例卡及底部客服人员卡。",
+  "categories": ["blocks", "navigation"],
+  "kind": "data"
+}

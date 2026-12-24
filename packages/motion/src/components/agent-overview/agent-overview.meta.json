@@ -1,0 +1,8 @@
+{
+  "name": "agent-overview",
+  "type": "registry:block",
+  "title": "Agent Overview",
+  "description": "单智能体六宫格运行概览仪表盘区块：在 2×3 响应式网格中组合工具调用点阵、本周耗时切片、单次运行 Token 预算、响应延迟区间、实时任务迁移进度与下次计划运行时间窗。",
+  "categories": ["blocks", "ai", "charts"],
+  "kind": "data"
+}

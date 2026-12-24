@@ -1,0 +1,20 @@
+export { AutomationSidebar } from "./automation-sidebar.js";
+export type {
+  AutomationActiveMeta,
+  AutomationAppTile,
+  AutomationAppTone,
+  AutomationCreateAction,
+  AutomationFlowsGroup,
+  AutomationNavIcon,
+  AutomationNavItem,
+  AutomationRunStatus,
+  AutomationSidebarBaseProps,
+  AutomationSidebarData,
+  AutomationSidebarLabels,
+  AutomationSidebarProps,
+  AutomationSidebarSurface,
+  AutomationUsageMeter,
+  AutomationUser,
+  AutomationWorkflowItem,
+  AutomationWorkspace,
+} from "./automation-sidebar.types.js";
