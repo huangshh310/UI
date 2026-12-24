@@ -16,6 +16,7 @@ export interface SteerStep {
   duration?: number | string;
   startedAt?: number | Date;
   notes?: readonly SteerNote[];
+  dimmed?: boolean;
 }
 
 export interface AgentSteeringData {

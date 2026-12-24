@@ -1,0 +1,8 @@
+{
+  "name": "agent-group",
+  "title": "Agent Group",
+  "description": "主从智能体聚合胶囊与展开卡片：折叠态为重叠头像胶囊，展开后通过共享布局形变呈现主智能体统领的树形子智能体状态、微光任务与最新协作消息。",
+  "categories": ["ai"],
+  "kind": "data",
+  "registryDependencies": []
+}

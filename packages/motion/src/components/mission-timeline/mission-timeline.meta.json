@@ -1,0 +1,9 @@
+{
+  "name": "mission-timeline",
+  "title": "Mission Timeline",
+  "description": "多智能体任务时间轴区块：顶部四态筛选栏、离开期间活动曲线、左下多泳道实时滚动任务时间轴与右下需你处理收件箱三区实时同步。",
+  "type": "registry:block",
+  "kind": "data",
+  "categories": ["blocks", "ai", "data"],
+  "dependencies": ["lucide-react", "motion"]
+}

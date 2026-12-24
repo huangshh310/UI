@@ -1,0 +1,9 @@
+{
+  "name": "live-session",
+  "title": "Live Session",
+  "description": "多智能体实时协同会话台区块：左侧聚合实时多方消息流与 @ 提及回复，右上同步团队计划进度与聚焦高亮，右下实时呈现 120 格共享上下文用量矩阵。",
+  "type": "registry:block",
+  "kind": "data",
+  "categories": ["blocks", "ai", "collaboration"],
+  "dependencies": ["lucide-react", "motion"]
+}

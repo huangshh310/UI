@@ -1,0 +1,9 @@
+{
+  "name": "agent-gallery",
+  "title": "Agent Gallery",
+  "description": "横向手风琴渐变画廊区块：收起侧条竖排标签与中央展开产品工作台模拟屏无缝联动，支持点击、循环箭头与方向键切换。",
+  "type": "registry:block",
+  "kind": "data",
+  "categories": ["blocks", "ai", "marketing"],
+  "dependencies": ["lucide-react", "motion"]
+}

@@ -246,7 +246,10 @@ function SteerPlanRow({
       layout="position"
       transition={steerSpring}
       aria-current={active ? "step" : undefined}
-      className="relative grid grid-cols-[16px_minmax(0,1fr)] items-start gap-x-2.5 py-1.5 before:absolute before:top-[25px] before:bottom-0 before:left-[7.5px] before:w-px before:bg-border last:before:hidden"
+      className={cn(
+        "relative grid grid-cols-[16px_minmax(0,1fr)] items-start gap-x-2.5 py-1.5 transition-opacity duration-(--ui-duration-normal) before:absolute before:top-[25px] before:bottom-0 before:left-[7.5px] before:w-px before:bg-border last:before:hidden",
+        step.dimmed && "opacity-35",
+      )}
     >
       <span className="grid h-5 place-items-center">
         <SteerMarker status={step.status} running={running} />

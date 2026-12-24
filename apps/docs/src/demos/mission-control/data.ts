@@ -1,0 +1,161 @@
+import type { MissionControlData } from "@matt-ui/motion";
+
+export const MISSION_CONTROL_BASE_NOW = new Date(2026, 11, 24, 14, 45, 0).getTime();
+
+const MINUTES = 60_000;
+
+export const MISSION_CONTROL_SAMPLE_DATA: MissionControlData = {
+  title: "多智能体总控台",
+  since: MISSION_CONTROL_BASE_NOW - 45 * MINUTES,
+  until: MISSION_CONTROL_BASE_NOW,
+  agents: [
+    {
+      id: "release-lead",
+      name: "发布负责人",
+      model: "旗舰推理",
+      task: "协调 v2.4 结账修复发布流程",
+      status: "running",
+      cost: 1.42,
+      started: MISSION_CONTROL_BASE_NOW - 42 * MINUTES,
+      children: [
+        {
+          id: "researcher",
+          name: "调研助手",
+          task: "梳理结账接口超时链路日志",
+          status: "done",
+          cost: 0.36,
+          started: MISSION_CONTROL_BASE_NOW - 41 * MINUTES,
+          ended: MISSION_CONTROL_BASE_NOW - 28 * MINUTES,
+          steps: [
+            { title: "拉取最近 1 小时慢请求链路", status: "done", took: "14s" },
+            { title: "定位结账重试超时根因", status: "done", took: "32s" },
+          ],
+        },
+        {
+          id: "writer",
+          name: "撰稿助手",
+          task: "整理本次版本变更说明与回滚预案",
+          status: "running",
+          cost: 0.48,
+          started: MISSION_CONTROL_BASE_NOW - 24 * MINUTES,
+          steps: [
+            { title: "汇总变更清单", status: "done", took: "19s" },
+            { title: "核对回滚演练步骤", status: "running" },
+          ],
+        },
+        {
+          id: "publisher",
+          name: "发布助手",
+          task: "合并结账修复补丁并触发灰度发布",
+          ask: "合并结账修复补丁",
+          status: "waiting",
+          cost: 0.54,
+          started: MISSION_CONTROL_BASE_NOW - 18 * MINUTES,
+          waitingSince: MISSION_CONTROL_BASE_NOW - 8 * MINUTES - 24_000,
+          steps: [
+            { title: "通过全部结账集成回归测试", status: "done", took: "1m 12s" },
+            { title: "等待人工审批合并主分支", status: "waiting" },
+          ],
+        },
+      ],
+    },
+    {
+      id: "support-lead",
+      name: "客服负责人",
+      model: "均衡协作",
+      task: "跟进本时段高优先级账单工单",
+      status: "running",
+      cost: 0.85,
+      started: MISSION_CONTROL_BASE_NOW - 35 * MINUTES,
+      children: [
+        {
+          id: "billing-agent",
+          name: "账单助手",
+          task: "处理星辰科技账单退款申请",
+          error: "向星辰科技退款 $240 失败",
+          status: "failed",
+          cost: 0.31,
+          started: MISSION_CONTROL_BASE_NOW - 16 * MINUTES,
+          ended: MISSION_CONTROL_BASE_NOW - 6 * MINUTES,
+          steps: [
+            { title: "校验账单流水与授权额度", status: "done", took: "8s" },
+            { title: "调用结算通道执行退款", status: "failed", took: "12s" },
+          ],
+        },
+      ],
+    },
+    {
+      id: "ops-agent",
+      name: "运维助手",
+      model: "安全策略",
+      task: "执行生产环境账单密钥周期轮换",
+      ask: "轮换生产环境账单密钥",
+      status: "waiting",
+      cost: 0.62,
+      started: MISSION_CONTROL_BASE_NOW - 22 * MINUTES,
+      waitingSince: MISSION_CONTROL_BASE_NOW - 4 * MINUTES - 12_000,
+      steps: [
+        { title: "预生成新密钥并完成健康预检", status: "done", took: "22s" },
+        { title: "等待人工确认切换生产配置", status: "waiting" },
+      ],
+    },
+  ],
+  events: [
+    {
+      id: "evt-1",
+      at: MISSION_CONTROL_BASE_NOW - 40 * MINUTES,
+      title: "启动结账修复发布编队",
+      kind: "done",
+      agent: "release-lead",
+      count: 2,
+    },
+    {
+      id: "evt-2",
+      at: MISSION_CONTROL_BASE_NOW - 32 * MINUTES,
+      title: "完成结账超时根因分析",
+      kind: "done",
+      agent: "researcher",
+      count: 4,
+    },
+    {
+      id: "evt-3",
+      at: MISSION_CONTROL_BASE_NOW - 24 * MINUTES,
+      title: "开始整理发布变更与回滚说明",
+      kind: "done",
+      agent: "writer",
+      count: 3,
+    },
+    {
+      id: "evt-4",
+      at: MISSION_CONTROL_BASE_NOW - 18 * MINUTES,
+      title: "分派星辰科技账单退款工单",
+      kind: "done",
+      agent: "support-lead",
+      count: 2,
+    },
+    {
+      id: "evt-5",
+      at: MISSION_CONTROL_BASE_NOW - 12 * MINUTES,
+      title: "等待审批：合并结账修复补丁",
+      kind: "needs",
+      agent: "publisher",
+      count: 3,
+    },
+    {
+      id: "evt-6",
+      at: MISSION_CONTROL_BASE_NOW - 6 * MINUTES,
+      title: "向星辰科技退款 $240 失败",
+      kind: "failed",
+      agent: "billing-agent",
+      count: 2,
+    },
+    {
+      id: "evt-7",
+      at: MISSION_CONTROL_BASE_NOW - 4 * MINUTES,
+      title: "等待审批：轮换生产环境账单密钥",
+      kind: "needs",
+      agent: "ops-agent",
+      count: 2,
+    },
+  ],
+};

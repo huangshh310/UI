@@ -1,0 +1,8 @@
+{
+  "name": "revenue-chat",
+  "type": "registry:block",
+  "title": "Revenue Chat",
+  "description": "面向营收与经营分析的图表对话区块：融合 KPI 指标卡片、可横向框选的同比折线/预测图表、可点选追问的堆叠柱状图、锚定局部追问浮层、流式文字与底部 ChatComposer 输入框。",
+  "categories": ["blocks", "ai", "data"],
+  "kind": "data"
+}

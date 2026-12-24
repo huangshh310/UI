@@ -1,0 +1,8 @@
+{
+  "name": "agent-monitor",
+  "title": "Agent Monitor",
+  "description": "单智能体运行监控卡片：聚合模型角色、实时扫光计费、运行态微光活动槽、分段耗时分布条、可展开步骤命令详情、审批确认与折叠工具栈条。",
+  "categories": ["ai"],
+  "kind": "data",
+  "registryDependencies": []
+}

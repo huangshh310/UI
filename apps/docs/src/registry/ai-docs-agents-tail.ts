@@ -1,3 +1,9 @@
+import { AGENT_GROUP_DOC } from "./agent-group.doc";
+import { AGENT_ISLAND_DOC } from "./agent-island.doc";
+import { AGENT_MONITOR_DOC } from "./agent-monitor.doc";
+import { AGENT_ROUTER_DOC } from "./agent-router.doc";
+import { AGENT_SWIMLANE_CARD_DOC } from "./agent-swimlane-card.doc";
+import { CACHE_FLOW_DOC } from "./cache-flow.doc";
 import { MCP_INSTALL_DOC } from "./mcp-install.doc";
 import { ROOT_CAUSE_TREE_DOC } from "./root-cause-tree.doc";
 import { RUN_CONTROLS_DOC } from "./run-controls.doc";
@@ -23,6 +29,12 @@ import { WRITING_ASSISTANT_DOC } from "./writing-assistant.doc";
 import type { ComponentDoc } from "./registry.types";
 
 export const AGENTS_TAIL_DOCS: ComponentDoc[] = [
+  AGENT_GROUP_DOC,
+  AGENT_ISLAND_DOC,
+  AGENT_MONITOR_DOC,
+  AGENT_ROUTER_DOC,
+  AGENT_SWIMLANE_CARD_DOC,
+  CACHE_FLOW_DOC,
   MCP_INSTALL_DOC,
   ROOT_CAUSE_TREE_DOC,
   RUN_CONTROLS_DOC,

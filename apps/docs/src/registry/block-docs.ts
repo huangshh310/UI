@@ -2,6 +2,7 @@
  * 核心组合区块与基础页面骨架文档聚合清单。
  */
 import { ACTIVITY_FEED_BLOCK_DOC } from "./activity-feed-block.doc";
+import { AGENT_GALLERY_DOC } from "./agent-gallery.doc";
 import { AGENT_OPS_SIDEBAR_DOC } from "./agent-ops-sidebar.doc";
 import { AGENT_OVERVIEW_DOC } from "./agent-overview.doc";
 import { AI_AGENT_COCKPIT_BLOCK_DOC } from "./ai-agent-cockpit-block.doc";
@@ -16,13 +17,17 @@ import { FILE_MANAGER_BLOCK_DOC } from "./file-manager-block.doc";
 import { HERO_BENTO_BLOCK_DOC } from "./hero-bento-block.doc";
 import { INVOICE_CREDIT_DOC } from "./invoice-credit.doc";
 import { KPI_BOARD_DOC } from "./kpi-board.doc";
+import { LIVE_SESSION_DOC } from "./live-session.doc";
 import { LOGO_MARQUEE_DOC } from "./logo-marquee.doc";
 import { METRICS_DASHBOARD_DOC } from "./metrics-dashboard.doc";
+import { MISSION_CONTROL_DOC } from "./mission-control.doc";
+import { MISSION_TIMELINE_DOC } from "./mission-timeline.doc";
 import { ONBOARDING_WIZARD_BLOCK_DOC } from "./onboarding-wizard-block.doc";
 import { PLATFORM_SIDEBAR_DOC } from "./platform-sidebar.doc";
 import { PRICING_BLOCK_DOC } from "./pricing-block.doc";
 import { PRICING_PLANS_DOC } from "./pricing-plans.doc";
 import { RESEARCH_SIDEBAR_DOC } from "./research-sidebar.doc";
+import { REVENUE_CHAT_DOC } from "./revenue-chat.doc";
 import { RUN_INSPECTOR_DOC } from "./run-inspector.doc";
 import { SUPPORT_SIDEBAR_DOC } from "./support-sidebar.doc";
 import { TASK_BOARD_DOC } from "./task-board.doc";
@@ -34,6 +39,11 @@ import { STATS_OVERVIEW_BLOCK_DOC } from "./stats-overview-block.doc";
 import { TEAM_MEMBERS_BLOCK_DOC } from "./team-members-block.doc";
 
 export const CORE_BLOCK_DOCS: ComponentDoc[] = [
+  LIVE_SESSION_DOC,
+  MISSION_TIMELINE_DOC,
+  MISSION_CONTROL_DOC,
+  AGENT_GALLERY_DOC,
+  REVENUE_CHAT_DOC,
   WORKFLOW_MONITOR_DOC,
   SUPPORT_SIDEBAR_DOC,
   RUN_INSPECTOR_DOC,

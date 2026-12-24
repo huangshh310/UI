@@ -1,0 +1,8 @@
+{
+  "name": "agent-swimlane-card",
+  "title": "Agent Swimlane Card",
+  "description": "多智能体交接泳道任务卡片：折叠态为双行紧凑摘要按钮，展开后实时滚动呈现多泳道计划蓝图、智能体着色进度条、跨泳道正交交接连线与四项运行指标。",
+  "categories": ["ai"],
+  "kind": "data",
+  "registryDependencies": []
+}

@@ -1,0 +1,8 @@
+{
+  "name": "cache-flow",
+  "title": "Cache Flow",
+  "description": "语义缓存四列离散像素脉冲流向图：动态展示多渠道请求在缓存命中、未命中模型分流、成功响应与调用异常间的实时速率分布。",
+  "categories": ["ai"],
+  "kind": "data",
+  "registryDependencies": []
+}

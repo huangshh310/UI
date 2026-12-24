@@ -1,0 +1,9 @@
+{
+  "name": "mission-control",
+  "title": "Mission Control",
+  "description": "多智能体总控台区块：顶部四态弹簧筛选栏、离开期间活动曲线与事件悬停联动、左下主从智能体编队树及右下需你处理收件箱三区实时同步。",
+  "type": "registry:block",
+  "kind": "data",
+  "categories": ["blocks", "ai", "data"],
+  "dependencies": ["lucide-react", "motion"]
+}

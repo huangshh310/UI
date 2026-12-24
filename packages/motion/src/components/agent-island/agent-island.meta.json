@@ -1,0 +1,8 @@
+{
+  "name": "agent-island",
+  "title": "Agent Island",
+  "description": "动态形变智能体灵动岛：收起态为自适应宽度的实时步骤胶囊，点击后通过超调弹簧展开为三行步骤历史与暂停/停止控制面板。",
+  "categories": ["ai"],
+  "kind": "data",
+  "registryDependencies": []
+}

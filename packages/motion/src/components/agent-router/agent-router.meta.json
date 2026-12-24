@@ -1,0 +1,8 @@
+{
+  "name": "agent-router",
+  "title": "Agent Router",
+  "description": "多智能体意图路由拓扑：以定向流光脉冲连接待路由请求、中枢路由节点、人工升级分支与专家智能体任务队列，支持点击改派与单智能体隔离聚焦。",
+  "categories": ["ai"],
+  "kind": "data",
+  "registryDependencies": []
+}
