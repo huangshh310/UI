@@ -1,0 +1,8 @@
+{
+  "name": "context-relay",
+  "title": "Context Relay",
+  "description": "上下文满载接力泳道：展示智能体逐项处理任务队列直至上下文接近警戒阈值，自动凝练交接摘要并唤醒新实例跨泳道无缝承接剩余任务。",
+  "categories": ["ai"],
+  "kind": "data",
+  "registryDependencies": []
+}

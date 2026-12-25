@@ -1,0 +1,7 @@
+{
+  "name": "trend-chart",
+  "title": "Trend Chart",
+  "description": "面向卡片与看板的轻量趋势图，支持折线、面积、柱状与迷你图四种形态切换、同期对比虚线/配对柱、指针与键盘漫游、多图联动高亮、adapter 适配及加载 / 空 / 错误状态。",
+  "categories": ["charts", "display"],
+  "kind": "data"
+}

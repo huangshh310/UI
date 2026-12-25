@@ -1,0 +1,8 @@
+{
+  "name": "tool-call-lens",
+  "title": "Tool Call Lens",
+  "description": "工具调用延迟透视面板：以时间与对数延迟条形画布呈现高频工具调用分布，支持拖拽框选、平移与缩放时间窗、键盘边界微调、结果类型隔离重算及自动事故解读。",
+  "categories": ["ai"],
+  "kind": "data",
+  "registryDependencies": []
+}

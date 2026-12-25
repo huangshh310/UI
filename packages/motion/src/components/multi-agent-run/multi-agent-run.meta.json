@@ -1,0 +1,8 @@
+{
+  "name": "multi-agent-run",
+  "title": "Multi-Agent Run",
+  "description": "多智能体并发执行面板：多个主智能体围绕同一目标并行推进，各自通过树状连线展开子智能体实时进度，支持固定高度自动跟随滚动、手动上滚暂停跟随及停止/重新运行控制。",
+  "categories": ["ai"],
+  "kind": "data",
+  "registryDependencies": []
+}

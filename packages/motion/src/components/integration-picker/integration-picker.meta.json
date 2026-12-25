@@ -1,0 +1,7 @@
+{
+  "name": "integration-picker",
+  "title": "Integration Picker",
+  "description": "命令菜单风格的集成目录选择器，支持按名称/分类/域名检索、键盘导航切换连接状态与双瓦片连接预览，支持 adapter 数据转换与加载/空/错误状态。",
+  "categories": ["navigation"],
+  "kind": "data"
+}

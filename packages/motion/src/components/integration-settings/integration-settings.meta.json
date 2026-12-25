@@ -1,0 +1,7 @@
+{
+  "name": "integration-settings",
+  "title": "Integration Settings",
+  "description": "集成服务设置卡片，包含顶部启停开关、API 密钥生成与掩码显隐复制、域名格式校验、可搜索时区选择器及底部未保存更改操作栏。",
+  "categories": ["forms"],
+  "kind": "form"
+}

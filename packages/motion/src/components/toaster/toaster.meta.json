@@ -1,0 +1,7 @@
+{
+  "name": "toaster",
+  "title": "Toaster",
+  "description": "可层叠展开的命令式通知栈组件，支持悬停扇形展开、状态变形图标、Promise 生命周期追踪、拖拽关闭、快捷键导航与多栈隔离。",
+  "categories": ["overlays"],
+  "kind": "overlay"
+}

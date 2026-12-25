@@ -1,0 +1,8 @@
+{
+  "name": "model-cascade",
+  "title": "Model Cascade",
+  "description": "模型级联路由拓扑：按极速抽取模型、大型推理模型与人工复核组三级级联处理请求，通过落点方块矩阵、流光连线与基线对比展示早退比例、每千次成本、中位耗时及成本节省。",
+  "categories": ["ai"],
+  "kind": "data",
+  "registryDependencies": []
+}

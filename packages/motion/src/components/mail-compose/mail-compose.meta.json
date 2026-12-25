@@ -1,0 +1,8 @@
+{
+  "name": "mail-compose",
+  "title": "Mail Compose",
+  "description": "智能体邮件撰写卡片：展示发件人与可编辑收件人芯片、联系人选择器、可编辑主题栏、支持着色 {变量} 胶囊与安全链接芯片的流式/可编辑正文、附件条及底栏 AI 拟稿与模型切换控制。",
+  "categories": ["ai"],
+  "kind": "data",
+  "registryDependencies": []
+}

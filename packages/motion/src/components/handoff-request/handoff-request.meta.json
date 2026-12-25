@@ -1,0 +1,8 @@
+{
+  "name": "handoff-request",
+  "title": "Handoff Request",
+  "description": "智能体转人工请求卡片：展示客户、主题胶囊、参与过的智能体重叠圆片、实时等待与接待计时，以及一键接手与交还智能体的异步状态流转。",
+  "categories": ["ai"],
+  "kind": "data",
+  "registryDependencies": []
+}

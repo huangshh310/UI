@@ -1,0 +1,7 @@
+{
+  "name": "metering-chart",
+  "title": "Metering Chart",
+  "description": "按日计量柔和渐变柱状图，支持当日实时增长柱与向上扫光、平滑滚动总计、键盘漫游与来源占比折叠明细卡片，以及 adapter 数据适配与加载/空/错误状态。",
+  "categories": ["charts", "display"],
+  "kind": "data"
+}

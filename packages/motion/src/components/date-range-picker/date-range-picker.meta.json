@@ -1,0 +1,7 @@
+{
+  "name": "date-range-picker",
+  "title": "Date Range Picker",
+  "description": "双月日期范围选择器，内置快捷预设、悬停区间预览、周期与同比对比模式及完整键盘导航，支持受控与非受控状态及 Clean / Classic 双表面风格。",
+  "categories": ["forms"],
+  "kind": "form"
+}

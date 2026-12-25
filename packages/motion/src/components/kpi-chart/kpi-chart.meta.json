@@ -1,0 +1,7 @@
+{
+  "name": "kpi-chart",
+  "title": "KPI Chart",
+  "description": "多序列折线指标卡片，支持指针悬停与键盘漫游、自适应左右定位的降序数值提示卡、涨跌语义反转、Clean/Classic 双外观、adapter 数据转换与加载/空/错误状态。",
+  "categories": ["charts", "display"],
+  "kind": "data"
+}

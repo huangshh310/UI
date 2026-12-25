@@ -1,0 +1,8 @@
+{
+  "name": "confidence-gate",
+  "title": "Confidence Gate",
+  "description": "置信度门禁分流拓扑：将每条决策的置信度分布映射为 10 列点阵直方图，通过可拖拽与键盘调节的阈值线实时划分自动执行与人工复核比例、准确率及异常拦截率。",
+  "categories": ["ai"],
+  "kind": "data",
+  "registryDependencies": []
+}

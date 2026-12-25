@@ -1,0 +1,8 @@
+{
+  "name": "computer-use",
+  "title": "Computer Use",
+  "description": "浏览器智能体控屏监控卡片：实时展示像素点阵状态、模拟浏览器视口与平滑滑行的智能体游标，支持随时接管屏幕与交还控制权。",
+  "categories": ["ai"],
+  "kind": "data",
+  "registryDependencies": []
+}
