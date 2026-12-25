@@ -64,4 +64,21 @@ describe("ThinkingLoader", () => {
     render(<ThinkingLoader labels={{ phases: ["Planning", "Writing"] }} defaultPhase={1} />);
     expect(screen.getByRole("status").textContent).toContain("Writing");
   });
+
+  it("支持 minimal 极简字形微光形态，默认隐藏图标并可经 showIcon 覆盖", () => {
+    const { container, rerender } = render(
+      <ThinkingLoader variant="minimal" phases={["思考中"]} />,
+    );
+    const status = screen.getByRole("status");
+    expect(status.getAttribute("data-variant")).toBe("minimal");
+    expect(status.querySelector("svg")).toBeNull();
+    const shimmer = container.querySelector('[data-shimmer="true"]');
+    expect(shimmer?.className).toContain("bg-clip-text");
+
+    rerender(<ThinkingLoader variant="minimal" showIcon done elapsedSeconds={3} />);
+    expect(screen.getByRole("status").querySelector("svg")).toBeTruthy();
+    expect(container.querySelector('[title="已思考 3 秒"]')?.getAttribute("data-shimmer")).toBe(
+      "false",
+    );
+  });
 });

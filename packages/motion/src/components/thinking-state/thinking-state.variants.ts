@@ -1,5 +1,14 @@
 export const tsRoot = "group/ts w-full font-sans text-card-foreground";
 
+export const tsMinimalRoot =
+  "inline-flex max-w-full items-center gap-1.5 font-sans text-[13px] leading-[18px] font-medium select-none";
+
+export const THINKING_SHIMMER_GRADIENT =
+  "linear-gradient(90deg, var(--ui-muted-foreground) 0%, var(--ui-muted-foreground) 30%, color-mix(in oklab, var(--ui-muted-foreground) 40%, transparent) 47%, color-mix(in oklab, var(--ui-muted-foreground) 40%, transparent) 53%, var(--ui-muted-foreground) 70%, var(--ui-muted-foreground) 100%)";
+
+export const THINKING_SHIMMER_STRONG_GRADIENT =
+  "linear-gradient(90deg, var(--ui-card-foreground) 0%, var(--ui-card-foreground) 30%, color-mix(in oklab, var(--ui-card-foreground) 42%, transparent) 47%, color-mix(in oklab, var(--ui-card-foreground) 42%, transparent) 53%, var(--ui-card-foreground) 70%, var(--ui-card-foreground) 100%)";
+
 export const tsHeaderBtn = [
   "m-0 inline-flex cursor-pointer appearance-none items-center gap-2 rounded-md border-0 bg-transparent px-1 py-1",
   "text-[13.5px] leading-5 font-medium text-card-foreground transition-colors hover:text-foreground",

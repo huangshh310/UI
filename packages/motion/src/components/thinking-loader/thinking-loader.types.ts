@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react";
 
 export type ThinkingLoaderSize = "sm" | "md";
-export type ThinkingLoaderVariant = "pill" | "plain";
+export type ThinkingLoaderVariant = "pill" | "plain" | "minimal";
 export type ThinkingLoaderSurface = "clean" | "classic";
 
 /** 组件内部生成的全部文案；含变量的文案为函数 */
@@ -31,6 +31,8 @@ export interface ThinkingLoaderProps extends Omit<ComponentProps<"output">, "chi
   elapsedSeconds?: number;
   size?: ThinkingLoaderSize;
   variant?: ThinkingLoaderVariant;
+  /** 是否显示前置旋转/完成图标；minimal 形态默认 false，其余形态默认 true */
+  showIcon?: boolean;
   surface?: ThinkingLoaderSurface;
   /** 覆盖组件内部文案 */
   labels?: Partial<ThinkingLoaderLabels>;

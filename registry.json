@@ -15620,7 +15620,7 @@
       "name": "ai-reasoning",
       "type": "registry:ui",
       "title": "AI Reasoning",
-      "description": "AI 深度思考与思维链（Chain-of-Thought）可折叠推理轨迹卡片：步骤数据由使用者提供并可经 adapter 转换，支持推理阶段、加载/空/错误状态与受控展开。",
+      "description": "AI 深度思考与思维链（Chain-of-Thought）多形态推理组件：支持可折叠流式推演、工具调用时间线、单行步骤轮播、实时计时推演、检索来源发现以及经典卡片与行内时间线。",
       "categories": ["ai", "motion"],
       "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
       "registryDependencies": ["utils", "huangshh310/UI/data-state"],

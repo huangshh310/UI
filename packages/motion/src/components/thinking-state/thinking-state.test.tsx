@@ -9,10 +9,10 @@ const STEPS: ThinkingStep[] = [
     id: "s1",
     label: "检索团队文档",
     sources: [
-      { label: "Slack · 团建频道", href: "https://example.com/slack", badge: "S" },
+      { label: "消息频道 · 团建讨论", href: "https://example.com/channel", badge: "M" },
       { label: "非法协议链接", href: "javascript:alert(1)", badge: "X" },
     ],
-    moreSources: [{ label: "Notion · 行程草案", href: "https://example.com/notion", badge: "N" }],
+    moreSources: [{ label: "知识文档 · 行程草案", href: "https://example.com/doc", badge: "D" }],
   },
   { id: "s2", label: "比对航班与酒店报价" },
 ];
@@ -33,11 +33,11 @@ describe("ThinkingState", () => {
     render(<ThinkingState data={STEPS} stepMs={0} labels={{ done: "Done" }} />);
 
     expect(screen.getByText("Done")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Slack · 团建频道" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "消息频道 · 团建讨论" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "非法协议链接" })).toBeNull();
 
     await user.click(screen.getByRole("button", { name: "+1 更多" }));
-    expect(screen.getByRole("link", { name: "Notion · 行程草案" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "知识文档 · 行程草案" })).toBeTruthy();
 
     const toggle = screen.getByRole("button", { name: /已思考/ });
     expect(toggle.getAttribute("aria-controls")).toBeTruthy();
@@ -108,5 +108,30 @@ describe("ThinkingState", () => {
     expect(screen.getByRole("alert").textContent).toContain("推理服务超时");
     await user.click(screen.getByRole("button", { name: "重试" }));
     expect(retried).toBe(1);
+  });
+
+  it("支持 minimal 极简微光标签形态、自定义文案、可选点阵计时与完成态切换", () => {
+    const { rerender, container } = render(<ThinkingState variant="minimal" />);
+    const root = container.querySelector('[data-slot="thinking-state"]');
+    const status = screen.getByRole("status");
+    expect(root?.getAttribute("data-variant")).toBe("minimal");
+    expect(root?.getAttribute("data-finished")).toBe("false");
+    expect(status.textContent).toBe("思考中");
+    const shimmer = container.querySelector('[data-slot="thinking-state-shimmer"]');
+    expect(shimmer?.getAttribute("data-shimmer")).toBe("true");
+    expect(shimmer?.className).toContain("bg-clip-text");
+
+    rerender(<ThinkingState variant="minimal" label="正在组织回答" showIndicator />);
+    expect(screen.getByRole("status").textContent).toBe("正在组织回答");
+    expect(screen.getByRole("status").querySelectorAll(":scope > span").length).toBe(2);
+
+    rerender(<ThinkingState variant="minimal" done showElapsed />);
+    expect(
+      container.querySelector('[data-slot="thinking-state"]')?.getAttribute("data-finished"),
+    ).toBe("true");
+    expect(screen.getByRole("status").textContent).toContain("已思考");
+    expect(
+      container.querySelector('[data-slot="thinking-state-shimmer"]')?.getAttribute("data-shimmer"),
+    ).toBe("false");
   });
 });

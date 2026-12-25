@@ -5,9 +5,16 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { DEFAULT_THINKING_LOADER_LABELS } from "./thinking-loader.model.js";
 import type { ThinkingLoaderProps } from "./thinking-loader.types.js";
-import { tlRoot, tlSurfaceMap } from "./thinking-loader.variants.js";
+import { TL_SHIMMER_GRADIENT, tlRoot, tlSurfaceMap } from "./thinking-loader.variants.js";
 
 const RAY_ANGLES = [0, 45, 90, 135, 180, 225, 270, 315] as const;
+
+const TL_SHIMMER_KEYFRAMES = [
+  { backgroundPosition: "100% 0", offset: 0 },
+  { backgroundPosition: "100% 0", offset: 0.18 },
+  { backgroundPosition: "0% 0", offset: 0.82 },
+  { backgroundPosition: "0% 0", offset: 1 },
+];
 
 function subscribeMotion(listener: () => void) {
   if (typeof window === "undefined") return () => {};
@@ -148,6 +155,52 @@ function usePhaseClock(raw: ThinkingLoaderProps, phases: readonly string[], opts
   return phases[safeIndex] ?? "";
 }
 
+function ShimmerPhaseLabel({
+  label,
+  done,
+  reduced,
+}: {
+  label: string;
+  done: boolean;
+  reduced: boolean;
+}) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const shimmerOn = !done && !reduced;
+  useEffect(() => {
+    const el = ref.current;
+    if (!shimmerOn || !el || typeof el.animate !== "function") return;
+    const anim = el.animate(TL_SHIMMER_KEYFRAMES, {
+      duration: 2250,
+      iterations: Infinity,
+      easing: "cubic-bezier(0.25, 0.1, 0.25, 1)",
+    });
+    return () => anim.cancel();
+  }, [shimmerOn]);
+
+  const solid = done ? "text-card-foreground" : "text-muted-foreground";
+  return (
+    <span
+      ref={ref}
+      title={label}
+      data-shimmer={shimmerOn ? "true" : "false"}
+      className={cn("inline-block truncate", shimmerOn ? "bg-clip-text text-transparent" : solid)}
+      style={
+        shimmerOn
+          ? {
+              backgroundColor: "var(--ui-muted-foreground)",
+              backgroundImage: TL_SHIMMER_GRADIENT,
+              backgroundSize: "300% 100%",
+              backgroundRepeat: "no-repeat",
+              backgroundPosition: "100% 0",
+            }
+          : undefined
+      }
+    >
+      {label}
+    </span>
+  );
+}
+
 function AnimatedPhaseText({
   label,
   done,
@@ -165,30 +218,13 @@ function AnimatedPhaseText({
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.span
           key={label}
-          title={label}
           initial={reduced ? false : { y: 8, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           exit={reduced ? undefined : { y: -8, opacity: 0 }}
           transition={reduced ? { duration: 0 } : { duration: 0.24, ease: "easeOut" }}
-          className={cn(
-            "relative truncate",
-            done ? "text-card-foreground" : "text-muted-foreground",
-          )}
+          className="inline-flex min-w-0 items-center"
         >
-          {label}
-          {!done && !reduced ? (
-            <motion.span
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 w-10"
-              style={{
-                background:
-                  "linear-gradient(90deg, transparent, color-mix(in oklab, var(--ui-card) 75%, transparent), transparent)",
-              }}
-              initial={{ left: "-35%" }}
-              animate={{ left: "115%" }}
-              transition={{ duration: 1.5, repeat: Infinity, ease: "linear" }}
-            />
-          ) : null}
+          <ShimmerPhaseLabel label={label} done={done} reduced={reduced} />
         </motion.span>
       </AnimatePresence>
     </span>
@@ -208,6 +244,7 @@ function stripLoaderProps(raw: ThinkingLoaderProps) {
     labels: _lb,
     size: _sz,
     variant: _v,
+    showIcon: _si,
     surface: _sf,
     className: _cn,
     ...rest
@@ -224,6 +261,8 @@ function resolveLoaderOpts(raw: ThinkingLoaderProps) {
     interval: raw.interval ?? 2200,
     loop: raw.loop ?? false,
     surface,
+    variant,
+    showIcon: raw.showIcon ?? variant !== "minimal",
     classic: surface === "classic",
     iconSize: size === "sm" ? 14 : 16,
     surfaceKey: `${surface}-${variant}-${size}` as keyof typeof tlSurfaceMap,
@@ -250,14 +289,16 @@ export function ThinkingLoader(raw: ThinkingLoaderProps) {
       aria-live="polite"
       data-slot="thinking-loader"
       data-surface={opts.surface}
+      data-variant={opts.variant}
       data-done={opts.done ? "true" : "false"}
       className={cn(tlRoot, tlSurfaceMap[opts.surfaceKey], raw.className)}
     >
-      {opts.done ? (
-        <DoneCheck size={opts.iconSize} classic={opts.classic} reduced={reduced} />
-      ) : (
-        <EightRaySpinner size={opts.iconSize} classic={opts.classic} reduced={reduced} />
-      )}
+      {opts.showIcon &&
+        (opts.done ? (
+          <DoneCheck size={opts.iconSize} classic={opts.classic} reduced={reduced} />
+        ) : (
+          <EightRaySpinner size={opts.iconSize} classic={opts.classic} reduced={reduced} />
+        ))}
       <AnimatedPhaseText label={label} done={opts.done} reduced={reduced} />
     </output>
   );

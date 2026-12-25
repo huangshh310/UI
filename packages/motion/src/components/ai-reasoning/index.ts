@@ -6,5 +6,7 @@ export type {
   AiReasoningPhase,
   AiReasoningProps,
   AiReasoningStep,
+  AiReasoningStepStatus,
+  AiReasoningToolIcon,
   AiReasoningVariant,
 } from "./ai-reasoning.types.js";

@@ -7,7 +7,7 @@ export const THINKING_STATE_DOC: ComponentDoc = {
   registryName: "thinking-state",
   createdAt: "2026-12-20",
   description:
-    "分步推理与资料检索过程面板：思考步骤由使用者提供并可经 adapter 从推理事件流转换，逐条展开步骤、展示来源徽章与可扩展引用，时间线展开状态支持受控，并内置加载 / 空 / 错误状态。",
+    "AI 思考状态与分步推理过程组件：同时提供 minimal 极简字形微光标签与 timeline 分步时间线两种形态；内置字形裁切扫光、逐条步骤展开、来源徽章与可扩展引用，时间线支持受控与加载 / 空 / 错误状态。",
   usage: `import { ThinkingState, type ThinkingStep } from "@/components/ui/thinking-state";
 
 // 推理服务返回的原始事件，字段命名由你的后端决定
@@ -48,10 +48,18 @@ export function Reasoning({ events, isLoading, error, retry }: {
   specimens: [
     {
       slug: "basic",
-      name: "Clean · 分步推进与来源胶囊",
+      name: "Clean · 分步推进与极简微光切换",
       description:
-        "逐条推进推理步骤并渲染来源链接胶囊，点击展开更多来源；完成时 onDone 回调思考耗时。",
+        "支持在分步推理时间线与 minimal 极简字形扫光标签之间切换；进行中标题与当前步骤均采用字形裁切微光动效。",
       file: "thinking-state/basic.tsx",
+    },
+    {
+      slug: "minimal",
+      name: "Minimal · 极简微光标签",
+      description:
+        "无装饰边框的 13px/18px 字形裁切扫光标签，支持纯文案、像素点阵与计时、以及完成态切换。",
+      file: "thinking-state/minimal.tsx",
+      directory: false,
     },
     {
       slug: "states",
@@ -79,6 +87,30 @@ export function Reasoning({ events, isLoading, error, retry }: {
     },
   ],
   api: [
+    {
+      name: "variant",
+      type: '"timeline" | "minimal"',
+      defaultValue: '"timeline"',
+      description: "展示形态：分步推理时间线或极简微光标签。",
+    },
+    {
+      name: "label",
+      type: "string",
+      defaultValue: "labels.minimal",
+      description: "minimal 形态下的自定义状态文案。",
+    },
+    {
+      name: "done",
+      type: "boolean",
+      defaultValue: "false",
+      description: "minimal 形态下是否进入完成态（停止扫光与计时）。",
+    },
+    {
+      name: "showIndicator / showElapsed",
+      type: "boolean",
+      defaultValue: "false",
+      description: "minimal 形态下是否附带像素点阵指示器或实时秒数计时。",
+    },
     {
       name: "data",
       type: "ThinkingStep[] | TSource",

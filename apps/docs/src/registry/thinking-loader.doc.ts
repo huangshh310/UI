@@ -7,7 +7,7 @@ export const THINKING_LOADER_DOC: ComponentDoc = {
   registryName: "thinking-loader",
   createdAt: "2026-12-20",
   description:
-    "轻量化智能体思考加载指示器，按阶段循环切换思考提示文案并在完成时切换为耗时胶囊，支持 pill 与 plain 两种形态。",
+    "轻量化智能体思考加载指示器，采用字形裁切扫光与阶段轮播，并在完成时切换为耗时文案，支持 pill、plain 与 minimal 三种形态。",
   usage: `import { ThinkingLoader } from "@/components/ui/thinking-loader";
 
 export function AnswerStatus({ phase, onPhaseChange, done, seconds }: {
@@ -95,9 +95,15 @@ export function AnswerStatus({ phase, onPhaseChange, done, seconds }: {
     },
     {
       name: "variant",
-      type: '"pill" | "plain"',
+      type: '"pill" | "plain" | "minimal"',
       defaultValue: '"pill"',
-      description: "形态：胶囊或无底色。",
+      description: "形态：胶囊、无底色或无图标极简字形微光。",
+    },
+    {
+      name: "showIcon",
+      type: "boolean",
+      defaultValue: "minimal 为 false，其余为 true",
+      description: "是否显示前置旋转/完成图标。",
     },
     {
       name: "surface",

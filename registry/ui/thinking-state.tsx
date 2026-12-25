@@ -2,8 +2,8 @@
 "use client";
 
 /**
- * ThinkingState：AI 思考过程面板。思考步骤由使用者提供（data，可经 adapter 转换），组件负责逐条展开动画、
- * 计时标题、来源芯片、时间线展开状态（受控 / 非受控）与加载 / 空 / 错误状态。
+ * ThinkingState：AI 思考状态与分步推理面板。支持 minimal 极简字形微光标签与 timeline 分步时间线两种形态，
+ * 步骤数据由使用者提供（可经 adapter 转换），内置字形裁切扫光、计时标题、来源芯片与加载 / 空 / 错误状态。
  */
 
 import {
@@ -30,6 +30,15 @@ import {
 
 export const tsRoot = "group/ts w-full font-sans text-card-foreground";
 
+export const tsMinimalRoot =
+  "inline-flex max-w-full items-center gap-1.5 font-sans text-[13px] leading-[18px] font-medium select-none";
+
+export const THINKING_SHIMMER_GRADIENT =
+  "linear-gradient(90deg, var(--ui-muted-foreground) 0%, var(--ui-muted-foreground) 30%, color-mix(in oklab, var(--ui-muted-foreground) 40%, transparent) 47%, color-mix(in oklab, var(--ui-muted-foreground) 40%, transparent) 53%, var(--ui-muted-foreground) 70%, var(--ui-muted-foreground) 100%)";
+
+export const THINKING_SHIMMER_STRONG_GRADIENT =
+  "linear-gradient(90deg, var(--ui-card-foreground) 0%, var(--ui-card-foreground) 30%, color-mix(in oklab, var(--ui-card-foreground) 42%, transparent) 47%, color-mix(in oklab, var(--ui-card-foreground) 42%, transparent) 53%, var(--ui-card-foreground) 70%, var(--ui-card-foreground) 100%)";
+
 export const tsHeaderBtn = [
   "m-0 inline-flex cursor-pointer appearance-none items-center gap-2 rounded-md border-0 bg-transparent px-1 py-1",
   "text-[13.5px] leading-5 font-medium text-card-foreground transition-colors hover:text-foreground",
@@ -50,6 +59,8 @@ export const tsMoreBtn = [
   "group-data-[surface=classic]/ts:bg-transparent group-data-[surface=classic]/ts:px-1.5 group-data-[surface=classic]/ts:ring-0 group-data-[surface=classic]/ts:shadow-none",
 ].join(" ");
 export type ThinkingStateSurface = "clean" | "classic";
+
+export type ThinkingStateVariant = "timeline" | "minimal";
 
 export interface ThinkingSource {
   label: string;
@@ -73,6 +84,10 @@ export interface ThinkingStateLabels extends DataStateLabels {
   thought: (seconds: number) => string;
   /** 时间线末尾的完成行 */
   done: string;
+  /** 极简模式下的默认思考文案 */
+  minimal: string;
+  /** 极简模式下的默认完成文案 */
+  minimalDone: string;
   /** 展开更多来源按钮 */
   moreSources: (count: number) => string;
   /** 收起更多来源按钮 */
@@ -81,6 +96,16 @@ export interface ThinkingStateLabels extends DataStateLabels {
 
 export interface ThinkingStateBaseProps
   extends Omit<ComponentProps<"div">, "children">, DataStatusProps {
+  /** 展示形态：timeline 分步时间线（默认）或 minimal 极简微光标签 */
+  variant?: ThinkingStateVariant;
+  /** 极简模式下的自定义文案；省略时按 done / showElapsed 选用默认文案 */
+  label?: string;
+  /** 极简模式是否进入完成态（停止扫光与计时） */
+  done?: boolean;
+  /** 极简模式下是否显示像素点阵指示器，默认 false */
+  showIndicator?: boolean;
+  /** 极简模式下是否显示思考计时，默认 false */
+  showElapsed?: boolean;
   /** 每条步骤逐条出现的间隔（毫秒）；0 表示一次性展示全部并直接进入完成态 */
   stepMs?: number;
   /** 完成后是否在 2.8 秒后从头重播 */
@@ -102,15 +127,189 @@ export interface ThinkingStateBaseProps
 /** data 为思考步骤列表，可经 adapter 从自有结构转换 */
 export type ThinkingStateProps<TSource = ThinkingStep[]> = ThinkingStateBaseProps &
   DataSourceProps<ThinkingStep[], TSource>;
+function subscribeMotion(listener: () => void) {
+  if (typeof window === "undefined") return () => {};
+  const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+  mq.addEventListener("change", listener);
+  return () => mq.removeEventListener("change", listener);
+}
+
+function useReducedMotionPref() {
+  return useSyncExternalStore(
+    subscribeMotion,
+    () =>
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    () => false,
+  );
+}
+
+const elapsedSince = (started: number) => Math.max(1, Math.round((Date.now() - started) / 1000));
+
+/** 思考计时：未完成时每 500ms 刷新一次秒数 */
+function useThinkingClock(finished: boolean, startedRef: { current: number }) {
+  const [seconds, setSeconds] = useState(1);
+  useEffect(() => {
+    if (finished) return;
+    if (startedRef.current === 0) startedRef.current = Date.now();
+    const timer = window.setInterval(() => setSeconds(elapsedSince(startedRef.current)), 500);
+    return () => window.clearInterval(timer);
+  }, [finished, startedRef]);
+  return { seconds, setSeconds };
+}
+
+function useStepProgression(
+  total: number,
+  stepMs: number,
+  loop: boolean,
+  onFinish: (s: number) => void,
+) {
+  const instant = stepMs <= 0;
+  const [visibleCount, setVisibleCount] = useState(instant ? total : Math.min(1, total));
+  const [completedTotal, setCompletedTotal] = useState(instant || total === 0 ? total : -1);
+  const startedRef = useRef(0);
+  const finished = instant || total === 0 || (completedTotal >= total && visibleCount >= total);
+  const { seconds, setSeconds } = useThinkingClock(finished, startedRef);
+  const finishRef = useRef(onFinish);
+  useEffect(() => {
+    finishRef.current = onFinish;
+  });
+
+  useEffect(() => {
+    if (instant || total === 0) return;
+    if (finished) {
+      if (!loop) return;
+      const restart = window.setTimeout(() => {
+        startedRef.current = Date.now();
+        setSeconds(1);
+        setVisibleCount(1);
+        setCompletedTotal(-1);
+      }, 2800);
+      return () => window.clearTimeout(restart);
+    }
+    const timer = window.setTimeout(
+      () => {
+        if (visibleCount < total) return setVisibleCount((c) => c + 1);
+        const elapsed = elapsedSince(startedRef.current);
+        setSeconds(elapsed);
+        setCompletedTotal(total);
+        finishRef.current(elapsed);
+      },
+      Math.max(120, stepMs),
+    );
+    return () => window.clearTimeout(timer);
+  }, [visibleCount, finished, total, stepMs, loop, instant, setSeconds]);
+
+  return { visibleCount: instant ? total : Math.min(visibleCount, total), finished, seconds };
+}
+
+function useExpanded(props: ThinkingStateBaseProps) {
+  const [inner, setInner] = useState(props.defaultExpanded ?? true);
+  const expanded = props.expanded ?? inner;
+  const setExpanded = (next: boolean) => {
+    if (props.expanded === undefined) setInner(next);
+    props.onExpandedChange?.(next);
+  };
+  return { expanded, setExpanded };
+}
+
+function useThinkingStateModel<TSource>(props: ThinkingStateProps<TSource>) {
+  const steps = useAdaptedData(props) ?? [];
+  const status = resolveDataStatus(props.status, steps.length === 0);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_THINKING_STATE_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const { expanded, setExpanded } = useExpanded(props);
+  const activeTotal = props.variant === "minimal" || status !== "success" ? 0 : steps.length;
+  const progress = useStepProgression(
+    activeTotal,
+    props.stepMs ?? 1300,
+    props.loop ?? false,
+    (seconds) => {
+      props.onDone?.(seconds);
+      if (props.collapseOnDone) setExpanded(false);
+    },
+  );
+  const finished = status === "loading" ? false : progress.finished;
+  return { steps, status, labels, expanded, setExpanded, progress, finished };
+}
 export const DEFAULT_THINKING_STATE_LABELS: ThinkingStateLabels = {
   ...DEFAULT_DATA_STATE_LABELS,
   empty: "暂无思考步骤",
   thinking: (seconds) => `思考中 ${seconds} 秒`,
   thought: (seconds) => `已思考 ${seconds} 秒`,
   done: "思考完成",
+  minimal: "思考中",
+  minimalDone: "思考完成",
   moreSources: (count) => `+${count} 更多`,
   lessSources: "收起",
 };
+const SHIMMER_KEYFRAMES = [
+  { backgroundPosition: "100% 0", offset: 0 },
+  { backgroundPosition: "100% 0", offset: 0.18 },
+  { backgroundPosition: "0% 0", offset: 0.82 },
+  { backgroundPosition: "0% 0", offset: 1 },
+];
+
+function buildShimmerStyle(tone: "muted" | "strong") {
+  return {
+    backgroundColor: tone === "strong" ? "var(--ui-card-foreground)" : "var(--ui-muted-foreground)",
+    backgroundImage:
+      tone === "strong" ? THINKING_SHIMMER_STRONG_GRADIENT : THINKING_SHIMMER_GRADIENT,
+    backgroundSize: "300% 100%",
+    backgroundRepeat: "no-repeat",
+    backgroundPosition: "100% 0",
+  };
+}
+
+interface ThinkingShimmerTextProps {
+  text: string;
+  active: boolean;
+  reduced: boolean;
+  tone?: "muted" | "strong";
+  className?: string;
+}
+
+function ThinkingShimmerText({
+  text,
+  active,
+  reduced,
+  tone = "muted",
+  className,
+}: ThinkingShimmerTextProps) {
+  const spanRef = useRef<HTMLSpanElement>(null);
+  const shimmerOn = active && !reduced;
+
+  useEffect(() => {
+    const el = spanRef.current;
+    if (!shimmerOn || !el || typeof el.animate !== "function") return;
+    const anim = el.animate(SHIMMER_KEYFRAMES, {
+      duration: 2250,
+      iterations: Infinity,
+      easing: "cubic-bezier(0.25, 0.1, 0.25, 1)",
+    });
+    return () => anim.cancel();
+  }, [shimmerOn]);
+
+  const solidTone = tone === "strong" ? "text-card-foreground" : "text-muted-foreground";
+  return (
+    <span
+      ref={spanRef}
+      data-slot="thinking-state-shimmer"
+      data-shimmer={shimmerOn ? "true" : "false"}
+      className={cn(
+        "inline-block",
+        shimmerOn ? "bg-clip-text text-transparent" : solidTone,
+        className,
+      )}
+      style={shimmerOn ? buildShimmerStyle(tone) : undefined}
+    >
+      {text}
+    </span>
+  );
+}
+
 const PIXELS = [0, 1, 2, 3, 4, 5, 6, 7, 8] as const;
 
 function safeExternalHref(raw?: string): string | null {
@@ -244,26 +443,14 @@ function TimelineStepRow(props: {
     >
       <StepAxisDot active={active} hasNext={hasNext} reduced={reduced} />
       <div className="min-w-0 flex-1">
-        <p
-          className={cn(
-            "relative m-0 inline-block overflow-hidden text-[13px] leading-5",
-            active ? "font-medium text-card-foreground" : "text-muted-foreground",
-          )}
-        >
-          {step.label}
-          {active && !reduced ? (
-            <motion.span
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 w-12"
-              style={{
-                background:
-                  "linear-gradient(90deg, transparent, color-mix(in oklab, var(--ui-card) 72%, transparent), transparent)",
-              }}
-              initial={{ left: "-30%" }}
-              animate={{ left: "115%" }}
-              transition={{ duration: 1.6, repeat: Infinity, ease: "linear" }}
-            />
-          ) : null}
+        <p className="m-0 text-[13px] leading-5">
+          <ThinkingShimmerText
+            text={step.label}
+            active={active}
+            reduced={reduced}
+            tone={active ? "strong" : "muted"}
+            className={active ? "font-medium" : undefined}
+          />
         </p>
         <StepSources step={step} labels={labels} />
       </div>
@@ -289,86 +476,6 @@ function TimelineDoneRow({ label, reduced }: { label: string; reduced: boolean }
     </motion.li>
   );
 }
-function subscribeMotion(listener: () => void) {
-  if (typeof window === "undefined") return () => {};
-  const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-  mq.addEventListener("change", listener);
-  return () => mq.removeEventListener("change", listener);
-}
-
-function useReducedMotionPref() {
-  return useSyncExternalStore(
-    subscribeMotion,
-    () =>
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-    () => false,
-  );
-}
-
-const elapsedSince = (started: number) => Math.max(1, Math.round((Date.now() - started) / 1000));
-
-/** 思考计时：未完成时每 500ms 刷新一次秒数 */
-function useThinkingClock(finished: boolean, startedRef: { current: number }) {
-  const [seconds, setSeconds] = useState(1);
-  useEffect(() => {
-    if (finished) return;
-    if (startedRef.current === 0) startedRef.current = Date.now();
-    const timer = window.setInterval(() => setSeconds(elapsedSince(startedRef.current)), 500);
-    return () => window.clearInterval(timer);
-  }, [finished, startedRef]);
-  return { seconds, setSeconds };
-}
-
-/**
- * 步骤逐条出现。回调经 ref 读取最新值，避免计时器每次渲染被重置；
- * 新步骤追加到已完成的时间线时继续逐条展开。
- */
-function useStepProgression(
-  total: number,
-  stepMs: number,
-  loop: boolean,
-  onFinish: (s: number) => void,
-) {
-  const instant = stepMs <= 0;
-  const [visibleCount, setVisibleCount] = useState(instant ? total : Math.min(1, total));
-  const [completedTotal, setCompletedTotal] = useState(instant || total === 0 ? total : -1);
-  const startedRef = useRef(0);
-  const finished = instant || total === 0 || (completedTotal >= total && visibleCount >= total);
-  const { seconds, setSeconds } = useThinkingClock(finished, startedRef);
-  const finishRef = useRef(onFinish);
-  useEffect(() => {
-    finishRef.current = onFinish;
-  });
-
-  useEffect(() => {
-    if (instant || total === 0) return;
-    if (finished) {
-      if (!loop) return;
-      const restart = window.setTimeout(() => {
-        startedRef.current = Date.now();
-        setSeconds(1);
-        setVisibleCount(1);
-        setCompletedTotal(-1);
-      }, 2800);
-      return () => window.clearTimeout(restart);
-    }
-    const timer = window.setTimeout(
-      () => {
-        if (visibleCount < total) return setVisibleCount((c) => c + 1);
-        const elapsed = elapsedSince(startedRef.current);
-        setSeconds(elapsed);
-        setCompletedTotal(total);
-        finishRef.current(elapsed);
-      },
-      Math.max(120, stepMs),
-    );
-    return () => window.clearTimeout(timer);
-  }, [visibleCount, finished, total, stepMs, loop, instant, setSeconds]);
-
-  return { visibleCount: instant ? total : Math.min(visibleCount, total), finished, seconds };
-}
-
 function StateHeaderButton(props: {
   surface: ThinkingStateSurface;
   collapsed: boolean;
@@ -381,6 +488,7 @@ function StateHeaderButton(props: {
 }) {
   const { surface, collapsed, finished, seconds, reduced, labels, controlsId, onToggle } = props;
   const Chevron = collapsed ? ChevronRight : ChevronDown;
+  const headerText = finished ? labels.thought(seconds) : labels.thinking(seconds);
   return (
     <button
       type="button"
@@ -395,9 +503,13 @@ function StateHeaderButton(props: {
       ) : (
         <Chevron size={14} aria-hidden="true" className="shrink-0 text-muted-foreground" />
       )}
-      <span className="tabular-nums">
-        {finished ? labels.thought(seconds) : labels.thinking(seconds)}
-      </span>
+      <ThinkingShimmerText
+        text={headerText}
+        active={!finished}
+        reduced={reduced}
+        tone={finished ? "strong" : "muted"}
+        className="tabular-nums"
+      />
       {surface === "clean" && (
         <Chevron
           size={13}
@@ -413,7 +525,7 @@ function StateHeaderButton(props: {
 }
 
 /** 去掉组件自身的属性，剩余原生属性透传到根节点 */
-function nativeDivProps<TSource>(props: ThinkingStateProps<TSource>) {
+function nativeRootProps<TSource>(props: ThinkingStateProps<TSource>) {
   const {
     data: _data,
     adapter: _adapter,
@@ -423,6 +535,11 @@ function nativeDivProps<TSource>(props: ThinkingStateProps<TSource>) {
     loadingState: _loadingState,
     emptyState: _emptyState,
     errorState: _errorState,
+    variant: _variant,
+    label: _label,
+    done: _done,
+    showIndicator: _showIndicator,
+    showElapsed: _showElapsed,
     stepMs: _stepMs,
     loop: _loop,
     collapseOnDone: _collapseOnDone,
@@ -436,17 +553,6 @@ function nativeDivProps<TSource>(props: ThinkingStateProps<TSource>) {
     ...rest
   } = props;
   return rest;
-}
-
-/** 时间线展开状态的受控 / 非受控合一 */
-function useExpanded(props: ThinkingStateBaseProps) {
-  const [inner, setInner] = useState(props.defaultExpanded ?? true);
-  const expanded = props.expanded ?? inner;
-  const setExpanded = (next: boolean) => {
-    if (props.expanded === undefined) setInner(next);
-    props.onExpandedChange?.(next);
-  };
-  return { expanded, setExpanded };
 }
 
 interface TimelineProps {
@@ -517,25 +623,53 @@ function ThinkingStateBody({
   );
 }
 
-function useThinkingStateModel<TSource>(props: ThinkingStateProps<TSource>) {
-  const steps = useAdaptedData(props) ?? [];
-  const status = resolveDataStatus(props.status, steps.length === 0);
-  const labels = useMemo(
-    () => ({ ...DEFAULT_THINKING_STATE_LABELS, ...props.labels }),
-    [props.labels],
+function resolveMinimalText(
+  props: ThinkingStateBaseProps,
+  labels: ThinkingStateLabels,
+  done: boolean,
+  seconds: number,
+) {
+  if (props.label !== undefined) return props.label;
+  if (props.showElapsed) return done ? labels.thought(seconds) : labels.thinking(seconds);
+  return done ? labels.minimalDone : labels.minimal;
+}
+
+function MinimalThinkingLabel<TSource>({
+  props,
+  surface,
+  labels,
+  reduced,
+}: {
+  props: ThinkingStateProps<TSource>;
+  surface: ThinkingStateSurface;
+  labels: ThinkingStateLabels;
+  reduced: boolean;
+}) {
+  const done = Boolean(props.done);
+  const startedRef = useRef(0);
+  const { seconds } = useThinkingClock(done || !props.showElapsed, startedRef);
+  const text = resolveMinimalText(props, labels, done, seconds);
+  return (
+    <div
+      {...nativeRootProps(props)}
+      data-slot="thinking-state"
+      data-variant="minimal"
+      data-surface={surface}
+      data-finished={done ? "true" : "false"}
+      className={cn(tsMinimalRoot, props.className)}
+    >
+      <output aria-live="polite" className="inline-flex items-center gap-1.5">
+        {props.showIndicator && <PixelGridMark active={!done} reduced={reduced} />}
+        <ThinkingShimmerText
+          text={text}
+          active={!done}
+          reduced={reduced}
+          tone={done ? "strong" : "muted"}
+          className={props.showElapsed ? "tabular-nums" : undefined}
+        />
+      </output>
+    </div>
   );
-  const { expanded, setExpanded } = useExpanded(props);
-  const progress = useStepProgression(
-    status === "success" ? steps.length : 0,
-    props.stepMs ?? 1300,
-    props.loop ?? false,
-    (seconds) => {
-      props.onDone?.(seconds);
-      if (props.collapseOnDone) setExpanded(false);
-    },
-  );
-  const finished = status === "loading" ? false : progress.finished;
-  return { steps, status, labels, expanded, setExpanded, progress, finished };
 }
 
 export function ThinkingState<TSource = ThinkingStep[]>(props: ThinkingStateProps<TSource>) {
@@ -544,11 +678,18 @@ export function ThinkingState<TSource = ThinkingStep[]>(props: ThinkingStateProp
   const surface = props.surface ?? "clean";
   const m = useThinkingStateModel(props);
 
+  if (props.variant === "minimal") {
+    return (
+      <MinimalThinkingLabel props={props} surface={surface} labels={m.labels} reduced={reduced} />
+    );
+  }
+
   return (
     <div
-      {...nativeDivProps(props)}
+      {...nativeRootProps(props)}
       aria-busy={m.status === "loading" || undefined}
       data-slot="thinking-state"
+      data-variant="timeline"
       data-surface={surface}
       data-status={m.status}
       data-finished={m.finished ? "true" : "false"}

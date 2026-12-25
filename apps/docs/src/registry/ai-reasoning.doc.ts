@@ -4,57 +4,53 @@ export const AI_REASONING_DOC: ComponentDoc = {
   slug: "ai-reasoning",
   name: "AI Reasoning",
   description:
-    "AI 深度思考与思维链（Chain-of-Thought）可折叠推理轨迹卡片。步骤数据由使用者提供并可经 adapter 从模型轨迹转换，支持推理阶段、加载 / 空 / 错误状态、受控展开与标准卡片、内嵌柔光、极简行内三种风格。",
+    "AI 深度思考与思维链（Chain-of-Thought）多形态推理组件。完整支持可折叠流式推演（collapsible）、工具调用时间线（tools）、单行步骤轮播（ticker）、实时计时推演（timer）、检索来源发现（sources）以及经典卡片、内嵌柔光与行内时间线。",
   category: "ai",
   registryName: "ai-reasoning",
   createdAt: "2026-11-22",
   usage: `import { AiReasoning, type AiReasoningStep } from "@/components/ui/ai-reasoning";
-import { useState } from "react";
 
-// 模型推理接口返回的原始轨迹，字段命名由你的后端决定
-interface TraceEvent {
-  seq: number;
-  summary: string;
-  output?: string;
-  elapsedMs: number;
-}
+const steps: AiReasoningStep[] = [
+  { id: "1", icon: "search", title: "检索安全规范", runningDetail: "jwt alg none", detail: "7 条结果", durationMs: 1600 },
+  { id: "2", icon: "read", title: "读取 auth.ts", detail: "142 行", durationMs: 800 },
+  { id: "3", icon: "terminal", title: "运行测试", detail: "2 项失败", durationMs: 2400, status: "failed" },
+  { id: "4", icon: "edit", title: "编辑 auth.ts", detail: "+8 -2", durationMs: 1200 },
+];
 
-const toSteps = (events: TraceEvent[]): AiReasoningStep[] =>
-  events.map((event) => ({
-    id: String(event.seq),
-    title: event.summary,
-    detail: event.output,
-    duration: \`\${(event.elapsedMs / 1000).toFixed(1)}s\`,
-  }));
-
-export function ReasoningPanel({ trace, streaming, isLoading, error, refetch }: {
-  trace?: TraceEvent[];
-  streaming: boolean;
-  isLoading: boolean;
-  error?: string;
-  refetch: () => void;
-}) {
-  const [open, setOpen] = useState(true);
-  return (
-    <AiReasoning
-      data={trace}
-      adapter={toSteps}
-      phase={streaming ? "thinking" : "completed"}
-      status={isLoading ? "loading" : error ? "error" : undefined}
-      error={error}
-      onRetry={refetch}
-      expanded={open}
-      onExpandedChange={setOpen}
-      tokens="486 tok"
-    />
-  );
+export function ToolReasoningDemo() {
+  return <AiReasoning variant="tools" data={steps} collapseOnDone />;
 }`,
   specimens: [
     {
       slug: "basic",
-      name: "可折叠思维链推理步骤",
-      description: "展示总推理耗时、思考 Token 读数与分步时间轴，点击顶栏可随时折叠或展开。",
+      name: "五大流式变体切换预览",
+      description:
+        "交互式切换可折叠流式推演（collapsible）、工具调用时间线（tools）、单行步骤轮播（ticker）、实时计时（timer）与检索来源（sources），支持一键重播。",
       file: "ai-reasoning/basic.tsx",
+    },
+    {
+      slug: "tools",
+      name: "工具调用时间线（tools）",
+      description:
+        "按序展示工具图标、细竖线连接器、进行中扫光与实时毫秒计时、失败语义标红，以及结束后 360ms 自动折叠为汇总摘要。",
+      file: "ai-reasoning/tools.tsx",
+      directory: false,
+    },
+    {
+      slug: "sources",
+      name: "检索来源发现（sources）",
+      description:
+        "来源渐进弹出并以新月遮罩叠放前 4 枚徽标、超额自动聚合为滚动 +N 胶囊，完成后点击展开可访问的外链清单。",
+      file: "ai-reasoning/sources.tsx",
+      directory: false,
+    },
+    {
+      slug: "stream",
+      name: "无框可折叠流式推演（collapsible）",
+      description:
+        "逐条揭示思考片段、180px 封顶上推配 16px 边缘渐隐遮罩，结束后折叠为双色「已思考 N 秒」摘要并可展开滚阅。",
+      file: "ai-reasoning/stream.tsx",
+      directory: false,
     },
     {
       slug: "streaming",
@@ -82,7 +78,7 @@ export function ReasoningPanel({ trace, streaming, isLoading, error, refetch }: 
     {
       slug: "inline",
       name: "无框行内思维链披露（inline）",
-      description: "以极轻无框样式直接嵌于 C 端回复正文上方，默认收起或按需展开思考细节。",
+      description: "以极轻无框样式直接嵌于回复正文上方，默认收起或按需展开思考细节。",
       file: "ai-reasoning/inline.tsx",
       directory: false,
     },
@@ -92,7 +88,7 @@ export function ReasoningPanel({ trace, streaming, isLoading, error, refetch }: 
       name: "data",
       type: "AiReasoningStep[] | TSource",
       defaultValue: "—",
-      description: "思维链步骤；缺省或为空数组时进入空态。",
+      description: "思维链、工具调用或来源步骤列表；缺省或为空数组时进入空态。",
     },
     {
       name: "adapter",
@@ -101,91 +97,96 @@ export function ReasoningPanel({ trace, streaming, isLoading, error, refetch }: 
       description: "把自有推理轨迹转换为步骤列表；提供时 data 可以是任意结构。",
     },
     {
-      name: "status",
-      type: '"loading" | "empty" | "error" | "success"',
-      defaultValue: "按 data 推导",
-      description: "数据状态；省略时有步骤为 success，无步骤为 empty。",
-    },
-    { name: "error", type: "ReactNode", defaultValue: "—", description: "错误态展示的错误信息。" },
-    {
-      name: "loadingState",
-      type: "ReactNode",
-      defaultValue: "骨架",
-      description: "替换默认加载态。",
-    },
-    { name: "emptyState", type: "ReactNode", defaultValue: "空态", description: "替换默认空态。" },
-    {
-      name: "errorState",
-      type: "ReactNode",
-      defaultValue: "错误提示",
-      description: "替换默认错误态。",
+      name: "variant",
+      type: '"card" | "ghost" | "inline" | "collapsible" | "stream" | "tools" | "ticker" | "timer" | "sources"',
+      defaultValue: '"card"',
+      description:
+        "外壳与交互形态：支持五种无框流式变体（collapsible / tools / ticker / timer / sources）以及经典 card / ghost / inline。",
     },
     {
       name: "phase",
       type: '"thinking" | "completed"',
       defaultValue: '"completed"',
-      description: "推理阶段：进行中时末步高亮并显示旋转图标。",
+      description: "手动指定推理阶段；提供 stepMs / delays / durationMs 时由内部流式进度驱动。",
     },
     {
-      name: "variant",
-      type: '"card" | "ghost" | "inline"',
-      defaultValue: '"card"',
-      description: "外壳风格（标准卡片、柔光内嵌或极简行内）。",
+      name: "stepMs / delays",
+      type: "number / readonly number[]",
+      defaultValue: "—",
+      description: "自播放逐条揭示的固定间隔或每步延迟数组（毫秒）；未传时立即渲染全部步骤。",
+    },
+    {
+      name: "collapseOnDone",
+      type: "boolean",
+      defaultValue: "collapsible/tools 自播时为 true",
+      description: "推理完成后等待 360ms 自动折叠正文并切换为双色完成摘要。",
+    },
+    {
+      name: "maxHeight",
+      type: "number",
+      defaultValue: "180",
+      description: "collapsible 形态正文视口最大高度（像素），超出后启用自动上推与 16px 边缘渐隐。",
+    },
+    {
+      name: "onDone",
+      type: "(seconds: number) => void",
+      defaultValue: "—",
+      description: "流式推演或工具执行完成时回调实测耗时（秒，至少 1 秒）。",
     },
     {
       name: "title",
       type: "ReactNode",
-      defaultValue: "按 phase 取 labels",
-      description: "自定义标题。",
+      defaultValue: "按 phase / variant 取 labels",
+      description: "覆盖顶栏标题。",
     },
     {
       name: "duration",
       type: "string",
       defaultValue: "—",
-      description: "推理总耗时读数，未提供时不展示。",
+      description: "顶栏总耗时读数（如 2.6s）；流式模式下未传时使用实测秒数。",
     },
     {
       name: "tokens",
       type: "string",
       defaultValue: "—",
-      description: "思考 Token 计数读数，未提供时不展示。",
+      description: "经典 card / ghost / inline 形态下的思考 Token 计数读数。",
     },
-    { name: "expanded", type: "boolean", defaultValue: "—", description: "受控展开状态。" },
     {
-      name: "defaultExpanded",
+      name: "expanded / defaultExpanded",
       type: "boolean",
-      defaultValue: "true",
-      description: "非受控初始展开状态。",
+      defaultValue: "按变体与自播模式推导",
+      description: "受控或非受控展开状态。",
     },
-    {
-      name: "labels",
-      type: "Partial<AiReasoningLabels>",
-      defaultValue: "中文默认文案",
-      description: "覆盖阶段标题、步骤计数（函数）与加载 / 空 / 错误 / 重试文案。",
-    },
-    {
-      name: "className",
-      type: "string",
-      defaultValue: "—",
-      description: "根节点类名，与内置类名合并。",
-    },
-    { name: "style", type: "CSSProperties", defaultValue: "—", description: "根节点内联样式。" },
     {
       name: "onExpandedChange",
       type: "(expanded: boolean) => void",
       defaultValue: "—",
-      description: "折叠 / 展开状态变化回调。",
+      description: "顶栏展开或折叠时触发。",
     },
     {
-      name: "onRetry",
-      type: "() => void",
+      name: "status",
+      type: '"loading" | "empty" | "error" | "success"',
+      defaultValue: "按 data 推导",
+      description: "数据状态；省略时有步骤为 success，无步骤为 empty。",
+    },
+    {
+      name: "labels",
+      type: "Partial<AiReasoningLabels>",
+      defaultValue: "DEFAULT_AI_REASONING_LABELS",
+      description: "覆盖全部内置文案与无障碍标签。",
+    },
+    {
+      name: "className / style",
+      type: "string / CSSProperties",
       defaultValue: "—",
-      description: "提供时错误态渲染重试按钮。",
+      description: "附加到根容器的自定义类名与内联样式。",
     },
   ],
   accessibility: [
-    "折叠触发按钮绑定 aria-expanded 与 aria-controls，步骤列表采用语义化 <ol> 有序列表。",
-    "加载态在根节点标记 aria-busy 并提供读屏文案，错误态以 role=alert 播报，可选重试按钮。",
-    "推理中的旋转图标遵循 prefers-reduced-motion，阶段同时以标题文字表达。",
+    "顶栏触发按钮采用原生 <button> 并以可见文案直接作为无障碍名称，同步声明 aria-expanded 与 aria-controls。",
+    '推理或加载进行态在根节点声明 aria-busy="true"；错误态由 DataState 通过 role="alert" 播报并支持重试。',
+    "collapsible 变体超限展开后的纯滚动容器声明 tabIndex={0}、区域无障碍名称与焦点环，支持键盘上下滚阅。",
+    "sources 变体对外链执行 http/https 协议白名单校验，拦截 javascript: 等危险协议。",
+    "字形扫光、垂直轮播与展开折叠动画完整响应 prefers-reduced-motion。",
   ],
 };

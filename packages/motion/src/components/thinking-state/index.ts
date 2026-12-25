@@ -5,5 +5,6 @@ export type {
   ThinkingStateLabels,
   ThinkingStateProps,
   ThinkingStateSurface,
+  ThinkingStateVariant,
   ThinkingStep,
 } from "./thinking-state.types.js";

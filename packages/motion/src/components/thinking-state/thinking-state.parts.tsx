@@ -3,9 +3,79 @@
 import { cn } from "@matt-ui/utils";
 import { Check, Globe } from "lucide-react";
 import { motion } from "motion/react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ThinkingSource, ThinkingStateLabels, ThinkingStep } from "./thinking-state.types.js";
-import { tsMoreBtn, tsSourceChip } from "./thinking-state.variants.js";
+import {
+  THINKING_SHIMMER_GRADIENT,
+  THINKING_SHIMMER_STRONG_GRADIENT,
+  tsMoreBtn,
+  tsSourceChip,
+} from "./thinking-state.variants.js";
+
+const SHIMMER_KEYFRAMES = [
+  { backgroundPosition: "100% 0", offset: 0 },
+  { backgroundPosition: "100% 0", offset: 0.18 },
+  { backgroundPosition: "0% 0", offset: 0.82 },
+  { backgroundPosition: "0% 0", offset: 1 },
+];
+
+function buildShimmerStyle(tone: "muted" | "strong") {
+  return {
+    backgroundColor: tone === "strong" ? "var(--ui-card-foreground)" : "var(--ui-muted-foreground)",
+    backgroundImage:
+      tone === "strong" ? THINKING_SHIMMER_STRONG_GRADIENT : THINKING_SHIMMER_GRADIENT,
+    backgroundSize: "300% 100%",
+    backgroundRepeat: "no-repeat",
+    backgroundPosition: "100% 0",
+  };
+}
+
+interface ThinkingShimmerTextProps {
+  text: string;
+  active: boolean;
+  reduced: boolean;
+  tone?: "muted" | "strong";
+  className?: string;
+}
+
+export function ThinkingShimmerText({
+  text,
+  active,
+  reduced,
+  tone = "muted",
+  className,
+}: ThinkingShimmerTextProps) {
+  const spanRef = useRef<HTMLSpanElement>(null);
+  const shimmerOn = active && !reduced;
+
+  useEffect(() => {
+    const el = spanRef.current;
+    if (!shimmerOn || !el || typeof el.animate !== "function") return;
+    const anim = el.animate(SHIMMER_KEYFRAMES, {
+      duration: 2250,
+      iterations: Infinity,
+      easing: "cubic-bezier(0.25, 0.1, 0.25, 1)",
+    });
+    return () => anim.cancel();
+  }, [shimmerOn]);
+
+  const solidTone = tone === "strong" ? "text-card-foreground" : "text-muted-foreground";
+  return (
+    <span
+      ref={spanRef}
+      data-slot="thinking-state-shimmer"
+      data-shimmer={shimmerOn ? "true" : "false"}
+      className={cn(
+        "inline-block",
+        shimmerOn ? "bg-clip-text text-transparent" : solidTone,
+        className,
+      )}
+      style={shimmerOn ? buildShimmerStyle(tone) : undefined}
+    >
+      {text}
+    </span>
+  );
+}
 
 const PIXELS = [0, 1, 2, 3, 4, 5, 6, 7, 8] as const;
 
@@ -140,26 +210,14 @@ export function TimelineStepRow(props: {
     >
       <StepAxisDot active={active} hasNext={hasNext} reduced={reduced} />
       <div className="min-w-0 flex-1">
-        <p
-          className={cn(
-            "relative m-0 inline-block overflow-hidden text-[13px] leading-5",
-            active ? "font-medium text-card-foreground" : "text-muted-foreground",
-          )}
-        >
-          {step.label}
-          {active && !reduced ? (
-            <motion.span
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 w-12"
-              style={{
-                background:
-                  "linear-gradient(90deg, transparent, color-mix(in oklab, var(--ui-card) 72%, transparent), transparent)",
-              }}
-              initial={{ left: "-30%" }}
-              animate={{ left: "115%" }}
-              transition={{ duration: 1.6, repeat: Infinity, ease: "linear" }}
-            />
-          ) : null}
+        <p className="m-0 text-[13px] leading-5">
+          <ThinkingShimmerText
+            text={step.label}
+            active={active}
+            reduced={reduced}
+            tone={active ? "strong" : "muted"}
+            className={active ? "font-medium" : undefined}
+          />
         </p>
         <StepSources step={step} labels={labels} />
       </div>

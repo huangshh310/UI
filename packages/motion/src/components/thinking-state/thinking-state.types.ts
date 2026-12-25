@@ -3,6 +3,8 @@ import type { ComponentProps } from "react";
 
 export type ThinkingStateSurface = "clean" | "classic";
 
+export type ThinkingStateVariant = "timeline" | "minimal";
+
 export interface ThinkingSource {
   label: string;
   href?: string;
@@ -25,6 +27,10 @@ export interface ThinkingStateLabels extends DataStateLabels {
   thought: (seconds: number) => string;
   /** 时间线末尾的完成行 */
   done: string;
+  /** 极简模式下的默认思考文案 */
+  minimal: string;
+  /** 极简模式下的默认完成文案 */
+  minimalDone: string;
   /** 展开更多来源按钮 */
   moreSources: (count: number) => string;
   /** 收起更多来源按钮 */
@@ -33,6 +39,16 @@ export interface ThinkingStateLabels extends DataStateLabels {
 
 export interface ThinkingStateBaseProps
   extends Omit<ComponentProps<"div">, "children">, DataStatusProps {
+  /** 展示形态：timeline 分步时间线（默认）或 minimal 极简微光标签 */
+  variant?: ThinkingStateVariant;
+  /** 极简模式下的自定义文案；省略时按 done / showElapsed 选用默认文案 */
+  label?: string;
+  /** 极简模式是否进入完成态（停止扫光与计时） */
+  done?: boolean;
+  /** 极简模式下是否显示像素点阵指示器，默认 false */
+  showIndicator?: boolean;
+  /** 极简模式下是否显示思考计时，默认 false */
+  showElapsed?: boolean;
   /** 每条步骤逐条出现的间隔（毫秒）；0 表示一次性展示全部并直接进入完成态 */
   stepMs?: number;
   /** 完成后是否在 2.8 秒后从头重播 */
